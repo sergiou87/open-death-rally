@@ -1519,6 +1519,7 @@ extern int race_hit_cy;
 extern unsigned char *mask_buffer;
 #define CP_RC ((struct PhysicsRaceCarVisual *)race_cars)
 #define CP_NRC ((struct PhysicsRaceCar *)network_race_cars)
+#ifdef __WATCOMC__
 int check_car_wall_mask(unsigned char *mask_ptr, unsigned char *spr_ptr);
 #pragma aux check_car_wall_mask = \
     "mov esi, 15" \
@@ -1550,6 +1551,28 @@ int check_car_wall_mask(unsigned char *mask_ptr, unsigned char *spr_ptr);
     "jnz row_loop" \
     "done_chk:" \
     parm [edi] [ebx] value [esi] modify [eax ebx ecx edx esi edi];
+#else
+static int check_car_wall_mask(unsigned char *mask_ptr, unsigned char *spr_ptr)
+{
+    int row, col;
+    for (row = 0; row < 40; row++) {
+        for (col = 0; col < 40; col++) {
+            if ((signed char)*spr_ptr > 3) {
+                unsigned char v = *mask_ptr & 15;
+                if (v < 4) {
+                    race_hit_cx = col;
+                    race_hit_cy = row;
+                    return (int)v;
+                }
+            }
+            mask_ptr++;
+            spr_ptr++;
+        }
+        mask_ptr += mask_width - 40;
+    }
+    return 15;
+}
+#endif
 
 /* Zero-byte Watcom 10.6 temp-list / SEGS / FinalSortTemps scheduling hints. */
 int _g0d(void);

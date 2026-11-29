@@ -164,8 +164,154 @@ static void test_copy_small_glyph_racecore(void) {
     printf("PASS copy_small_glyph (racecore): %llu cases matched\n", (unsigned long long)tested);
 }
 
+static int g_mask_width, g_hit_cx, g_hit_cy;
+
+static int check_car_wall_mask_c(unsigned char *mask_ptr, unsigned char *spr_ptr)
+{
+    int row, col;
+    for (row = 0; row < 40; row++) {
+        for (col = 0; col < 40; col++) {
+            if ((signed char)*spr_ptr > 3) {
+                unsigned char v = *mask_ptr & 15;
+                if (v < 4) {
+                    g_hit_cx = col;
+                    g_hit_cy = row;
+                    return (int)v;
+                }
+            }
+            mask_ptr++;
+            spr_ptr++;
+        }
+        mask_ptr += g_mask_width - 40;
+    }
+    return 15;
+}
+
+static void test_check_car_wall_mask(void) {
+    /* Globals in DATA: +0=mask_width, +4=race_hit_cx, +8=race_hit_cy */
+    uint32_t mw_addr = X86_DATA_ADDR;
+    uint32_t cx_addr = X86_DATA_ADDR + 4;
+    uint32_t cy_addr = X86_DATA_ADDR + 8;
+    uint32_t mask_addr = X86_DATA_ADDR + 0x1000;
+    uint32_t spr_addr  = X86_DATA_ADDR + 0x20000;
+
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    char snippet[1024];
+    snprintf(snippet, sizeof(snippet),
+        "mov esi, 15\n"
+        "xor edx, edx\n"
+        "xor eax, eax\n"
+        "1:\n"
+        "xor ecx, ecx\n"
+        "2:\n"
+        "cmp byte ptr [ebx], 3\n"
+        "jle 3f\n"
+        "mov al, [edi]\n"
+        "and al, 15\n"
+        "cmp al, 4\n"
+        "jge 3f\n"
+        "mov esi, eax\n"
+        "mov dword ptr [0x%x], ecx\n"
+        "mov dword ptr [0x%x], edx\n"
+        "jmp 4f\n"
+        "3:\n"
+        "inc edi\n"
+        "inc ebx\n"
+        "inc ecx\n"
+        "cmp ecx, 40\n"
+        "jnz 2b\n"
+        "add edi, dword ptr [0x%x]\n"
+        "sub edi, 40\n"
+        "inc edx\n"
+        "cmp edx, 40\n"
+        "jnz 1b\n"
+        "4:\n", cx_addr, cy_addr, mw_addr);
+    x86_asm_snippet(&ctx, snippet, NULL);
+
+    static uint8_t mask[512 * 40], spr[40 * 40];
+    uint64_t tested = 0;
+
+    /* Exhaustive over all 256 sprite byte values and all 256 mask byte values at (0,0) */
+    g_mask_width = 128;
+    int32_t mw = g_mask_width;
+    uc_mem_write(ctx.uc, mw_addr, &mw, 4);
+    memset(mask, 0x0F, sizeof(mask));
+    memset(spr, 0, sizeof(spr));
+    for (int sv = 0; sv < 256; sv++) {
+        for (int mv = 0; mv < 16; mv++) {
+            spr[0] = (uint8_t)sv;
+            mask[0] = (uint8_t)(mv | ((sv & 0xF) << 4));
+            int32_t init_cx = -1, init_cy = -1;
+            uc_mem_write(ctx.uc, cx_addr, &init_cx, 4);
+            uc_mem_write(ctx.uc, cy_addr, &init_cy, 4);
+            uc_mem_write(ctx.uc, mask_addr, mask, 40);
+            uc_mem_write(ctx.uc, spr_addr, spr, 40 * 40);
+
+            x86_regs_t r = {0};
+            r.edi = mask_addr;
+            r.ebx = spr_addr;
+            x86_run_inline(&ctx, &r);
+            int32_t asm_cx, asm_cy;
+            uc_mem_read(ctx.uc, cx_addr, &asm_cx, 4);
+            uc_mem_read(ctx.uc, cy_addr, &asm_cy, 4);
+
+            g_hit_cx = -1;
+            g_hit_cy = -1;
+            int c_ret = check_car_wall_mask_c(mask, spr);
+            if ((int)r.esi != c_ret || asm_cx != g_hit_cx || asm_cy != g_hit_cy) {
+                fprintf(stderr, "FAIL check_car_wall_mask(sv=%d, mv=%d): asm=(%d,%d,%d) c=(%d,%d,%d)\n",
+                        sv, mv, (int)r.esi, asm_cx, asm_cy, c_ret, g_hit_cx, g_hit_cy);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+
+    /* Random full 40x40 boards across several mask_widths */
+    const int mws[] = { 40, 64, 256, 512 };
+    for (size_t mi = 0; mi < sizeof(mws) / sizeof(mws[0]); mi++) {
+        g_mask_width = mws[mi];
+        mw = g_mask_width;
+        uc_mem_write(ctx.uc, mw_addr, &mw, 4);
+        for (int t = 0; t < 25; t++) {
+            for (size_t i = 0; i < (size_t)g_mask_width * 40; i++)
+                mask[i] = (next_u8() % 20 == 0) ? (next_u8() & 3) : (4 + (next_u8() % 12));
+            for (size_t i = 0; i < 1600; i++)
+                spr[i] = (next_u8() % 10 == 0) ? next_u8() : (next_u8() & 3);
+
+            int32_t init_cx = -99, init_cy = -99;
+            uc_mem_write(ctx.uc, cx_addr, &init_cx, 4);
+            uc_mem_write(ctx.uc, cy_addr, &init_cy, 4);
+            uc_mem_write(ctx.uc, mask_addr, mask, (size_t)g_mask_width * 40);
+            uc_mem_write(ctx.uc, spr_addr, spr, 1600);
+
+            x86_regs_t r = {0};
+            r.edi = mask_addr;
+            r.ebx = spr_addr;
+            x86_run_inline(&ctx, &r);
+            int32_t asm_cx, asm_cy;
+            uc_mem_read(ctx.uc, cx_addr, &asm_cx, 4);
+            uc_mem_read(ctx.uc, cy_addr, &asm_cy, 4);
+
+            g_hit_cx = -99;
+            g_hit_cy = -99;
+            int c_ret = check_car_wall_mask_c(mask, spr);
+            if ((int)r.esi != c_ret || asm_cx != g_hit_cx || asm_cy != g_hit_cy) {
+                fprintf(stderr, "FAIL check_car_wall_mask random mw=%d t=%d\n", g_mask_width, t);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS check_car_wall_mask: %llu cases (incl. exhaustive 256x16 byte matrix) matched\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_copy_small_glyph_ovltext();
     test_copy_small_glyph_racecore();
+    test_check_car_wall_mask();
     return 0;
 }
