@@ -174,8 +174,61 @@ static void test_clear_bright_pixels(void) {
            (unsigned long long)tested);
 }
 
+static void test_fill_race_rectangle(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx,
+        "test edx, edx\n"
+        "jz 3f\n"
+        "1:\n"
+        "mov ecx, edx\n"
+        "2:\n"
+        "mov [ebx], al\n"
+        "inc ebx\n"
+        "dec ecx\n"
+        "jnz 2b\n"
+        "add ebx, 512\n"
+        "sub ebx, edx\n"
+        "dec edi\n"
+        "jnz 1b\n"
+        "3:\n", NULL);
+
+    enum { DST_SZ = 512 * 24 };
+    static uint8_t dst_asm[DST_SZ], dst_c[DST_SZ];
+    const unsigned widths[] = { 0, 1, 2, 7, 16, 64, 320, 512 };
+    const unsigned heights[] = { 1, 2, 5, 16 };
+    uint64_t tested = 0;
+
+    for (size_t wi = 0; wi < sizeof(widths) / sizeof(widths[0]); wi++) {
+        for (size_t hi = 0; hi < sizeof(heights) / sizeof(heights[0]); hi++) {
+            unsigned w = widths[wi], h = heights[hi];
+            int val = (int)(next_u8() | ((unsigned)next_u8() << 8));
+            fill_pattern(dst_asm, DST_SZ);
+            memcpy(dst_c, dst_asm, DST_SZ);
+            uc_mem_write(ctx.uc, X86_DATA_ADDR, dst_asm, DST_SZ);
+            x86_regs_t r = {0};
+            r.ebx = X86_DATA_ADDR + 5;
+            r.edx = w;
+            r.edi = h;
+            r.eax = (uint32_t)val;
+            x86_run_inline(&ctx, &r);
+            uc_mem_read(ctx.uc, X86_DATA_ADDR, dst_asm, DST_SZ);
+            fill_race_rectangle(dst_c + 5, w, h, val);
+            if (memcmp(dst_asm, dst_c, DST_SZ) != 0) {
+                fprintf(stderr, "FAIL fill_race_rectangle(w=%u, h=%u)\n", w, h);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS fill_race_rectangle: %llu cases matched byte-for-byte\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_copy_race_glyph();
     test_clear_bright_pixels();
+    test_fill_race_rectangle();
     return 0;
 }

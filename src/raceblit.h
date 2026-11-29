@@ -90,6 +90,7 @@ static inline void clear_bright_pixels(unsigned char *destination, unsigned widt
 }
 #endif
 
+#ifdef __WATCOMC__
 void fill_race_rectangle(unsigned char *destination, unsigned width, unsigned height,
                          int value);
 #pragma aux fill_race_rectangle = \
@@ -108,6 +109,20 @@ void fill_race_rectangle(unsigned char *destination, unsigned width, unsigned he
     "jnz row" \
     "done:" \
     parm [ebx] [edx] [edi] [eax] modify [ebx ecx edi];
+#else
+static inline void fill_race_rectangle(unsigned char *destination, unsigned width, unsigned height,
+                                       int value)
+{
+    unsigned row;
+    if (width == 0)
+        return;
+    row = height;
+    do {
+        memset(destination, (unsigned char)value, width);
+        destination += 512;
+    } while (--row != 0);
+}
+#endif
 
 /* Clipped 40x40 car and 16x16 burn sprites, used twice each by draw_race_cars. */
 void draw_race_car_sprite(int x, int y, int offset);
