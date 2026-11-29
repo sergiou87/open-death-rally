@@ -2326,6 +2326,7 @@ static void copy_outro_block(const unsigned char *source, unsigned char *destina
 }
 #endif
 
+#ifdef __WATCOMC__
 void clear_outro_block(unsigned char *destination);
 #pragma aux clear_outro_block = \
     "xor ax,ax" \
@@ -2333,6 +2334,13 @@ void clear_outro_block(unsigned char *destination);
     "add edi,318" \
     "stosw" \
     parm [edi] modify [eax edi];
+#else
+static void clear_outro_block(unsigned char *destination)
+{
+    memset(destination, 0, 2);
+    memset(destination + 320, 0, 2);
+}
+#endif
 
 /* Zero-byte register & N_TEMP ShellSort tie-break guides for Watcom 10.6. */
 unsigned char *pin_eax_p(unsigned char *p);
