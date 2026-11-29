@@ -5,16 +5,18 @@
 #include "x86_harness.h"
 #include "../src/drvclean_c.c"
 
-static void stub0(void) {}
-static void stub1(void) {}
-static void stub2(void) {}
-static void stub3(void) {}
+static uint8_t c_call_log[256];
+static uint32_t c_call_cnt = 0;
+static void stub0(void) { c_call_log[c_call_cnt++] = 0; }
+static void stub1(void) { c_call_log[c_call_cnt++] = 1; }
+static void stub2(void) { c_call_log[c_call_cnt++] = 2; }
+static void stub3(void) { c_call_log[c_call_cnt++] = 3; }
 static void (* const stubs[4])(void) = { stub0, stub1, stub2, stub3 };
 
 static uint32_t ptr_to_u32(void (*fn)(void)) {
     if (!fn) return 0;
     for (uint32_t i = 0; i < 4; i++) {
-        if (fn == stubs[i]) return 0x00180000u + i * 0x10u;
+        if (fn == stubs[i]) return 0x00180000u + i * 0x40u;
     }
     fprintf(stderr, "unknown stub\n");
     exit(1);
@@ -183,9 +185,90 @@ static void test_unregister_driver_cleanup(void) {
     printf("PASS unregister_driver_cleanup: %llu cases matched\n", (unsigned long long)tested);
 }
 
+static void test_run_driver_cleanups(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    load_all_drvclean(&ctx);
+    uint32_t fn = x86_sym("run_driver_cleanups_");
+
+    /* Place 4 tiny x86 stubs at 0x00180000 + i*0x10 that log i to X86_DATA_ADDR+0x1000 */
+    const uint32_t log_addr = X86_DATA_ADDR + 0x1000;
+    const uint32_t cnt_addr = X86_DATA_ADDR + 0x1100;
+    for (uint32_t i = 0; i < 4; i++) {
+        char sbuf[512];
+        snprintf(sbuf, sizeof(sbuf),
+            "mov eax, dword ptr [0x%x]\n"
+            "mov byte ptr [0x%x + eax], %u\n"
+            "inc eax\n"
+            "mov dword ptr [0x%x], eax\n"
+            "ret\n", cnt_addr, log_addr, i, cnt_addr);
+        FILE *f = fopen("/tmp/odr_stub.s", "w");
+        fprintf(f, ".intel_syntax noprefix\n.text\n.globl _start\n_start:\n%s", sbuf);
+        fclose(f);
+        char cmd[512];
+        snprintf(cmd, sizeof(cmd),
+            "i686-elf-as --32 /tmp/odr_stub.s -o /tmp/odr_stub.o && "
+            "i686-elf-ld -m elf_i386 -Ttext=0x%x /tmp/odr_stub.o -o /tmp/odr_stub.elf && "
+            "i686-elf-objcopy -O binary /tmp/odr_stub.elf /tmp/odr_stub.bin",
+            0x00180000u + i * 0x40u);
+        if (system(cmd) != 0) exit(1);
+        x86_load_bin(&ctx, "/tmp/odr_stub.bin", 0x00180000u + i * 0x40u);
+    }
+
+    uint32_t tbl_asm[64], tbl_c[64];
+    uint8_t asm_log[256];
+    uint32_t asm_cnt;
+    uint32_t rng = 0x12345678u;
+    uint64_t tested = 0;
+
+    for (int t = 0; t < 100; t++) {
+        memset(tbl_asm, 0, sizeof(tbl_asm));
+        memset(driver_cleanup_callbacks, 0, sizeof(driver_cleanup_callbacks));
+        if (t > 0) {
+            for (int i = 0; i < 64; i++) {
+                rng = rng * 1664525u + 1013904223u;
+                if ((rng >> 28) < 6) {
+                    void (*s)(void) = stubs[(rng >> 20) & 3];
+                    driver_cleanup_callbacks[i] = s;
+                    tbl_asm[i] = ptr_to_u32(s);
+                }
+            }
+        }
+
+        uint32_t zero = 0;
+        memset(asm_log, 0, sizeof(asm_log));
+        uc_mem_write(ctx.uc, X86_DATA_ADDR, tbl_asm, sizeof(tbl_asm));
+        uc_mem_write(ctx.uc, log_addr, asm_log, sizeof(asm_log));
+        uc_mem_write(ctx.uc, cnt_addr, &zero, 4);
+
+        x86_regs_t r = {0};
+        x86_call_func(&ctx, fn, &r, NULL, 0);
+        uc_mem_read(ctx.uc, X86_DATA_ADDR, tbl_asm, sizeof(tbl_asm));
+        uc_mem_read(ctx.uc, log_addr, asm_log, sizeof(asm_log));
+        uc_mem_read(ctx.uc, cnt_addr, &asm_cnt, 4);
+
+        c_call_cnt = 0;
+        memset(c_call_log, 0, sizeof(c_call_log));
+        run_driver_cleanups();
+        for (int i = 0; i < 64; i++) tbl_c[i] = ptr_to_u32(driver_cleanup_callbacks[i]);
+
+        if (asm_cnt != c_call_cnt || memcmp(asm_log, c_call_log, asm_cnt) != 0 ||
+            memcmp(tbl_asm, tbl_c, sizeof(tbl_asm)) != 0) {
+            fprintf(stderr, "FAIL run_driver_cleanups(case=%d): asm_cnt=%u c_cnt=%u\n",
+                    t, asm_cnt, c_call_cnt);
+            exit(1);
+        }
+        tested++;
+    }
+    x86_close(&ctx);
+    printf("PASS run_driver_cleanups: %llu cases matched (call order + table)\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_compact_driver_cleanups();
     test_register_driver_cleanup();
     test_unregister_driver_cleanup();
+    test_run_driver_cleanups();
     return 0;
 }
