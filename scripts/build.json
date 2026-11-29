@@ -1,0 +1,7701 @@
+{
+  "sha256": "590bfe5891ea3b3e3e6c15f3cb937c7b3de176b95c5021ce5881b5ddfff42b9a",
+  "size": 374621,
+  "toolchain": {
+    "BINW/WCC386.EXE": "a257b6a25a95f02b404c4571839297af0a8cd941479f4dd19149ea949fd88c42",
+    "BINW/DOS4GW.EXE": "b8265123ac8a189637448618409ef3ecd2e9f3e1a47062c685a02240f688dec1",
+    "LIB386/DOS/CLIB3R.LIB": "ab66fffd9a3bc898d949921bab9f584e566fa13fd9eedb111df7b801f452ff38",
+    "LIB386/DOS/EMU387.LIB": "5b150d1cdca625eb27747b7ac182e36f5a66571e4441ccc19caccc6fbf773b5c",
+    "LIB386/DOS/GRAPH.LIB": "d91e7345a4aae9ee05c0a34349b07a959eb113ced74fa7525b24e13c67133b80",
+    "LIB386/MATH387R.LIB": "52b07a575abdd7685d05cf0924697bdf3959486240a5a879cdb05e74ee8f5e71",
+    "BINW/W32RUN.EXE": "f3b2864d171319728baaf95c1188e7b98d5b9ce2bb13768b5272e3ec5c94f4f4"
+  },
+  "pmodew": {
+    "PMODEW.EXE": "3bc718aab5054aa84c52ab9b7c0cdd51f595b85e7a202fcbdd225c9ea1c8f428",
+    "PMWSETUP.EXE": "f4c3180ea852335dffac419b4822f91a7e9c3ca21f83cec760d8c2b51844d690",
+    "PMWBIND.EXE": "5467b7eb9b3024cd35127729fbc9f9b59b08e4608d70949e7646f08cd95fccb9",
+    "PMWLITE.EXE": "592fcc9efd78595336fff0da10e529a83c67136fcf4a9b17dd42f9995381f342"
+  },
+  "compiler_flags": [
+    "-bt=dos",
+    "-3r",
+    "-mf",
+    "-ot",
+    "-or",
+    "-oc",
+    "-we"
+  ],
+  "executable_link": {
+    "pmodew_dir": "scripts/pmodew124",
+    "pmwsetup_flags": [
+      "/Q",
+      "/B0",
+      "/L65535"
+    ],
+    "pmwlite_flags": [
+      "/C0"
+    ],
+    "entry": {
+      "object": 1,
+      "offset": 343192
+    },
+    "stack": {
+      "object": 4,
+      "offset": 858096
+    },
+    "objects": [
+      {
+        "number": 1,
+        "base": 57344,
+        "virtual_size": 455760,
+        "initialized_size": 455760,
+        "flags": 8261
+      },
+      {
+        "number": 2,
+        "base": 516096,
+        "virtual_size": 187,
+        "initialized_size": 187,
+        "flags": 69
+      },
+      {
+        "number": 3,
+        "base": 520192,
+        "virtual_size": 14,
+        "initialized_size": 14,
+        "flags": 67
+      },
+      {
+        "number": 4,
+        "base": 1114112,
+        "virtual_size": 858096,
+        "initialized_size": 113939,
+        "flags": 8259
+      }
+    ],
+    "inter_tu_zero_pads": [
+      59159,
+      353965,
+      475066
+    ],
+    "inline_asm_nop_pads": [
+      255329,
+      255419,
+      359861
+    ]
+  },
+  "runtime_selectors": {
+    "_keyboard_data_selector": {
+      "target_object": 4,
+      "sites": [
+        360791
+      ]
+    }
+  },
+  "symbols": {
+    "IF@DLOG10": 507523,
+    "_CursorOff_": 444820,
+    "_CursorOn_": 444774,
+    "_EFG_Format_": 484302,
+    "_FtoS_": 502682,
+    "_GetStackLow_": 508690,
+    "_GrEpilog_": 445193,
+    "_GraphMode_": 445121,
+    "_InitSegments_": 498524,
+    "_InitState_": 444524,
+    "_L0DrawLine_": 506347,
+    "_L0LineClip_": 505728,
+    "_L1SLine_": 498909,
+    "_RMAlloc_": 505054,
+    "_RMFree_": 505188,
+    "_RMInterrupt2_": 505420,
+    "_RMInterrupt_": 505235,
+    "_ResetDevice_": 445240,
+    "_Scale10V_": 507628,
+    "_Scale_": 507563,
+    "_StartDevice_": 445231,
+    "_SuperVGAType_": 503796,
+    "_SysMonType_": 497827,
+    "__8087": 1220628,
+    "__8087cw": 1224348,
+    "__ASTACKPTR": 1220664,
+    "__ASTACKSIZ": 1220660,
+    "__BigPow10Table": 1135576,
+    "__Bin2String": 508951,
+    "__BiosOff": 1221701,
+    "__BiosSeg": 1221691,
+    "__CHK": 379412,
+    "__CHP": 408862,
+    "__CMain": 414022,
+    "__CgaOff": 1221709,
+    "__CgaSeg": 1221695,
+    "__CmpBigInt": 508786,
+    "__CommonInit_": 445522,
+    "__ConfigBuffer": 1959880,
+    "__CurrActivePage": 1221564,
+    "__CurrColor": 1221572,
+    "__CursState": 1221560,
+    "__CursorShape": 1959956,
+    "__D16Infoseg": 1220572,
+    "__DBCSPairs": 1959938,
+    "__DOS4G_hook_fini_": 512739,
+    "__DOS4G_hook_init_": 512694,
+    "__DPMI_hosted_": 499695,
+    "__DefMode": 1959952,
+    "__DefTextRows": 1959954,
+    "__EgaOff": 1221713,
+    "__EgaSeg": 1221697,
+    "__Enable_FPE_": 511720,
+    "__EnterWVIDEO_": 445263,
+    "__Envptr": 1220685,
+    "__Ergo_hook_fini_": 512826,
+    "__Ergo_hook_init_": 512764,
+    "__ErrorStatus": 1221546,
+    "__ExpandDGROUP_": 442840,
+    "__Extender": 1220682,
+    "__ExtenderSubtype": 1220683,
+    "__FDFS": 483782,
+    "__FPE2Handler_": 511754,
+    "__FPEHandler_": 511741,
+    "__FPE_handler": 1220693,
+    "__FiniRtns": 414177,
+    "__Fini_FPE_handler_": 511627,
+    "__GDAptr": 1220568,
+    "__GETDS": 401252,
+    "__GrCursor": 1221562,
+    "__GrMode": 1221545,
+    "__GrabFP87_": 511171,
+    "__HugeValue": 1135568,
+    "__IOMode_": 441159,
+    "__InitRtns": 414102,
+    "__Init_FPE_handler_": 511534,
+    "__Intel_hook_fini_": 512940,
+    "__Intel_hook_init_": 512852,
+    "__IsDBCS": 1959968,
+    "__IsTable": 1135268,
+    "__LineStyle": 1221599,
+    "__LpCmdLine": 1220640,
+    "__LpPgmName": 1220644,
+    "__MemAllocator": 441396,
+    "__MemFree": 441564,
+    "__MonoOff": 1221705,
+    "__MonoSeg": 1221693,
+    "__Nan_Inf_": 507305,
+    "__Phar_hook_fini_": 512649,
+    "__Phar_hook_init_": 512454,
+    "__PlotAct": 1221603,
+    "__Rnd2Int": 508844,
+    "__RomOff": 1221717,
+    "__RomSeg": 1221699,
+    "__STACKLOW": 1220652,
+    "__STACKTOP": 1220656,
+    "__STK": 379431,
+    "__STOSB": 409072,
+    "__STOSD": 409127,
+    "__SVGAType": 1959948,
+    "__Screen": 1959864,
+    "__SetIOMode_": 441244,
+    "__StackSeg": 1959950,
+    "__StartUp": 1221544,
+    "__TextPos": 1959876,
+    "__Tx_Col_Max": 1959962,
+    "__Tx_Col_Min": 1959958,
+    "__Tx_Row_Max": 1959960,
+    "__Tx_Row_Min": 1959964,
+    "__X32VM": 1220684,
+    "__ZBuf2F": 508534,
+    "___ClosedStreams": 1959496,
+    "___EFG_printf": 1224204,
+    "___EFG_scanf": 1224208,
+    "___FPE_handler": 1220693,
+    "___FPE_handler_exit": 1220504,
+    "___FPE_int": 1227700,
+    "___GETDSEnd_": 401263,
+    "___GETDSStart_": 401252,
+    "___IRQ_int": 1227702,
+    "___IRQ_num": 1227701,
+    "___LargestSizeB4MiniHeapRover": 1220624,
+    "___MST_pic": 1227703,
+    "___MiniHeapFreeRover": 1959492,
+    "___MiniHeapRover": 1220620,
+    "___NFiles": 1221292,
+    "___OpenStreams": 1959500,
+    "___PMAddr": 1227146,
+    "___PMSeg": 1227144,
+    "___RMAddr": 1227150,
+    "___Rest8087": 1224356,
+    "___Save8087": 1224352,
+    "____Argc": 1959972,
+    "____Argv": 1959976,
+    "___abort": 1227044,
+    "___env_mask": 1221236,
+    "___heap_enabled": 1224212,
+    "___historical_splitparms": 1959980,
+    "___int23_exit": 1220500,
+    "___iob": 1220700,
+    "___minreal": 1962716,
+    "___nheap_clean": 1959856,
+    "___nheapbeg": 1220616,
+    "___umaskval": 1221288,
+    "__allocfp_": 414786,
+    "__amblksiz": 1224216,
+    "__argc": 1220576,
+    "__argv": 1220580,
+    "__brk_": 484099,
+    "__cbyte": 1220668,
+    "__child": 1220676,
+    "__chipbug": 1227048,
+    "__chktty_": 415039,
+    "__close_": 415594,
+    "__cnvs2d_": 484631,
+    "__curbrk": 1220636,
+    "__cvt_": 507913,
+    "__do_exit_with_msg__": 401193,
+    "__doclose_": 402560,
+    "__exit_": 401191,
+    "__fatal_runtime_error_": 413321,
+    "__fdiv_m64": 510832,
+    "__fill_buffer_": 408192,
+    "__flush_": 415244,
+    "__flushall_": 433582,
+    "__fmode": 1221221,
+    "__fprtf_": 413368,
+    "__freefp_": 414952,
+    "__get_doserrno_ptr_": 436818,
+    "__get_errno_ptr_": 436812,
+    "__get_std_stream_": 512947,
+    "__grab_fpe_": 508720,
+    "__grab_int23_": 500337,
+    "__grab_int_ctrl_break_": 500620,
+    "__hook387": 497486,
+    "__init_80x87": 497788,
+    "__int386x_": 440006,
+    "__int7": 485648,
+    "__int7_pl3": 485536,
+    "__ioalloc_": 415088,
+    "__log87_err_": 508725,
+    "__math1err_": 511220,
+    "__matherr": 512942,
+    "__nmemneed_": 443297,
+    "__no87": 1220680,
+    "__null_int23_exit_": 379678,
+    "__osmajor": 1220691,
+    "__prtf_": 433658,
+    "__psp": 1220648,
+    "__purgefp_": 415009,
+    "__qread_": 415207,
+    "__qwrite_": 436696,
+    "__real87": 1220629,
+    "__restore_int23_": 499843,
+    "__restore_int_ctrl_break_": 500281,
+    "__scnf_": 436839,
+    "__set_EDOM_": 414734,
+    "__set_ERANGE_": 414751,
+    "__set_doserrno_": 414774,
+    "__set_errno_": 414739,
+    "__set_errno_dos_": 441046,
+    "__shutdown_stream_": 402426,
+    "__sigfpe_handler_": 506802,
+    "__sys_fini_387_emulator": 443717,
+    "__sys_init_387_emulator": 443328,
+    "__terminate_": 508702,
+    "__unhook387": 497698,
+    "__x386_zero_base_selector": 1220574,
+    "_animation_bits_remaining": 1137100,
+    "_animation_block": 1253442,
+    "_animation_block_remaining": 1137096,
+    "_animation_clear_code": 1253172,
+    "_animation_code_limit": 1253124,
+    "_animation_code_width": 1253164,
+    "_animation_current_byte": 1253705,
+    "_animation_delays": 1253148,
+    "_animation_end_code": 1253176,
+    "_animation_first_code": 1253168,
+    "_animation_frame_count": 1253120,
+    "_animation_frame_index": 1137164,
+    "_animation_input": 1253132,
+    "_animation_input_offset": 1137104,
+    "_animation_next_byte": 1253160,
+    "_animation_next_code": 1253128,
+    "_animation_output": 1253152,
+    "_animation_output_offset": 1137108,
+    "_animation_palette": 1247840,
+    "_animation_prefix": 1253156,
+    "_animation_sounds": 1253136,
+    "_animation_stack": 1253144,
+    "_animation_suffix": 1253140,
+    "_answer_modem_label": 1141558,
+    "_archive_directory": 1248608,
+    "_archive_scratch": 1266896,
+    "_argument_count": 1228116,
+    "_arguments": 1228064,
+    "_backup_menu_palette": 1236816,
+    "_big_number_graphics": 1499664,
+    "_bios_tick_fraction": 386111,
+    "_bpa_directory": 1228148,
+    "_bpk_code_limit": 1220372,
+    "_bpk_code_width": 1220368,
+    "_bpk_decode@8": 356444,
+    "_bpk_decode_slice@16": 357064,
+    "_bpk_next_code": 1220380,
+    "_driver_portraits": 1236592,
+    "_shop_item_graphics": 1245568,
+    "_escape_box_graphic": 1249156,
+    "_bad_snapshot_graphic": 1249160,
+    "_prep_footer_graphic": 1249164,
+    "_bad_title_graphic": 1249168,
+    "_prep_window_graphic": 1249172,
+    "_signup_line_graphic": 1249176,
+    "_car_results_graphic": 1249188,
+    "_points_hard_label": 1249192,
+    "_podium_header_points": 1249196,
+    "_points_easy_label": 1249200,
+    "_mystery_portrait": 1249204,
+    "_copper_palette": 1249208,
+    "_rank_column_graphic": 1249212,
+    "_placing_banner_graphic": 1249216,
+    "_race_medium_banner": 1249220,
+    "_podium_header_rank": 1249224,
+    "_rank_header_rank": 1249228,
+    "_rank_header_name": 1249232,
+    "_rank_header_points": 1249236,
+    "_results_panel_graphic": 1249240,
+    "_podium_header_name": 1249244,
+    "_car_color_palette": 1249248,
+    "_race_hard_banner": 1249252,
+    "_multiplayer_banner_bg": 1249256,
+    "_race_easy_banner": 1249260,
+    "_points_medium_label": 1249264,
+    "_track_select_header": 1249272,
+    "_track_clear_snapshot": 1249328,
+    "_track_accept_snapshot": 1249336,
+    "_track_snapshots": 1249344,
+    "_track_arrows_graphic": 1249444,
+    "_records_header_graphic": 1249452,
+    "_small_font_shop": 1249456,
+    "_chat_line_graphic": 1249460,
+    "_medium_font_graphic": 1249464,
+    "_shop_header_active": 1249468,
+    "_records_bar_graphic": 1249472,
+    "_color_bar_graphic": 1249476,
+    "_bg_copper_palette": 1249480,
+    "_big_font_white": 1249484,
+    "_big_font_gray": 1249488,
+    "_enter_name_graphic": 1249492,
+    "_box_corners_dark": 1249496,
+    "_hall_of_fame_header": 1249500,
+    "_big_font_yellow": 1249504,
+    "_menu_transition_buffer": 1249508,
+    "_shop_header_inactive": 1249512,
+    "_license_line_graphic": 1249516,
+    "_box_corners_light": 1249520,
+    "_menu_cursor_graphic": 1249524,
+    "_face_selector_graphic": 1249528,
+    "_small_font_yellow": 1249532,
+    "_menu_primary_buffer": 1249536,
+    "_face_arrows_graphic": 1249540,
+    "_small_font_white": 1249544,
+    "_small_font_gray": 1249548,
+    "_race_panel_buffer": 1249556,
+    "_menu_saved_screen": 1249572,
+    "_chat_text_graphic": 1249576,
+    "_menu_screen_buffer": 1249580,
+    "_menu_background": 1249592,
+    "_market_header_active": 1252948,
+    "_market_dealer_graphic": 1252952,
+    "_market_items_graphic": 1252956,
+    "_event_reaper_portrait": 1252960,
+    "_market_header_inactive": 1252964,
+    "_car_slot_base": 1252972,
+    "_continue_slot_base": 1252976,
+    "_event_sponsor_portrait": 1252980,
+    "_shop_arrows_graphic": 1252984,
+    "_shop_frame_scratch": 1252988,
+    "_event_dealer_portrait": 1252992,
+    "_event_sabotage_portrait": 1252996,
+    "_color_slider_graphic": 1253000,
+    "_repair_anim_graphic": 1253004,
+    "_status_pip_graphic": 1253008,
+    "_armor_slot_base": 1253012,
+    "_engine_slot_base": 1253016,
+    "_repair_slot_base": 1253020,
+    "_continue_anim_graphic": 1253024,
+    "_music_slider_graphic": 1253028,
+    "_car_name_graphics": 1253032,
+    "_tire_slot_base": 1253036,
+    "_shop_selector_frame": 1253040,
+    "_slider_cursor_graphic": 1253044,
+    "_upgrade_max_graphic": 1253048,
+    "_volume_cursor_graphic": 1253052,
+    "_status_panel_base": 1253076,
+    "_warp_cos_table": 1913616,
+    "_warp_sin_table": 1913620,
+    "_message_overlay_source": 1916236,
+    "_message_overlay_buffer": 1916272,
+    "_burn_graphics": 1916264,
+    "_car_asset_prefixes": 1207804,
+    "_car_specifications": 1172120,
+    "_chain_intr_": 507230,
+    "_cheat_history": 1916382,
+    "_console_selector": 383940,
+    "_continue_prompt_frame": 1207256,
+    "_current_profile": 1253112,
+    "_current_racer": 1916136,
+    "_damage_board": 1464464,
+    "_damage_slider_graphic": 1916232,
+    "_data_source_kind": 1253706,
+    "_dial_modem_label": 1141508,
+    "_discounted_repairs": 1137172,
+    "_dma_buffers": 1963872,
+    "_dos_getvect_": 507255,
+    "_dos_setvect_": 503751,
+    "_draw_shaded_triangle@36": 377832,
+    "_draw_shadow_triangle@28": 378729,
+    "_draw_solid_triangle@28": 377143,
+    "_driver_arena": 1952944,
+    "_driver_call_frame": 1952960,
+    "_driver_cleanup_callbacks": 383946,
+    "_driver_data_selector": 383936,
+    "_driver_exception_message": 384756,
+    "_driver_pool_base": 1952900,
+    "_driver_pool_current": 1952892,
+    "_driver_pool_end": 1952896,
+    "_driver_regs": 1952904,
+    "_driver_segments": 1952932,
+    "_driver_windows_mode": 384920,
+    "_effects_gain": 1220592,
+    "_effects_sample_count": 1959840,
+    "_environ": 1221232,
+    "_exception_state": 384208,
+    "_explosion_graphics": 1916284,
+    "_extended_scan_prefix": 360634,
+    "_key_esc_pressed": 359953,
+    "_flame_graphics": 1913496,
+    "_flash_graphic": 1916240,
+    "_font_widths": 1137547,
+    "_game_menu_ready": 1916228,
+    "_gamepad_error_pitch": 1135804,
+    "_goal_number_graphics": 1916220,
+    "_graphics_selector": 383938,
+    "_gus_active_voices": 475034,
+    "_gus_aux_port": 475068,
+    "_gus_base_port": 475024,
+    "_gus_channel_pitch": 475464,
+    "_gus_channel_volume": 475592,
+    "_gus_channel_pan": 475720,
+    "_gus_control_port": 475056,
+    "_gus_volume_table": 475192,
+    "_gus_dma_channel": 475027,
+    "_gus_dma_control_port": 475060,
+    "_gus_dma_data_port": 475062,
+    "_gus_dma_map": 475088,
+    "_gus_frequency_scale": 475030,
+    "_gus_hardware_mixing": 475036,
+    "_gus_irq": 475026,
+    "_gus_irq_dma_port": 475064,
+    "_gus_irq_map": 475072,
+    "_gus_irq_status_port": 475058,
+    "_gus_output_rate": 475028,
+    "_gus_port_100": 475040,
+    "_gus_port_101": 475042,
+    "_gus_port_104": 475048,
+    "_gus_port_105": 475050,
+    "_gus_port_106": 475052,
+    "_gus_port_107": 475054,
+    "_gus_register_port": 475046,
+    "_gus_timer_remaining": 475460,
+    "_gus_stream_buffer": 475856,
+    "_gus_stream_delay": 475864,
+    "_gus_stream_phase": 475852,
+    "_gus_stream_size": 475860,
+    "_gus_voice_control_table": 475160,
+    "_gus_voice_port": 475044,
+    "_gus_voice_rate_table": 475096,
+    "_help_font_widths": 1137577,
+    "_hud_board": 1416976,
+    "_incoming_rings": 1953504,
+    "_input_playback": 1220432,
+    "_input_recording": 1220428,
+    "_input_replay_data": 1952876,
+    "_input_replay_position": 1220424,
+    "_ipx_broadcast_counter": 1220564,
+    "_ipx_broadcast_event": 1959004,
+    "_ipx_broadcast_frame": 1959128,
+    "_ipx_broadcast_payload": 1959012,
+    "_ipx_call_frame": 1959252,
+    "_ipx_event_blocks": 1953120,
+    "_ipx_local_address": 1959092,
+    "_ipx_packets": 1953024,
+    "_ipx_payload_limit": 1220544,
+    "_ipx_payloads": 1953216,
+    "_ipx_peer_addresses": 1953520,
+    "_ipx_regs": 1959052,
+    "_ipx_segments": 1959024,
+    "_ipx_send_event": 1959246,
+    "_ipx_send_frame": 1959180,
+    "_ipx_send_header": 1959240,
+    "_ipx_send_payload": 1959306,
+    "_ipx_socket_offset": 1220512,
+    "_irq_interrupts": 384202,
+    "_irq_tick_count": 386106,
+    "_item_description_lines": 1193760,
+    "_joystick_actions": 1220414,
+    "_joystick_ascii_key_time": 1220468,
+    "_joystick_ascii_poll_time": 1220472,
+    "_joystick_cancel_action": 1220413,
+    "_joystick_center_x": 1915016,
+    "_joystick_center_y": 1915012,
+    "_joystick_enabled": 1228120,
+    "_joystick_raw_key_time": 1220460,
+    "_joystick_raw_poll_time": 1220464,
+    "_joystick_raw_x": 1915024,
+    "_joystick_raw_y": 1915020,
+    "_joystick_repeat_until": 1220448,
+    "_joystick_wait_active": 1220412,
+    "_key_f2_pressed": 360012,
+    "_key_f3_pressed": 360013,
+    "_keyboard_abort_handler": 1913544,
+    "_keyboard_ascii_map": 360210,
+    "_keyboard_installed": 360641,
+    "_keyboard_shift_ascii_map": 360422,
+    "_keyboard_state": 359952,
+    "_lamp_graphic": 1916268,
+    "_lr1_buffer": 1916244,
+    "_lr1_height": 1916176,
+    "_lr1_width": 1916152,
+    "_market_continue_frame_sizes": 1140220,
+    "_market_focus": 1253104,
+    "_market_item_prices": 1245552,
+    "_mask_buffer": 1916256,
+    "_mask_height": 1916204,
+    "_mask_width": 1916200,
+    "_master_gain": 1220584,
+    "_matherr_": 512406,
+    "_menu_multiplayer_enabled": 1137496,
+    "_menu_start_racing_enabled": 1137497,
+    "_menu_continue_enabled": 1137506,
+    "_menu_save_game_enabled": 1137507,
+    "_menu_load_game_enabled": 1137509,
+    "_menu_mp_init_enabled": 1137514,
+    "_menu_mp_join_enabled": 1137515,
+    "_menu_mp_modem_enabled": 1137520,
+    "_menu_item_states": 1253198,
+    "_menu_layouts": 1137244,
+    "_menu_palette_selection": 1207000,
+    "_menu_palette_ticks": 1206920,
+    "_menu_selection": 1137212,
+    "_menu_sound_pitch": 1135792,
+    "_menu_sound_volume": 1952852,
+    "_menu_return_state": 1137296,
+    "_menu_text": 1249644,
+    "_message_sound_pitch": 1135780,
+    "_mine_graphics": 1916300,
+    "_mixer_callback_a": 420912,
+    "_mixer_callback_b": 420916,
+    "_mixer_channel_gain": 420784,
+    "_mixer_channel_offset": 1221244,
+    "_mixer_initialized": 1221240,
+    "_mixer_paused": 1221242,
+    "_mixer_sample_id_base": 1221246,
+    "_mixer_voice_scale": 1959360,
+    "_modem_reset_command": 1253372,
+    "_modem_response": 1958696,
+    "_multiplayer_enabled": 1228128,
+    "_multiplayer_error": 1220540,
+    "_s3m_channel_map": 1959984,
+    "_music_format": 1221256,
+    "_music_gain": 1220588,
+    "_xm_initial_speed": 1960402,
+    "_xm_initial_tempo": 1960396,
+    "_music_loaded": 1221248,
+    "_music_linear_slides": 1960410,
+    "_music_module_storage": 1221252,
+    "_s3m_current_order": 1221737,
+    "_xm_current_order": 1222285,
+    "_music_paused": 1221249,
+    "_s3m_position_request": 1221740,
+    "_xm_position_request": 1222288,
+    "_s3m_current_row": 1221738,
+    "_xm_current_row": 1960406,
+    "_s3m_speed": 1960049,
+    "_xm_speed": 1960408,
+    "_s3m_start_pending": 1221736,
+    "_xm_start_pending": 1222284,
+    "_s3m_music_data": 1221732,
+    "_xm_music_data": 1222280,
+    "_s3m_tempo": 1960047,
+    "_xm_tempo": 1960409,
+    "_s3m_global_volume": 1960048,
+    "_xm_global_volume": 1960407,
+    "_network_connected": 1206904,
+    "_network_control_ring": 1959020,
+    "_network_drain_ring": 1959108,
+    "_network_init_label": 1141308,
+    "_network_io_mode": 1959120,
+    "_network_join_label": 1141358,
+    "_network_join_ready": 1206908,
+    "_network_local_id": 1220536,
+    "_network_log_selection": 1137240,
+    "_network_menu_ready": 1206916,
+    "_network_menu_selection": 1137324,
+    "_network_mode_flags": 1137516,
+    "_network_packet": 1916318,
+    "_network_packet_ready": 1207904,
+    "_network_peer": 1913628,
+    "_network_peer_blocks": 1953576,
+    "_network_peer_count": 1220534,
+    "_network_peer_flags": 1959318,
+    "_network_peer_ids": 1958896,
+    "_network_player_map": 1958936,
+    "_network_port_latch": 1220508,
+    "_network_race_cars": 1535696,
+    "_network_racer": 1916000,
+    "_network_receive_ring": 1959084,
+    "_network_serial_port": 1220516,
+    "_network_transfer_size": 1958992,
+    "_new_game_label": 1140858,
+    "_nfree_": 410890,
+    "_nmalloc_": 410663,
+    "_normalized_menu_palette": 1239888,
+    "_normalized_race_palette": 1258432,
+    "_notice_font_widths": 1137675,
+    "_obstacle_graphics": 1916216,
+    "_opl_timer_patch_site": 483168,
+    "_opl_wait_patch_site": 482933,
+    "_opponent_boards": 1423632,
+    "_optional_animation_files": 1207632,
+    "_original_pic_mask": 383942,
+    "_other_number_graphics": 1451792,
+    "_outgoing_ring": 1959104,
+    "_flash_overlay_frame": 1913636,
+    "_overlay_frame_step": 1913644,
+    "_lamp_overlay_offset": 1913632,
+    "_flash_overlay_offset": 1913640,
+    "_overlay_slide_step": 1913652,
+    "_own_number_graphics": 1477136,
+    "_pcx_header": 1207264,
+    "_pcx_stream": 1249012,
+    "_pedestrian_graphics": 1916224,
+    "_pending_ascii_code": 360209,
+    "_pending_scan_code": 360208,
+    "_pit_divisor": 386144,
+    "_pit_period": 386100,
+    "_pit_sync_pending": 386113,
+    "_player_profiles": 1245664,
+    "_position_number_graphics": 1476880,
+    "_protected_tick_count": 386148,
+    "_quote_cycle_count": 1253704,
+    "_quote_used": 1253423,
+    "_race_availability": 1247824,
+    "_race_car_count": 1916148,
+    "_race_car_graphics": 1916276,
+    "_race_cars": 1500544,
+    "_race_cheat_override": 1220436,
+    "_race_checkpoint_count": 1916140,
+    "_race_effects": 1504544,
+    "_race_event_messages": 1182680,
+    "_race_frame_buffer": 1916288,
+    "_race_lineups": 1249016,
+    "_race_loop_index": 1916168,
+    "_race_marker_graphics": 1916292,
+    "_race_network_order": 1249640,
+    "_race_palette": 1265344,
+    "_race_palette_fade_step": 1207920,
+    "_selected_race_class": 1137232,
+    "_race_states": 1501136,
+    "_last_overlay_tick": 1913648,
+    "_next_network_send_tick": 1915000,
+    "_race_total_ticks": 1915028,
+    "_race_frame_ticks": 1915032,
+    "_race_target_slots": 1913208,
+    "_race_time_scale": 1916144,
+    "_viewport_width": 1207688,
+    "_viewport_half_width": 1207692,
+    "_viewport_height": 1207696,
+    "_viewport_half_height": 1207700,
+    "_hud_panel_width": 1207704,
+    "_horizon_view_enabled": 1207708,
+    "_player_turbo_ticks": 1207736,
+    "_cheat_god_mode": 1207740,
+    "_cheat_infinite_ammo": 1207744,
+    "_cheat_infinite_turbo": 1207748,
+    "_camera_x": 1207752,
+    "_camera_y": 1207756,
+    "_race_winner_finished": 1207764,
+    "_race_frame_counter": 1207768,
+    "_start_light_stage": 1207776,
+    "_start_horn_played": 1207780,
+    "_low_health_warned": 1207784,
+    "_critical_health_warned": 1207788,
+    "_lap_record_announce_delay": 1207792,
+    "_duke_taunt_played": 1207796,
+    "_engine_sound_pitch": 1207800,
+    "_pending_race_ticks": 1914996,
+    "_race_finish_countdown": 1915080,
+    "_active_effect_count": 1915088,
+    "_camera_lead_x": 1916044,
+    "_camera_lead_y": 1916048,
+    "_current_lap_ticks": 1916064,
+    "_race_elapsed_ticks": 1916068,
+    "_last_lap_ticks": 1916088,
+    "_camera_lead_steps": 1916092,
+    "_camera_target_lead_x": 1916096,
+    "_camera_target_lead_y": 1916100,
+    "_prev_camera_target_lead_x": 1916104,
+    "_prev_camera_target_lead_y": 1916108,
+    "_race_clock_ticks": 1916116,
+    "_lap_time_display_ticks": 1916124,
+    "_player_ai_autopilot": 1916128,
+    "_eliminated_car_count": 1916132,
+    "_race_quit_state": 1916180,
+    "_random_quote_lines": 1201300,
+    "_real_call_address": 1958976,
+    "_real_call_selector": 1958980,
+    "_real_mode_acknowledgements": 520192,
+    "_required_game_files": 1207392,
+    "_reverse_track": 1207724,
+    "_rocket_graphics": 1913488,
+    "_runtime_ss": 1220476,
+    "_runtime_stack_limit": 1220652,
+    "_s3m_channel_settings": 1960024,
+    "_s3m_instrument_rates": 1960016,
+    "_s3m_instrument_volumes": 1960036,
+    "_s3m_module": 1960040,
+    "_s3m_panning_table": 1960032,
+    "_sample_decode_slot": 1959844,
+    "_sample_state_channels": 1221245,
+    "_sample_state_free_voices": 1220608,
+    "_sample_state_voice_map": 1959328,
+    "_sample_states": 1220600,
+    "_sample_states_aux": 1959488,
+    "_sample_states_count": 1220604,
+    "_sample_states_ready": 1220596,
+    "_sample_storage_aux": 1959836,
+    "_sample_storage_base": 1959828,
+    "_sample_storage_cursor": 1959824,
+    "_sample_storage_values": 1959832,
+    "_saved_dos_timer_vector": 386080,
+    "_saved_game_buffer": 1249180,
+    "_saved_gus_dos_irq_offset": 475452,
+    "_saved_gus_dos_irq_selector": 475456,
+    "_saved_irq_vectors": 384436,
+    "_saved_keyboard_vector": 360635,
+    "_saved_opl_timer_patch": 482886,
+    "_saved_opl_wait_patch": 482884,
+    "_saved_pic_mask": 383944,
+    "_saved_pit_period": 386114,
+    "_saved_pm_timer_vector": 386088,
+    "_saved_rm_timer_vector": 386096,
+    "_saved_sb_dos_irq_offset": 480744,
+    "_saved_sb_dos_irq_selector": 480748,
+    "_sb_ack_16_port": 480708,
+    "_sb_ack_8_port": 480706,
+    "_sb_base_port": 480688,
+    "_sb_buffer_bytes": 480724,
+    "_sb_current_pointer": 480712,
+    "_sb_dma_buffer_address": 480720,
+    "_sb_dma_buffer_size": 480728,
+    "_sb_dma_channel": 480691,
+    "_sb_dsp_block_size": 480732,
+    "_sb_dsp_read_port": 480698,
+    "_sb_dsp_read_status_port": 480704,
+    "_sb_dsp_reset_port": 480696,
+    "_sb_dsp_version": 480738,
+    "_sb_dsp_write_port": 480700,
+    "_sb_dsp_write_status_port": 480702,
+    "_sb_frame_samples": 480716,
+    "_sb_irq": 480690,
+    "_sb_mixer_data_port": 480694,
+    "_sb_mixer_port": 480692,
+    "_sb_stereo": 480740,
+    "_sb_time_constant": 480736,
+    "_sb_transfer_started": 480752,
+    "_selected_track_count": 1206968,
+    "_serial_connection_label": 1141458,
+    "_serial_saved_pm_offset": 1959080,
+    "_serial_saved_pm_selector": 1959088,
+    "_serial_saved_rm_offset": 1959048,
+    "_serial_saved_rm_segment": 1959016,
+    "_set_palette_bgr@16": 377081,
+    "_setcolor_": 499366,
+    "_setplotaction_": 498828,
+    "_shadow_color_table": 1903176,
+    "_shadow_triangle_count": 1915076,
+    "_shadow_vertex_count": 1915996,
+    "_shadow_vertex_x": 1501472,
+    "_shadow_vertex_y": 1502496,
+    "_shadow_vertex_z": 1503520,
+    "_shadow_tri_v0": 1539144,
+    "_shadow_tri_v1": 1540168,
+    "_shadow_tri_v2": 1541192,
+    "_shadow_table": 1903176,
+    "_shadow_x": 1916004,
+    "_shadow_y": 1916016,
+    "_shop_action_state": 1206936,
+    "_shop_car_frame_sizes": 1137852,
+    "_shop_market_available": 1137228,
+    "_shop_tire_frame": 1253056,
+    "_shop_selected_panel": 1253060,
+    "_shop_engine_frame": 1253064,
+    "_shop_pulse_dir": 1253068,
+    "_shop_car_frame": 1253072,
+    "_shop_pulse_brightness": 1253084,
+    "_shop_armor_anim_dir": 1253088,
+    "_shop_selected_car": 1253092,
+    "_shop_continue_frame": 1253096,
+    "_shop_armor_frame": 1253100,
+    "_shop_warning_frames": 1137208,
+    "_shot_graphics": 1916296,
+    "_side_bomb_graphics": 1916212,
+    "_signup_player_count": 1207004,
+    "_small_bar_graphics": 1474832,
+    "_small_font_graphics": 1472528,
+    "_smoke_graphics": 1916260,
+    "_soft_clip_table": 421188,
+    "_soft_flag_a": 421212,
+    "_soft_flag_b": 421213,
+    "_soft_flag_c": 421214,
+    "_soft_frame_bytes": 421180,
+    "_soft_gain": 420040,
+    "_soft_history_a": 421268,
+    "_soft_history_b": 421396,
+    "_soft_history_flags": 421524,
+    "_soft_rate_step": 421168,
+    "_soft_round_patch_slots": 422120,
+    "_soft_round_table": 421192,
+    "_soft_tick_accumulator": 421232,
+    "_soft_volume_patch_slots": 421572,
+    "_soft_volume_table": 421184,
+    "_soft_work_a": 421172,
+    "_soft_work_b": 421176,
+    "_sound_backend_01_rm_offset": 482852,
+    "_sound_backend_02_rm_offset": 482856,
+    "_sound_device": 420032,
+    "_sound_dma": 420036,
+    "_sound_dma_block": 1962700,
+    "_sound_dma_buffer": 482860,
+    "_sound_irq": 420035,
+    "_sound_quality_level": 420037,
+    "_soft_interpolation_enabled": 421196,
+    "_sound_output_ready": 1221243,
+    "_sound_pcm_bytes": 482864,
+    "_sound_pcm_cursor": 482872,
+    "_sound_pcm_end": 482868,
+    "_sound_pcm_frames": 482880,
+    "_sound_pcm_mix_start": 482876,
+    "_sound_port": 420033,
+    "_sound_rate": 420044,
+    "_sound_rm_code_size": 482848,
+    "_sound_sample_context": 1221260,
+    "_sound_service_active": 1221241,
+    "_sound_state_flags": 1221241,
+    "_splat_graphics": 1913480,
+    "_stack_overflow_message": 1220478,
+    "_start_racing_label": 1140408,
+    "_text_cursor_frame": 1207008,
+    "_text_cursor_toggle": 1207012,
+    "_text_entry_scancode_map": 1236336,
+    "_tick_count": 386102,
+    "_tick_timer_active": 386118,
+    "_tick_timer_handlers": 386124,
+    "_tick_timer_step": 386116,
+    "_timer_rate": 386136,
+    "_timer_reentrant": 386110,
+    "_timer_vsync": 386140,
+    "_track_archive": 1916368,
+    "_track_blo_table": 1912184,
+    "_track_decoration_count": 1916052,
+    "_track_decoration_index": 1916060,
+    "_track_decorations": 1903432,
+    "_track_driver_directions": 1908088,
+    "_track_driving_data": 1910136,
+    "_track_image": 1916248,
+    "_track_lit_table": 1907832,
+    "_track_object_count": 1916040,
+    "_track_object_index": 1916056,
+    "_track_objects": 1587976,
+    "_track_overtaking_data": 1909112,
+    "_track_palette": 1266128,
+    "_track_palette_count": 1916168,
+    "_track_polygon_links": 1542216,
+    "_track_prefix": 1228132,
+    "_track_scene_textures": 1916252,
+    "_track_selection_cursor": 1249632,
+    "_track_selection_order": 1206972,
+    "_track_ski_table": 1912952,
+    "_track_vertex_index": 1916168,
+    "_uart_line_status": 1220556,
+    "_uart_modem_status": 1220552,
+    "_uart_port_base": 1959036,
+    "_uart_transmit_fifo_size": 1220548,
+    "_menu_cursor_frame": 1252968,
+    "_vai_buffer": 1916280,
+    "_vai_height": 1916164,
+    "_vai_width": 1916208,
+    "_video_bank_kind": 1206924,
+    "_waiting_prompt_frame": 1207260,
+    "_windows_directory": 1228104,
+    "_windows_mode": 1228108,
+    "_xm_module_name": 1960380,
+    "activate_mixer_device_": 419236,
+    "add_random_race_signup_": 190364,
+    "advance_profile_counter_": 76880,
+    "allocate_dma_buffer_": 500944,
+    "allocate_dos_block_": 382772,
+    "allocate_driver_block_": 381668,
+    "allocate_driver_pool_": 381548,
+    "allocate_ldt_selector_": 385924,
+    "allocate_memory_": 251676,
+    "allocate_render_buffer_": 63444,
+    "animate_shop_car_": 156784,
+    "answer_modem_": 114844,
+    "append_sample_storage_": 416148,
+    "apply_menu_palette_": 169456,
+    "apply_network_race_packet_": 272176,
+    "apply_sound_device_": 412824,
+    "award_easy_race_points_": 213096,
+    "award_hard_race_points_": 214808,
+    "award_medium_race_points_": 213848,
+    "blink_continue_prompt_": 223080,
+    "blink_waiting_prompt_": 223352,
+    "bpa_entry_size_": 57920,
+    "bpa_read_": 264584,
+    "broadcast_network_tick_": 59220,
+    "build_menu_color_ramp_": 62328,
+    "build_menu_palette_ramp_": 62820,
+    "build_track_color_ramp_": 295012,
+    "build_track_polygon_links_": 298412,
+    "calibrate_joystick_": 358128,
+    "capture_menu_screenshot_": 230484,
+    "ceil_": 409527,
+    "center_market_price_": 143744,
+    "check_available_memory_": 246116,
+    "check_game_files_": 246212,
+    "check_gamepad_controls_": 126232,
+    "check_keyboard_controls_": 123424,
+    "check_serial_port_": 119004,
+    "check_shop_market_access_": 158748,
+    "check_sound_debug_environment_": 419928,
+    "check_track_obstacle_hits_": 330436,
+    "choose_multiplayer_tracks_": 188004,
+    "clear_driver_registers_": 383384,
+    "clear_menu_square_": 72860,
+    "clear_race_network_buffers_": 272732,
+    "clear_vga_": 280376,
+    "close_": 410430,
+    "close_sound_driver_": 404008,
+    "collect_race_pickups_": 329388,
+    "compact_driver_cleanups_": 384957,
+    "compute_track_vertex_shades_": 296628,
+    "configure_gamepad_": 127156,
+    "configure_gus_ports_": 479503,
+    "configure_gus_voices_": 474480,
+    "configure_keyboard_": 124156,
+    "configure_network_players_": 389568,
+    "configure_new_game_": 232284,
+    "configure_sb_ports_": 481785,
+    "configure_sb_stereo_": 481581,
+    "configure_serial_port_": 119076,
+    "configure_sound_": 407760,
+    "confirm_menu_action_": 75980,
+    "consume_network_marker_": 286092,
+    "copy_overlay_buffer_": 284628,
+    "cycle_sound_debug_palette_": 421128,
+    "deactivate_sound_service_": 483601,
+    "decode_animation_frame_": 59624,
+    "decode_delta_samples_": 472648,
+    "decode_music_buffer_": 58676,
+    "detect_gus_environment_": 411872,
+    "detect_sb_environment_": 412148,
+    "detect_sound_configuration_": 413248,
+    "detect_sound_device_": 411600,
+    "detect_uart_": 392072,
+    "detect_video_bank_kind_": 62164,
+    "dial_modem_": 113144,
+    "disable_network_timer_": 386841,
+    "disable_pc_speaker_": 483096,
+    "disable_timer_1_": 386879,
+    "disable_timer_2_": 386917,
+    "draw_bankruptcy_notice_": 83372,
+    "draw_bitmap_text_": 69240,
+    "draw_car_flame_": 322120,
+    "draw_car_rocket_": 324100,
+    "draw_car_shots_": 322468,
+    "draw_car_smoke_": 323316,
+    "draw_compact_menu_border_": 154916,
+    "draw_confirmation_marker_": 72660,
+    "draw_flash_overlay_left_": 262268,
+    "draw_hud_number_": 263532,
+    "draw_installed_armor_": 154128,
+    "draw_installed_engine_": 152536,
+    "draw_installed_tires_": 153328,
+    "draw_lapped_notice_": 76972,
+    "draw_lower_menu_items_": 135728,
+    "draw_market_continue_help_": 179656,
+    "draw_market_item_1_": 178328,
+    "draw_market_item_2_": 178704,
+    "draw_market_item_3_": 179080,
+    "draw_market_left_": 176788,
+    "draw_market_right_": 177960,
+    "draw_market_screen_": 183596,
+    "draw_menu_border_": 155520,
+    "draw_menu_box_": 70216,
+    "draw_menu_frame_": 145888,
+    "draw_menu_items_": 135928,
+    "draw_menu_section_": 71440,
+    "draw_menu_selection_marker_": 72344,
+    "draw_menu_text_": 69780,
+    "draw_multiplayer_rank_rows_": 226868,
+    "draw_multiplayer_results_": 85612,
+    "draw_network_game_list_": 101680,
+    "draw_panel_strip_": 223260,
+    "draw_price_text_": 69472,
+    "draw_purchased_car_": 151672,
+    "draw_race_cars_": 316160,
+    "draw_race_hud_": 257864,
+    "draw_race_hud_status_": 256100,
+    "draw_race_result_rows_": 221572,
+    "draw_race_statistics_": 215772,
+    "draw_shop_armor_panel_": 149072,
+    "draw_shop_continue_help_": 151124,
+    "draw_shop_continue_panel_": 151124,
+    "draw_shop_left_": 146036,
+    "draw_shop_profile_": 144176,
+    "draw_shop_repair_panel_": 149988,
+    "draw_shop_right_": 147008,
+    "draw_shop_screen_": 169636,
+    "draw_shop_tire_panel_": 148148,
+    "draw_short_menu_items_": 136128,
+    "draw_small_menu_text_": 287700,
+    "draw_small_text_": 263368,
+    "draw_statistics_rows_": 220884,
+    "draw_track_obstacles_": 331132,
+    "draw_track_records_": 131028,
+    "draw_track_shadows_": 315760,
+    "draw_warped_view_": 275628,
+    "draw_zoomed_horizon_": 280596,
+    "driver_fatal_error_": 355104,
+    "driver_interrupt_": 383424,
+    "driver_interrupt_extended_": 383448,
+    "driver_real_interrupt_": 383480,
+    "edit_modem_string_": 91028,
+    "edit_save_label_": 87312,
+    "enable_pc_speaker_": 483083,
+    "enable_timer_2_": 386897,
+    "encode_pcx_row_": 229908,
+    "encode_word_sample_address_": 474656,
+    "exit_": 379679,
+    "fade_race_palette_in_step_": 277612,
+    "fade_race_palette_out_step_": 277344,
+    "fade_screen_and_audio_out_": 243612,
+    "fade_screen_in_": 242160,
+    "fade_screen_out_": 242364,
+    "fatal_error_": 264516,
+    "fatal_multiplayer_error_": 62012,
+    "fclose_": 402381,
+    "fflush_": 445851,
+    "fgetc_": 408008,
+    "filelength_": 410369,
+    "finalize_native_driver_": 385200,
+    "find_argument_": 57360,
+    "finish_driver_pool_": 381620,
+    "finish_sample_storage_": 416620,
+    "fire_race_car_weapon_": 319312,
+    "floor_": 439945,
+    "flush_network_output_": 391364,
+    "flushall_": 433577,
+    "focus_market_left_": 179888,
+    "focus_market_right_": 180020,
+    "focus_shop_left_": 156524,
+    "focus_shop_right_": 156652,
+    "fopen_": 401726,
+    "fputc_": 409579,
+    "fputs_": 512978,
+    "fread_": 401906,
+    "free_": 410890,
+    "free_dos_block_": 382972,
+    "free_driver_block_": 382124,
+    "free_ldt_selector_": 386041,
+    "free_memory_": 251772,
+    "frexp_": 511060,
+    "fscanf_": 410630,
+    "fseek_": 402979,
+    "ftell_": 415461,
+    "fwrite_": 408414,
+    "get_buffered_ascii_code_": 360751,
+    "get_buffered_scan_code_": 360768,
+    "get_dos_irq_vector_": 385753,
+    "get_free_memory_": 165016,
+    "get_mixer_channel_position_": 419768,
+    "get_pm_irq_vector_": 385674,
+    "get_repair_cost_": 170012,
+    "get_rm_irq_vector_": 385715,
+    "get_sample_bank_size_": 419184,
+    "get_sb_dsp_version_": 481559,
+    "get_software_mixer_position_": 433401,
+    "get_sound_device_": 407920,
+    "get_sound_dma_": 407944,
+    "get_sound_irq_": 407936,
+    "get_sound_port_": 407928,
+    "getche_": 433629,
+    "getenv_": 379581,
+    "getpid_": 415238,
+    "gus_configure_dma_": 478825,
+    "gus_finish_irq_setup_": 479013,
+    "gus_get_current_address_": 476401,
+    "gus_get_relative_position_": 479252,
+    "gus_irq_entry_": 475868,
+    "gus_prepare_dma_": 479039,
+    "gus_ramp_volume_": 478058,
+    "gus_read_dram_": 479373,
+    "gus_schedule_timer_": 477893,
+    "gus_set_current_address_": 476255,
+    "gus_set_end_address_": 476327,
+    "gus_set_frequency_": 476382,
+    "gus_set_pan_": 476363,
+    "gus_set_start_address_": 476291,
+    "gus_stop_all_voices_": 478239,
+    "gus_stop_voice_": 476462,
+    "gus_stream_tick_": 476869,
+    "gus_wait_70_reads_": 479458,
+    "gus_wait_7_reads_": 479473,
+    "gus_write_dram_": 479416,
+    "handle_car_collisions_": 310444,
+    "handle_market_action_": 181072,
+    "handle_quicksave_keys_": 165544,
+    "heap_allocate_": 380216,
+    "heap_free_": 380668,
+    "heap_resize_": 381056,
+    "initialize_control_names_": 120548,
+    "initialize_default_configuration_": 239208,
+    "initialize_driver_pool_": 381512,
+    "initialize_ipx_events_": 399596,
+    "initialize_multiplayer_game_": 108220,
+    "initialize_multiplayer_menu_": 115960,
+    "initialize_native_driver_": 385072,
+    "initialize_network_driver_": 392400,
+    "initialize_race_pickups_": 292528,
+    "initialize_race_runtime_": 293428,
+    "initialize_runtime_": 379760,
+    "initialize_sample_states_": 406148,
+    "initialize_software_mixer_": 501460,
+    "initialize_sound_backend_01_": 481888,
+    "initialize_sound_backend_02_": 482324,
+    "initialize_sound_backend_sb_": 479732,
+    "initialize_trig_tables_": 275356,
+    "inp_": 409519,
+    "install_keyboard_": 360642,
+    "install_protected_timer_": 386218,
+    "install_sb_irq_": 481430,
+    "int386_": 379725,
+    "int386x_": 409554,
+    "ipx_find_source_peer_": 389972,
+    "ipx_packet_from_local_": 389832,
+    "isatty_": 440996,
+    "itoa_": 409031,
+    "kbhit_": 411198,
+    "keyboard_irq_": 360785,
+    "leave_multiplayer_menu_": 116268,
+    "leave_network_game_": 111848,
+    "listen_ipx_event_": 399308,
+    "load_configuration_": 236356,
+    "load_default_menu_palette_": 67904,
+    "load_effect_graphics_": 269076,
+    "load_flash_graphic_": 269744,
+    "load_hud_graphics_": 265188,
+    "load_lamp_graphic_": 269800,
+    "load_menu_graphics_": 63476,
+    "load_message_graphics_": 269856,
+    "load_mixer_context_": 403556,
+    "load_music_entry_": 58512,
+    "load_music_module_": 417352,
+    "load_race_car_graphics_": 266968,
+    "load_race_menu_graphics_": 187120,
+    "load_s3m_header_": 456080,
+    "load_s3m_instrument_": 456200,
+    "load_s3m_instruments_": 456444,
+    "load_screen_palette_": 242004,
+    "load_shop_graphics_": 140616,
+    "load_track_assets_": 264228,
+    "load_track_driving_data_": 268420,
+    "load_track_image_": 265988,
+    "load_track_info_": 293844,
+    "load_track_masks_": 266556,
+    "load_track_scene_": 267400,
+    "load_track_shadows_": 268676,
+    "load_track_tables_": 268100,
+    "load_ui_graphics_": 66572,
+    "load_xm_header_": 472364,
+    "load_xm_instruments_": 473152,
+    "load_xm_sample_": 472732,
+    "lseek_": 415527,
+    "ltoa_": 483755,
+    "main_": 57740,
+    "malloc_": 410663,
+    "match_modem_response_": 397892,
+    "matherr_": 513101,
+    "measure_half_text_": 144096,
+    "memset_": 408896,
+    "menu_move_down_": 74600,
+    "menu_move_up_": 73744,
+    "menu_select_last_": 72940,
+    "menu_startup_hook_": 63432,
+    "modf_": 483858,
+    "move_market_selection_left_": 180176,
+    "move_market_selection_right_": 180656,
+    "move_shop_selection_left_": 157176,
+    "move_shop_selection_right_": 157824,
+    "music_entry_size_": 58484,
+    "normalize_race_palette_": 277204,
+    "open_": 409743,
+    "open_network_connection_": 109300,
+    "outp_": 408364,
+    "parallel_sound_irq_": 483117,
+    "pause_mixer_": 419460,
+    "pause_music_": 403776,
+    "pc_speaker_irq_": 482887,
+    "play_animation_": 60288,
+    "play_ending_sequence_": 133128,
+    "play_race_intro_effect_": 277820,
+    "play_race_outro_effect_": 281104,
+    "play_sound_effect_": 406740,
+    "play_startup_animation_": 243976,
+    "poll_joystick_keys_": 359640,
+    "poll_network_input_": 390424,
+    "poll_network_sync_": 387912,
+    "poll_network_sync_ex_": 387936,
+    "prepare_market_item_prices_": 158748,
+    "prepare_profile_menu_palette_": 168728,
+    "prepare_race_availability_": 183400,
+    "prepare_race_choices_": 193928,
+    "prepare_race_palette_": 277028,
+    "prepare_race_positions_": 255420,
+    "prepare_track_object_order_": 332560,
+    "present_lower_banks_": 68972,
+    "present_menu_buffer_": 69060,
+    "present_menu_rectangle_": 72076,
+    "present_title_buffer_": 68792,
+    "print_startup_banner_": 57440,
+    "printf_": 379547,
+    "probe_gus_memory_": 474544,
+    "probe_modem_echo_": 395460,
+    "probe_modem_ok_": 395632,
+    "probe_serial_port_": 392072,
+    "probe_uart_": 392120,
+    "probe_video_bank_alias_": 68664,
+    "program_dma_transfer_": 502128,
+    "program_pit_": 386526,
+    "project_track_object_": 332396,
+    "pulse_shop_palette_": 164756,
+    "putchar_": 411423,
+    "quantize_music_pan_": 457724,
+    "query_free_memory_": 251788,
+    "queue_random_quote_": 245432,
+    "queue_sound_effect_": 406536,
+    "queue_victory_messages_": 245820,
+    "quit_on_ctrl_alt_del_": 232184,
+    "raise_": 507036,
+    "rand_": 409241,
+    "rank_player_profiles_": 191584,
+    "read_animation_code_": 59268,
+    "read_dma_remaining_": 502242,
+    "read_extended_key_": 359228,
+    "read_joystick_": 359864,
+    "read_key_": 358732,
+    "read_key_pair_": 358176,
+    "read_music_position_": 418436,
+    "read_s3m_position_": 457284,
+    "read_xm_position_": 474368,
+    "read_network_message_": 136596,
+    "read_network_packet_": 272044,
+    "read_sb_dsp_": 481652,
+    "recompute_mixer_gains_": 407432,
+    "register_driver_cleanup_": 385010,
+    "release_auxiliary_buffers_": 275588,
+    "release_dma_buffer_": 501404,
+    "release_game_buffers_": 143040,
+    "release_menu_buffers_": 66048,
+    "release_mixer_device_": 417992,
+    "release_s3m_music_": 457272,
+    "release_xm_music_": 474356,
+    "release_race_buffers_": 187472,
+    "release_sample_states_": 406472,
+    "release_sample_storage_": 416652,
+    "release_software_mixer_tables_": 501440,
+    "release_ui_buffers_": 68180,
+    "remove_": 415647,
+    "render_software_mixer_": 422366,
+    "repeat_network_byte_": 286352,
+    "request_music_position_": 418468,
+    "request_music_position_a_": 457352,
+    "request_music_position_b_": 474436,
+    "require_vga_display_": 383852,
+    "reset_adlib_": 483318,
+    "reset_game_menu_": 169888,
+    "reset_menu_state_": 139612,
+    "reset_mixer_channels_": 420930,
+    "reset_modem_response_": 397864,
+    "reset_modem_with_dialog_": 112264,
+    "reset_network_buffers_": 387716,
+    "reset_network_driver_": 390796,
+    "reset_network_message_counter_": 400160,
+    "reset_race_overlays_": 256060,
+    "reset_sb_dsp_": 481697,
+    "resize_dos_block_": 383144,
+    "resize_driver_block_": 382372,
+    "restore_irq_mask_": 385878,
+    "restore_keyboard_": 360705,
+    "restore_menu_border_": 156112,
+    "restore_menu_footer_": 222984,
+    "restore_menu_panel_": 71164,
+    "restore_sb_irq_": 481496,
+    "restore_text_console_": 57616,
+    "restore_text_mode_": 377059,
+    "restore_timer_vectors_": 386389,
+    "resume_mixer_": 419540,
+    "resume_music_": 403828,
+    "reveal_menu_background_": 231392,
+    "reveal_tall_menu_background_": 231784,
+    "reverse_track_data_": 298812,
+    "run_driver_cleanups_": 384921,
+    "run_game_": 247584,
+    "run_market_menu_": 183928,
+    "run_multiplayer_menu_": 116872,
+    "run_options_menu_": 129204,
+    "run_picture_explosion_": 286424,
+    "run_singleplayer_signup_": 198252,
+    "save_configuration_": 237932,
+    "sb_irq_handler_": 481386,
+    "sb_stream_tick_": 481089,
+    "segread_": 413579,
+    "select_menu_item_": 75460,
+    "send_ipx_packet_": 399056,
+    "send_modem_command_": 397780,
+    "send_network_byte_": 390168,
+    "send_race_car_state_": 271108,
+    "service_sb_irq_": 480868,
+    "set_dos_irq_vector_": 385789,
+    "set_effects_gain_": 407408,
+    "set_ldt_base_": 385948,
+    "set_ldt_limit_": 385988,
+    "set_master_gain_": 407312,
+    "set_mixer_callback_a_": 421115,
+    "set_mixer_callback_b_": 421121,
+    "set_mixer_voice_scale_": 407368,
+    "set_music_gain_": 407340,
+    "set_pm_irq_vector_": 385697,
+    "set_rm_irq_vector_": 385735,
+    "set_sound_option_": 407984,
+    "set_sound_rate_": 407952,
+    "set_sound_toggle_": 407992,
+    "set_timer_rate_": 386150,
+    "set_video_bank_": 68564,
+    "show_adversary_challenge_": 192520,
+    "show_centered_notice_": 165384,
+    "show_clean_race_bonus_": 78128,
+    "show_connection_error_": 109056,
+    "show_credits_": 242928,
+    "show_elimination_bonus_": 79004,
+    "show_game_completion_": 132036,
+    "show_gamepad_error_": 128944,
+    "show_hall_of_fame_": 133760,
+    "show_held_item_": 176652,
+    "show_hit_mission_result_": 81468,
+    "show_insufficient_funds_": 158388,
+    "show_item_description_": 176212,
+    "show_item_purchase_": 176364,
+    "show_loan_collection_": 84148,
+    "show_loan_denied_": 177688,
+    "show_loan_granted_": 151468,
+    "show_loan_offer_": 176788,
+    "show_loan_paid_": 177824,
+    "show_market_help_": 86380,
+    "show_menu_chat_": 137048,
+    "show_menu_preview_": 244296,
+    "show_modem_connection_notice_": 112700,
+    "show_multiplayer_results_screen_": 227436,
+    "show_no_race_bonus_": 83852,
+    "show_out_of_stock_": 176516,
+    "show_picture_explosion_": 284872,
+    "show_publisher_logos_": 242572,
+    "show_race_event_message_": 194380,
+    "show_race_event_popup_": 194664,
+    "show_race_key_definitions_": 287832,
+    "show_racing_help_": 86600,
+    "show_sabotage_result_": 197168,
+    "show_shop_help_": 83152,
+    "show_startup_screen_": 243856,
+    "show_steroid_mission_result_": 79880,
+    "show_timed_picture_": 244160,
+    "show_track_description_": 187556,
+    "show_winning_streak_bonus_": 77252,
+    "shutdown_multiplayer_": 394196,
+    "shutdown_runtime_": 379908,
+    "shutdown_tick_timer_": 386351,
+    "simulate_ipx_interrupt_": 398056,
+    "sopen_": 409779,
+    "sort_network_peers_": 387308,
+    "sort_player_profiles_": 191108,
+    "sort_sample_state_indices_": 404092,
+    "sort_track_objects_": 332664,
+    "sound_noop_callback_": 421127,
+    "sscanf_": 409486,
+    "stackavail_": 445513,
+    "start_mixer_playback_": 418140,
+    "start_s3m_music_": 456940,
+    "start_xm_music_": 474160,
+    "start_sound_backend_01_": 482260,
+    "start_sound_backend_02_": 482664,
+    "start_sound_backend_20_": 476487,
+    "start_sound_backend_21_": 474704,
+    "start_sound_backend_sb_": 480753,
+    "start_sound_playback_": 403672,
+    "startup_keyboard_abort_": 57564,
+    "stop_mixer_channel_": 407100,
+    "stop_mixer_playback_": 419608,
+    "stop_music_": 403880,
+    "stop_sound_backend_01_": 482196,
+    "stop_sound_backend_02_": 482604,
+    "stop_sound_backend_20_": 478178,
+    "stop_sound_backend_21_": 474676,
+    "stop_sound_backend_sb_": 479664,
+    "stop_sound_service_": 419740,
+    "strcat_": 413781,
+    "strcmp_": 402752,
+    "strcpy_": 413750,
+    "stricmp_": 379476,
+    "strlen_": 411545,
+    "strncmp_": 500903,
+    "strnicmp_": 413496,
+    "strstr_": 413832,
+    "strtod_": 503252,
+    "strupr_": 402704,
+    "swap_network_word_": 398020,
+    "synchronize_race_": 270640,
+    "synchronize_race_peer_addresses_": 270740,
+    "tell_": 415652,
+    "tick_menu_palette_": 166408,
+    "timer_get_ticks_": 386777,
+    "timer_irq_handler_": 386935,
+    "toggle_network_connection_": 110604,
+    "toggle_serial_connection_": 111272,
+    "tolower_": 414720,
+    "toupper_": 445249,
+    "tracker_period_to_rate_": 457584,
+    "ultoa_": 483681,
+    "ungetc_": 441265,
+    "unlink_": 445867,
+    "unmask_irq_": 385815,
+    "unregister_driver_cleanup_": 385039,
+    "update_ai_car_controls_": 300588,
+    "update_car_control_sounds_": 345004,
+    "update_destroyed_car_order_": 344432,
+    "update_menu_frame_": 166736,
+    "update_mixer_channel_": 406960,
+    "update_s3m_music_": 446252,
+    "update_xm_music_": 458148,
+    "update_pickup_labels_": 327348,
+    "update_picture_particles_": 283396,
+    "update_player_car_order_": 344280,
+    "update_race_camera_": 315036,
+    "update_race_cheats_": 345492,
+    "update_race_clock_": 257460,
+    "update_race_effects_": 326880,
+    "update_race_mines_": 324824,
+    "update_race_pickups_": 327836,
+    "update_sample_states_": 404320,
+    "update_sprite_particles_": 284192,
+    "update_text_entry_cursor_": 86916,
+    "update_track_object_visibility_": 315440,
+    "update_uart_control_": 397712,
+    "upload_sample_storage_": 418712,
+    "wait_bios_ticks_": 387624,
+    "wait_display_blank_intervals_": 272972,
+    "wait_for_confirmation_": 86820,
+    "wait_for_tick_": 355424,
+    "wait_joystick_action_": 126840,
+    "wait_network_drain_": 389752,
+    "wait_network_game_": 100904,
+    "wait_vertical_retrace_": 377066,
+    "wipe_menu_background_": 231076,
+    "write_network_message_": 136328,
+    "write_pcx_run_": 230060,
+    "write_sb_dsp_command_": 481623
+  },
+  "data_modules": [
+    {
+      "source": "keyvars.c",
+      "section_addresses": {
+        "_DATA": [
+          {
+            "offset": 0,
+            "size": 16,
+            "address": 1220424
+          },
+          {
+            "offset": 16,
+            "size": 28,
+            "address": 1220448
+          }
+        ]
+      },
+      "bss_addresses": {
+        "_BSS": 1952876
+      }
+    },
+    {
+      "source": "netgames.c",
+      "extra_flags": [
+        "-dNETGAME_DATA"
+      ],
+      "bss_addresses": {
+        "_BSS": 1236688
+      }
+    },
+    {
+      "source": "misdata.c",
+      "section_addresses": {
+        "_DATA": 1206948
+      },
+      "bss_addresses": {
+        "_BSS": 1253361
+      }
+    },
+    {
+      "source": "ctrldata.c",
+      "bss_addresses": {
+        "_BSS": [
+          {
+            "offset": 0,
+            "size": 3840,
+            "address": 1232496
+          },
+          {
+            "offset": 3840,
+            "size": 4,
+            "address": 1249596
+          },
+          {
+            "offset": 3844,
+            "size": 4,
+            "address": 1249584
+          },
+          {
+            "offset": 3848,
+            "size": 4,
+            "address": 1249552
+          },
+          {
+            "offset": 3852,
+            "size": 4,
+            "address": 1249628
+          },
+          {
+            "offset": 3856,
+            "size": 4,
+            "address": 1249560
+          },
+          {
+            "offset": 3860,
+            "size": 4,
+            "address": 1249568
+          },
+          {
+            "offset": 3864,
+            "size": 4,
+            "address": 1249600
+          },
+          {
+            "offset": 3868,
+            "size": 4,
+            "address": 1249604
+          },
+          {
+            "offset": 3872,
+            "size": 4,
+            "address": 1249564
+          },
+          {
+            "offset": 3876,
+            "size": 4,
+            "address": 1249636
+          },
+          {
+            "offset": 3880,
+            "size": 4,
+            "address": 1249612
+          },
+          {
+            "offset": 3884,
+            "size": 4,
+            "address": 1249620
+          },
+          {
+            "offset": 3888,
+            "size": 4,
+            "address": 1249608
+          },
+          {
+            "offset": 3892,
+            "size": 4,
+            "address": 1249624
+          },
+          {
+            "offset": 3896,
+            "size": 4,
+            "address": 1249616
+          },
+          {
+            "offset": 3900,
+            "size": 135,
+            "address": 1253226
+          }
+        ]
+      }
+    },
+    {
+      "source": "playdata.c",
+      "section_addresses": {
+        "_DATA": 1221732
+      }
+    },
+    {
+      "source": "uartdata.c",
+      "section_addresses": {
+        "_DATA": 1220516
+      }
+    },
+    {
+      "source": "gamevars.c",
+      "section_addresses": {
+        "_DATA": [
+          {
+            "offset": 0,
+            "size": 4,
+            "address": 1137188
+          },
+          {
+            "offset": 4,
+            "size": 4,
+            "address": 1137236
+          },
+          {
+            "offset": 8,
+            "size": 4,
+            "address": 1206996
+          }
+        ]
+      },
+      "bss_addresses": {
+        "_BSS": [
+          {
+            "offset": 0,
+            "size": 4,
+            "address": 1249340
+          },
+          {
+            "offset": 4,
+            "size": 4,
+            "address": 1249432
+          },
+          {
+            "offset": 8,
+            "size": 9,
+            "address": 1253393
+          }
+        ]
+      }
+    },
+    {
+      "source": "s3mstate.c",
+      "section_addresses": {
+        "_DATA": 1221948
+      }
+    },
+    {
+      "source": "playdata.c",
+      "extra_flags": [
+        "-dMUSIC_PLAYER_B"
+      ],
+      "section_addresses": {
+        "_DATA": 1222280
+      }
+    },
+    {
+      "source": "amigatab.c",
+      "extra_flags": [
+        "-dS3M_TABLES"
+      ],
+      "section_addresses": {
+        "_DATA": 1221764
+      }
+    },
+    {
+      "source": "sndmenu.c",
+      "section_addresses": {
+        "_DATA": [
+          {
+            "offset": 0,
+            "size": 31,
+            "address": 1133836
+          },
+          {
+            "offset": 31,
+            "size": 28,
+            "address": 1133868
+          },
+          {
+            "offset": 59,
+            "size": 192,
+            "address": 1133896
+          },
+          {
+            "offset": 251,
+            "size": 3,
+            "address": 1134088
+          },
+          {
+            "offset": 254,
+            "size": 31,
+            "address": 1134092
+          },
+          {
+            "offset": 285,
+            "size": 29,
+            "address": 1134124
+          },
+          {
+            "offset": 314,
+            "size": 192,
+            "address": 1134156
+          },
+          {
+            "offset": 506,
+            "size": 31,
+            "address": 1134348
+          },
+          {
+            "offset": 537,
+            "size": 29,
+            "address": 1134380
+          },
+          {
+            "offset": 566,
+            "size": 192,
+            "address": 1134412
+          },
+          {
+            "offset": 758,
+            "size": 31,
+            "address": 1134604
+          },
+          {
+            "offset": 789,
+            "size": 29,
+            "address": 1134636
+          },
+          {
+            "offset": 818,
+            "size": 96,
+            "address": 1134668
+          }
+        ]
+      }
+    },
+    {
+      "source": "racedef.c",
+      "section_addresses": {
+        "_DATA": 1207084
+      }
+    },
+    {
+      "source": "catchup.c",
+      "extra_flags": [
+        "-dCATCHUP_DATA"
+      ],
+      "section_addresses": {
+        "_DATA": 251628
+      },
+      "code_data": true
+    },
+    {
+      "source": "keyres.c",
+      "section_addresses": {
+        "_DATA": 58848
+      },
+      "code_data": true
+    },
+    {
+      "source": "dmaports.c",
+      "section_addresses": {
+        "_DATA": 501936
+      },
+      "code_data": true
+    },
+    {
+      "source": "racefees.c",
+      "extra_flags": [
+        "-dRACE_OFFER_DATA"
+      ],
+      "bss_addresses": {
+        "_BSS": 1253220
+      }
+    },
+    {
+      "source": "profsort.c",
+      "extra_flags": [
+        "-dPROFILE_SORT_DATA"
+      ],
+      "bss_addresses": {
+        "_BSS": [
+          {
+            "offset": 0,
+            "size": 336,
+            "address": 1501136
+          },
+          {
+            "offset": 336,
+            "size": 108,
+            "address": 1249048
+          }
+        ]
+      }
+    },
+    {
+      "source": "picktext.c",
+      "extra_flags": [
+        "-dPICKUP_DATA"
+      ],
+      "bss_addresses": {
+        "_BSS": 1582216
+      }
+    },
+    {
+      "source": "filechk.c",
+      "extra_flags": [
+        "-dFILE_CHECK_DATA"
+      ],
+      "section_addresses": {
+        "_DATA": 1207392
+      }
+    },
+    {
+      "source": "menudata.c",
+      "section_addresses": {
+        "_DATA": 1137244
+      }
+    },
+    {
+      "source": "lobby.c",
+      "extra_flags": [
+        "-dLOBBY_DATA"
+      ],
+      "bss_addresses": {
+        "_BSS": [
+          {
+            "offset": 0,
+            "size": 16,
+            "address": 1236672
+          },
+          {
+            "offset": 16,
+            "size": 44,
+            "address": 1249276
+          }
+        ]
+      }
+    },
+    {
+      "source": "mixdata.c",
+      "section_addresses": {
+        "_DATA": 1224196
+      },
+      "extra_flags": [
+        "-dMIXER_DATA=3"
+      ]
+    },
+    {
+      "source": "partdata.c",
+      "bss_addresses": {
+        "_BSS": [
+          {
+            "offset": 0,
+            "size": 4,
+            "address": 1913612
+          },
+          {
+            "offset": 4,
+            "size": 4,
+            "address": 1913560
+          },
+          {
+            "offset": 8,
+            "size": 4,
+            "address": 1913564
+          },
+          {
+            "offset": 12,
+            "size": 31977,
+            "address": 1916532
+          }
+        ]
+      }
+    },
+    {
+      "source": "uidata.c",
+      "section_addresses": {
+        "_DATA": [
+          {
+            "offset": 0,
+            "size": 1428,
+            "address": 1135684
+          },
+          {
+            "offset": 1428,
+            "size": 270,
+            "address": 1168530
+          },
+          {
+            "offset": 1698,
+            "size": 18,
+            "address": 1206972
+          },
+          {
+            "offset": 1716,
+            "size": 12,
+            "address": 1207064
+          }
+        ]
+      }
+    },
+    {
+      "source": "shoptxt.c",
+      "section_addresses": {
+        "_DATA": [
+          {
+            "offset": 0,
+            "size": 1600,
+            "address": 1165330
+          },
+          {
+            "offset": 1600,
+            "size": 240,
+            "address": 1191440
+          }
+        ]
+      },
+      "extra_flags": [
+        "-dSHOP_TEXT=3"
+      ]
+    },
+    {
+      "source": "shoptxt.c",
+      "section_addresses": {
+        "_DATA": 1182680
+      },
+      "extra_flags": [
+        "-dSHOP_TEXT=2"
+      ]
+    },
+    {
+      "source": "shoptxt.c",
+      "section_addresses": {
+        "_DATA": 1191920
+      },
+      "extra_flags": [
+        "-dSHOP_TEXT=1"
+      ]
+    },
+    {
+      "source": "bpkdata.c",
+      "section_addresses": {
+        "_DATA": 1208064
+      }
+    },
+    {
+      "source": "bonustxt.c",
+      "section_addresses": {
+        "_DATA": [
+          {
+            "offset": 0,
+            "size": 17600,
+            "address": 1144530
+          },
+          {
+            "offset": 17600,
+            "size": 800,
+            "address": 1162930
+          }
+        ]
+      }
+    },
+    {
+      "source": "menulabs.c",
+      "section_addresses": {
+        "_DATA": 1140408
+      }
+    },
+    {
+      "source": "mixdata.c",
+      "section_addresses": {
+        "_DATA": 420032
+      },
+      "extra_flags": [
+        "-dMIXER_DATA=1"
+      ],
+      "code_data": true
+    },
+    {
+      "source": "mixdata.c",
+      "section_addresses": {
+        "_DATA": 420040
+      },
+      "extra_flags": [
+        "-dMIXER_DATA=2"
+      ],
+      "code_data": true
+    },
+    {
+      "source": "paldata.c",
+      "bss_addresses": {
+        "_BSS": 1265344
+      },
+      "extra_flags": [
+        "-dRACE_RAW_PALETTE"
+      ]
+    },
+    {
+      "source": "paldata.c",
+      "bss_addresses": {
+        "_BSS": 1258432
+      },
+      "extra_flags": [
+        "-dRACE_NORMALIZED_PALETTE"
+      ]
+    },
+    {
+      "source": "gusdata.c",
+      "section_addresses": {
+        "_DATA": 475024
+      },
+      "code_data": true
+    },
+    {
+      "source": "gusdata.c",
+      "section_addresses": {
+        "_DATA": 475040
+      },
+      "extra_flags": [
+        "-dGUS_DATA=1"
+      ],
+      "code_data": true
+    },
+    {
+      "source": "gusdata.c",
+      "section_addresses": {
+        "_DATA": 475068
+      },
+      "extra_flags": [
+        "-dGUS_DATA=2"
+      ],
+      "code_data": true
+    },
+    {
+      "source": "gusdata.c",
+      "section_addresses": {
+        "_DATA": 475072
+      },
+      "extra_flags": [
+        "-dGUS_DATA=3"
+      ],
+      "code_data": true
+    },
+    {
+      "source": "gusdata.c",
+      "section_addresses": {
+        "_DATA": 475452
+      },
+      "extra_flags": [
+        "-dGUS_DATA=4"
+      ],
+      "code_data": true
+    },
+    {
+      "source": "gusdata.c",
+      "section_addresses": {
+        "_DATA": 475464
+      },
+      "extra_flags": [
+        "-dGUS_DATA=5"
+      ],
+      "code_data": true
+    },
+    {
+      "source": "gusdata.c",
+      "section_addresses": {
+        "_DATA": 475848
+      },
+      "extra_flags": [
+        "-dGUS_DATA=6"
+      ],
+      "code_data": true
+    },
+    {
+      "source": "gusdata.c",
+      "section_addresses": {
+        "_DATA": 475852
+      },
+      "extra_flags": [
+        "-dGUS_DATA=7"
+      ],
+      "code_data": true
+    },
+    {
+      "source": "audtext.c",
+      "section_addresses": {
+        "_DATA": 403232
+      },
+      "code_data": true
+    },
+    {
+      "source": "pcmdata.c",
+      "bss_addresses": {
+        "_BSS": 1962700
+      }
+    },
+    {
+      "source": "banktext.c",
+      "section_addresses": {
+        "_DATA": 1200000
+      }
+    },
+    {
+      "source": "banktext.c",
+      "section_addresses": {
+        "_DATA": 1200800
+      },
+      "extra_flags": [
+        "-dMULTIPLAYER_TEXT"
+      ]
+    },
+    {
+      "source": "pcxhead.c",
+      "section_addresses": {
+        "_DATA": 1207932
+      },
+      "extra_flags": [
+        "-dRACE_SCREENSHOT"
+      ]
+    },
+    {
+      "source": "fontdata.c",
+      "section_addresses": {
+        "_DATA": 1137577
+      }
+    },
+    {
+      "source": "fontdata.c",
+      "section_addresses": {
+        "_DATA": 1137675
+      },
+      "extra_flags": [
+        "-dNOTICE_FONT"
+      ]
+    },
+    {
+      "source": "fontdata.c",
+      "section_addresses": {
+        "_DATA": 1137786
+      },
+      "extra_flags": [
+        "-dRECORD_FONT"
+      ]
+    },
+    {
+      "source": "pcxhead.c",
+      "section_addresses": {
+        "_DATA": 1207264
+      }
+    },
+    {
+      "source": "carframe.c",
+      "section_addresses": {
+        "_DATA": 1137852
+      }
+    },
+    {
+      "source": "carframe.c",
+      "section_addresses": {
+        "_DATA": 1139388
+      },
+      "extra_flags": [
+        "-dFRAME_TABLE=1"
+      ]
+    },
+    {
+      "source": "carframe.c",
+      "section_addresses": {
+        "_DATA": 1139772
+      },
+      "extra_flags": [
+        "-dFRAME_TABLE=2"
+      ]
+    },
+    {
+      "source": "carframe.c",
+      "section_addresses": {
+        "_DATA": 1139964
+      },
+      "extra_flags": [
+        "-dFRAME_TABLE=3"
+      ]
+    },
+    {
+      "source": "carframe.c",
+      "section_addresses": {
+        "_DATA": 1140220
+      },
+      "extra_flags": [
+        "-dFRAME_TABLE=4"
+      ]
+    },
+    {
+      "source": "carframe.c",
+      "section_addresses": {
+        "_DATA": 1140312
+      },
+      "extra_flags": [
+        "-dFRAME_TABLE=5"
+      ]
+    },
+    {
+      "source": "digidata.c",
+      "section_addresses": {
+        "_DATA": 1137773
+      }
+    },
+    {
+      "source": "amigatab.c",
+      "section_addresses": {
+        "_DATA": 1222292
+      },
+      "extra_flags": [
+        "-dVIBRATO_TABLE"
+      ]
+    },
+    {
+      "source": "amigatab.c",
+      "section_addresses": {
+        "_DATA": 1222420
+      }
+    },
+    {
+      "source": "paldata.c",
+      "bss_addresses": {
+        "_BSS": 1236816
+      },
+      "extra_flags": [
+        "-dBACKUP_PALETTE"
+      ]
+    },
+    {
+      "source": "paldata.c",
+      "bss_addresses": {
+        "_BSS": 1239888
+      }
+    },
+    {
+      "source": "musnotes.c",
+      "section_addresses": {
+        "_DATA": 1222660
+      }
+    },
+    {
+      "source": "mixdata.c",
+      "section_addresses": {
+        "_DATA": 420048
+      },
+      "bss_addresses": {
+        "_BSS": 1959504
+      },
+      "code_data": true
+    },
+    {
+      "source": "keymaps.c",
+      "section_addresses": {
+        "_DATA": 360210
+      },
+      "code_data": true
+    },
+    {
+      "source": "tridata.c",
+      "section_addresses": {
+        "_DATA": 361004
+      },
+      "code_data": true
+    },
+    {
+      "source": "carname.c",
+      "section_addresses": {
+        "_DATA": 1207804
+      }
+    },
+    {
+      "source": "carspec.c",
+      "section_addresses": {
+        "_DATA": 1172000
+      }
+    },
+    {
+      "source": "quotetxt.c",
+      "section_addresses": {
+        "_DATA": 1201300
+      }
+    },
+    {
+      "source": "codedata.c",
+      "extra_flags": [
+        "-dCODE_DATA_MENU_SCX"
+      ],
+      "section_addresses": {
+        "_DATA": 59208
+      },
+      "code_data": true
+    },
+    {
+      "source": "codedata.c",
+      "extra_flags": [
+        "-dCODE_DATA_RACE_SCX"
+      ],
+      "section_addresses": {
+        "_DATA": 251608
+      },
+      "code_data": true
+    },
+    {
+      "source": "codedata.c",
+      "extra_flags": [
+        "-dCODE_DATA_DPMI_STATE"
+      ],
+      "section_addresses": {
+        "_DATA": 383936
+      },
+      "symbol_bindings": {
+        "exception_stub_0_": 385362,
+        "exception_stub_1_": 385373,
+        "exception_stub_2_": 385384,
+        "exception_stub_3_": 385395,
+        "exception_stub_4_": 385406,
+        "exception_stub_5_": 385417,
+        "exception_stub_6_": 385428,
+        "exception_stub_7_": 385439,
+        "exception_stub_8_": 385450,
+        "exception_stub_9_": 385461,
+        "exception_stub_10_": 385472,
+        "exception_stub_11_": 385483,
+        "exception_stub_12_": 385494,
+        "exception_stub_13_": 385505,
+        "exception_stub_14_": 385516,
+        "exception_stub_15_": 385527,
+        "exception_stub_16_": 385538,
+        "exception_stub_17_": 385549
+      },
+      "code_data": true
+    },
+    {
+      "source": "codedata.c",
+      "extra_flags": [
+        "-dCODE_DATA_TIMER_STATE"
+      ],
+      "section_addresses": {
+        "_DATA": 386080
+      },
+      "code_data": true
+    },
+    {
+      "source": "codedata.c",
+      "extra_flags": [
+        "-dCODE_DATA_MP_BANNER"
+      ],
+      "section_addresses": {
+        "_DATA": 387248
+      },
+      "code_data": true
+    },
+    {
+      "source": "codedata.c",
+      "extra_flags": [
+        "-dCODE_DATA_SB_STATE"
+      ],
+      "section_addresses": {
+        "_DATA": 480688
+      },
+      "code_data": true
+    },
+    {
+      "source": "globals.c",
+      "section_addresses": {
+        "_DATA": [
+          {
+            "offset": 0,
+            "size": 24,
+            "address": 1137164
+          },
+          {
+            "offset": 24,
+            "size": 44,
+            "address": 1137192
+          },
+          {
+            "offset": 68,
+            "size": 4,
+            "address": 1137240
+          },
+          {
+            "offset": 72,
+            "size": 48,
+            "address": 1206900
+          },
+          {
+            "offset": 120,
+            "size": 16,
+            "address": 1206956
+          },
+          {
+            "offset": 136,
+            "size": 6,
+            "address": 1206990
+          },
+          {
+            "offset": 142,
+            "size": 64,
+            "address": 1207000
+          },
+          {
+            "offset": 206,
+            "size": 8,
+            "address": 1207076
+          },
+          {
+            "offset": 214,
+            "size": 121,
+            "address": 1207683
+          },
+          {
+            "offset": 335,
+            "size": 30,
+            "address": 1207902
+          },
+          {
+            "offset": 365,
+            "size": 4,
+            "address": 1208060
+          },
+          {
+            "offset": 369,
+            "size": 15,
+            "address": 1220409
+          },
+          {
+            "offset": 384,
+            "size": 8,
+            "address": 1220440
+          },
+          {
+            "offset": 392,
+            "size": 8,
+            "address": 1220508
+          },
+          {
+            "offset": 400,
+            "size": 40,
+            "address": 1220528
+          },
+          {
+            "offset": 440,
+            "size": 28,
+            "address": 1220584
+          },
+          {
+            "offset": 468,
+            "size": 28,
+            "address": 1221240
+          },
+          {
+            "offset": 496,
+            "size": 4,
+            "address": 1224200
+          }
+        ]
+      }
+    }
+  ],
+  "runtime_data_modules": [
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "iob",
+      "section_addresses": {
+        "_DATA": 1220700
+      },
+      "bss_addresses": {
+        "_BSS": 1959496
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "istable",
+      "section_addresses": {
+        "CONST2": 1135268
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "argcv386",
+      "section_addresses": {
+        "_DATA": 1220576,
+        "XI": 1227714
+      },
+      "symbol_bindings": {
+        "__Init_Argv_": 414256
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "environ",
+      "section_addresses": {
+        "_DATA": 1221232,
+        "XI": 1227738
+      },
+      "symbol_bindings": {
+        "__setenvp_": 445301
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "stinit",
+      "section_addresses": {
+        "XI": 1227744,
+        "YI": 1227762
+      },
+      "bss_addresses": {
+        "_BSS": 1959500
+      },
+      "symbol_bindings": {
+        "__InitFiles_": 445627,
+        "__full_io_exit_": 445746
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "_8087386",
+      "section_addresses": {
+        "_DATA": 1220628,
+        "XI": 1227732
+      },
+      "symbol_bindings": {
+        "__chk8087_": 443999
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "hugeval",
+      "section_addresses": {
+        "CONST2": 1135568
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fpeint",
+      "section_addresses": {
+        "_DATA": 1227700
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "chipvar",
+      "section_addresses": {
+        "_DATA": 1227048
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "amblksiz",
+      "section_addresses": {
+        "_DATA": 1224216
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "umaskval",
+      "section_addresses": {
+        "_DATA": 1221288
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "8087cw",
+      "section_addresses": {
+        "_DATA": 1224348
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "histsplt",
+      "bss_addresses": {
+        "_BSS": 1959980
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "___argc",
+      "bss_addresses": {
+        "_BSS": 1959972
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "heapmod",
+      "bss_addresses": {
+        "_BSS": 1959856
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "minreal",
+      "bss_addresses": {
+        "_BSS": 1962716
+      }
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "fpow10",
+      "section_addresses": {
+        "CONST2": 1135576
+      }
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "globalr",
+      "section_addresses": {
+        "_DATA": 1221544
+      },
+      "bss_addresses": {
+        "_BSS": 1959860
+      }
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "std",
+      "section_addresses": {
+        "_DATA": 1224360
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fltused",
+      "section_addresses": {
+        "XI": 1227720
+      },
+      "symbol_bindings": {
+        "__setEFGfmt_": 443300
+      }
+    }
+  ],
+  "functions": [
+    {
+      "source": "gussvc.s",
+      "symbol": "service_gus_channels_",
+      "address": 477070
+    },
+    {
+      "source": "smppad.c",
+      "symbol": "copy_sample_padding_",
+      "address": 416016,
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oi",
+        "-oa",
+        "-ol"
+      ]
+    },
+    {
+      "source": "sbdsp.s",
+      "symbol": "service_sb_irq_",
+      "address": 480868,
+      "assembler_flags": [
+        "--defsym=OPERATION=6"
+      ]
+    },
+    {
+      "source": "oplport.s",
+      "symbol": "reset_adlib_",
+      "address": 483318,
+      "assembler_flags": [
+        "--defsym=OPERATION=3"
+      ],
+      "symbol_bindings": {
+        "write_opl_register_": 483531
+      }
+    },
+    {
+      "source": "rmirq.s",
+      "symbol": "serial_real_mode_interrupt_",
+      "address": 516096,
+      "section_addresses": {
+        ".data": 520192
+      }
+    },
+    {
+      "source": "uartirq.c",
+      "symbol": "uart_interrupt_handler_",
+      "address": 391684,
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-oc",
+        "-we"
+      ],
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oa"
+      ],
+      "code_prefix_address": 391656
+    },
+    {
+      "source": "resramp.c",
+      "symbol": "build_result_palette_ramp_",
+      "address": 211816,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-fp5"
+      ],
+      "section_addresses": {
+        "CONST": 1123540
+      }
+    },
+    {
+      "source": "racecars.c",
+      "symbol": "prepare_race_cars_",
+      "address": 252272,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-fp5"
+      ],
+      "code_prefix_address": 250352,
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 51,
+            "address": 1126100
+          }
+        ]
+      },
+      "symbol_bindings": {
+        "_model_damage_factors": 1915036
+      }
+    },
+    {
+      "source": "rstmenu.c",
+      "symbol": "reset_menu_state_",
+      "address": 139612,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-fp5",
+        "-om"
+      ],
+      "symbol_bindings": {
+        "_new_game_started": 1137200,
+        "prepare_race_availability_": 183400
+      },
+      "code_prefix_address": 58863,
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 4,
+            "address": 1121547
+          },
+          {
+            "offset": 4,
+            "size": 8,
+            "address": 1121551
+          },
+          {
+            "offset": 12,
+            "size": 4,
+            "address": 1121559
+          },
+          {
+            "offset": 16,
+            "size": 4,
+            "address": 1121563
+          },
+          {
+            "offset": 20,
+            "size": 4,
+            "address": 1121567
+          }
+        ]
+      }
+    },
+    {
+      "source": "joinwait.c",
+      "symbol": "wait_serial_game_",
+      "address": 106872,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-oa"
+      ],
+      "section_addresses": {
+        "CONST": 1116840
+      },
+      "symbol_bindings": {
+        "_menu_cancel_requested": 1206916,
+        "initialize_multiplayer_game_": 108220,
+        "enter_shop_": 170156,
+        "read_network_message_": 136596,
+        "atoi_": 409293
+      }
+    },
+    {
+      "source": "ovltext.c",
+      "symbol": "draw_overlay_text_",
+      "address": 284680,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol"
+      ]
+    },
+    {
+      "source": "statscr.c",
+      "symbol": "show_statistics_screen_",
+      "address": 223532,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol"
+      ],
+      "symbol_bindings": {
+        "_statistics_ending_pending": 1253703,
+        "draw_statistics_background_": 215772,
+        "draw_statistics_rows_": 220884,
+        "blink_continue_prompt_": 223080,
+        "load_ui_graphics_": 66572,
+        "load_shop_graphics_": 140616,
+        "load_race_menu_graphics_": 187120,
+        "get_file_length_": 229860,
+        "load_mixer_context_": 403556,
+        "set_sound_rate_": 407952,
+        "start_sound_playback_": 403672,
+        "set_sound_toggle_": 407992,
+        "adjust_pit_period_": 386783,
+        "_music_volume": 1952856,
+        "_player_is_leader": 1206964,
+        "_multiplayer_menu_idle": 1206900,
+        "_menu_music_resume_pending": 1137192,
+        "sort_player_profiles_": 191108,
+        "rank_player_profiles_": 191584
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 32,
+            "address": 1123596
+          },
+          {
+            "offset": 32,
+            "size": 32,
+            "address": 1124008
+          },
+          {
+            "offset": 64,
+            "size": 4,
+            "address": 1114416
+          },
+          {
+            "offset": 68,
+            "size": 12,
+            "address": 1124040
+          },
+          {
+            "offset": 80,
+            "size": 16,
+            "address": 1124052
+          },
+          {
+            "offset": 96,
+            "size": 12,
+            "address": 1121424
+          },
+          {
+            "offset": 108,
+            "size": 12,
+            "address": 1121436
+          },
+          {
+            "offset": 120,
+            "size": 12,
+            "address": 1121448
+          }
+        ]
+      }
+    },
+    {
+      "source": "signup.c",
+      "symbol": "draw_race_signup_slots_",
+      "address": 212432,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol"
+      ]
+    },
+    {
+      "source": "smpinit.c",
+      "symbol": "initialize_sample_storage_",
+      "address": 415692,
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oa",
+        "-ol",
+        "-oe",
+        "-fp5"
+      ]
+    },
+    {
+      "source": "gusdma.s",
+      "symbol": "gus_schedule_timer_",
+      "address": 477893,
+      "assembler_flags": [
+        "--defsym=OPERATION=4"
+      ]
+    },
+    {
+      "source": "gusdma.s",
+      "symbol": "service_gus_dma_",
+      "address": 476869,
+      "assembler_flags": [
+        "--defsym=OPERATION=5"
+      ]
+    },
+    {
+      "source": "sbdsp.s",
+      "symbol": "start_sound_backend_sb_",
+      "address": 480753,
+      "assembler_flags": [
+        "--defsym=OPERATION=5"
+      ]
+    },
+    {
+      "source": "gusport.s",
+      "symbol": "gus_get_relative_position_",
+      "address": 479252,
+      "assembler_flags": [
+        "--defsym=OPERATION=9"
+      ]
+    },
+    {
+      "source": "gusvoice.s",
+      "symbol": "gus_ramp_volume_",
+      "address": 478058,
+      "assembler_flags": [
+        "--defsym=OPERATION=5"
+      ]
+    },
+    {
+      "source": "mixreset.s",
+      "symbol": "build_software_mixer_tables_",
+      "address": 433454,
+      "assembler_flags": [
+        "--defsym=OPERATION=2"
+      ]
+    },
+    {
+      "source": "dmaio.s",
+      "symbol": "program_dma_transfer_",
+      "address": 502128
+    },
+    {
+      "source": "dmaio.s",
+      "symbol": "read_dma_remaining_",
+      "address": 502242,
+      "assembler_flags": [
+        "--defsym=OPERATION=1"
+      ]
+    },
+    {
+      "source": "gusdma.s",
+      "symbol": "gus_stop_all_voices_",
+      "address": 478239,
+      "assembler_flags": [
+        "--defsym=OPERATION=3"
+      ]
+    },
+    {
+      "source": "snddebug.c",
+      "symbol": "check_sound_debug_environment_",
+      "address": 419928,
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oi"
+      ],
+      "code_prefix_address": 415680
+    },
+    {
+      "source": "sndtest.s",
+      "symbol": "cycle_sound_debug_palette_",
+      "address": 421128
+    },
+    {
+      "source": "smpxor.s",
+      "symbol": "xor_sample_bytes_",
+      "address": 482779
+    },
+    {
+      "source": "gusport.s",
+      "symbol": "gus_upload_dram_",
+      "address": 479190,
+      "assembler_flags": [
+        "--defsym=OPERATION=8"
+      ]
+    },
+    {
+      "source": "gusport.s",
+      "symbol": "configure_gus_ports_",
+      "address": 479503,
+      "assembler_flags": [
+        "--defsym=OPERATION=7"
+      ]
+    },
+    {
+      "source": "gusdma.s",
+      "symbol": "gus_prepare_dma_",
+      "address": 479039
+    },
+    {
+      "source": "gusdma.s",
+      "symbol": "gus_configure_dma_",
+      "address": 478825,
+      "assembler_flags": [
+        "--defsym=OPERATION=1"
+      ]
+    },
+    {
+      "source": "gusdma.s",
+      "symbol": "stop_sound_backend_20_",
+      "address": 478178,
+      "assembler_flags": [
+        "--defsym=OPERATION=2"
+      ]
+    },
+    {
+      "source": "gusport.s",
+      "symbol": "gus_read_dram_",
+      "address": 479373,
+      "assembler_flags": [
+        "--defsym=OPERATION=5"
+      ]
+    },
+    {
+      "source": "gusport.s",
+      "symbol": "gus_write_dram_",
+      "address": 479416,
+      "assembler_flags": [
+        "--defsym=OPERATION=6"
+      ]
+    },
+    {
+      "source": "gusport.s",
+      "symbol": "gus_wait_7_reads_",
+      "address": 479473
+    },
+    {
+      "source": "gusport.s",
+      "symbol": "gus_wait_70_reads_",
+      "address": 479458,
+      "assembler_flags": [
+        "--defsym=OPERATION=1"
+      ]
+    },
+    {
+      "source": "gusport.s",
+      "symbol": "gus_stop_voice_",
+      "address": 476462,
+      "assembler_flags": [
+        "--defsym=OPERATION=2"
+      ]
+    },
+    {
+      "source": "gusport.s",
+      "symbol": "gus_get_current_address_",
+      "address": 476401,
+      "assembler_flags": [
+        "--defsym=OPERATION=3"
+      ]
+    },
+    {
+      "source": "gusport.s",
+      "symbol": "gus_finish_irq_setup_",
+      "address": 479013,
+      "assembler_flags": [
+        "--defsym=OPERATION=4"
+      ]
+    },
+    {
+      "source": "gusvoice.s",
+      "symbol": "gus_set_current_address_",
+      "address": 476255
+    },
+    {
+      "source": "gusvoice.s",
+      "symbol": "gus_set_start_address_",
+      "address": 476291,
+      "assembler_flags": [
+        "--defsym=OPERATION=1"
+      ]
+    },
+    {
+      "source": "gusvoice.s",
+      "symbol": "gus_set_end_address_",
+      "address": 476327,
+      "assembler_flags": [
+        "--defsym=OPERATION=2"
+      ]
+    },
+    {
+      "source": "gusvoice.s",
+      "symbol": "gus_set_pan_",
+      "address": 476363,
+      "assembler_flags": [
+        "--defsym=OPERATION=3"
+      ]
+    },
+    {
+      "source": "gusvoice.s",
+      "symbol": "gus_set_frequency_",
+      "address": 476382,
+      "assembler_flags": [
+        "--defsym=OPERATION=4"
+      ]
+    },
+    {
+      "source": "sbdsp.s",
+      "symbol": "configure_sb_ports_",
+      "address": 481785,
+      "assembler_flags": [
+        "--defsym=OPERATION=4"
+      ]
+    },
+    {
+      "source": "sbdsp.s",
+      "symbol": "sb_stream_tick_",
+      "address": 481089,
+      "assembler_flags": [
+        "--defsym=OPERATION=7"
+      ]
+    },
+    {
+      "source": "gusdma.s",
+      "symbol": "start_sound_backend_20_",
+      "address": 476487,
+      "assembler_flags": [
+        "--defsym=OPERATION=6"
+      ]
+    },
+    {
+      "source": "sbirq.s",
+      "symbol": "sb_irq_handler_",
+      "address": 481386
+    },
+    {
+      "source": "sbirq.s",
+      "symbol": "install_sb_irq_",
+      "address": 481430,
+      "assembler_flags": [
+        "--defsym=OPERATION=1"
+      ]
+    },
+    {
+      "source": "sbirq.s",
+      "symbol": "restore_sb_irq_",
+      "address": 481496,
+      "assembler_flags": [
+        "--defsym=OPERATION=2"
+      ]
+    },
+    {
+      "source": "sbirq.s",
+      "symbol": "reset_sb_dsp_",
+      "address": 481697,
+      "code_end": 481785,
+      "assembler_flags": [
+        "--defsym=OPERATION=3"
+      ]
+    },
+    {
+      "source": "sbdsp.s",
+      "symbol": "write_sb_dsp_command_",
+      "address": 481623
+    },
+    {
+      "source": "sbdsp.s",
+      "symbol": "read_sb_dsp_",
+      "address": 481652,
+      "code_end": 481697,
+      "assembler_flags": [
+        "--defsym=OPERATION=1"
+      ]
+    },
+    {
+      "source": "sbdsp.s",
+      "symbol": "get_sb_dsp_version_",
+      "address": 481559,
+      "assembler_flags": [
+        "--defsym=OPERATION=2"
+      ]
+    },
+    {
+      "source": "sbdsp.s",
+      "symbol": "configure_sb_stereo_",
+      "address": 481581,
+      "assembler_flags": [
+        "--defsym=OPERATION=3"
+      ]
+    },
+    {
+      "source": "oplport.s",
+      "symbol": "write_opl_register_",
+      "address": 483531
+    },
+    {
+      "source": "oplport.s",
+      "symbol": "activate_sound_service_",
+      "address": 483560,
+      "assembler_flags": [
+        "--defsym=OPERATION=1"
+      ]
+    },
+    {
+      "source": "oplport.s",
+      "symbol": "deactivate_sound_service_",
+      "address": 483601,
+      "assembler_flags": [
+        "--defsym=OPERATION=2"
+      ]
+    },
+    {
+      "source": "kbdirq.s",
+      "symbol": "keyboard_irq_",
+      "address": 360785
+    },
+    {
+      "source": "mixcb.c",
+      "symbol": "set_mixer_callback_a_",
+      "address": 421115,
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-dOPERATION=2"
+      ]
+    },
+    {
+      "source": "mixcb.c",
+      "symbol": "set_mixer_callback_b_",
+      "address": 421121,
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-dOPERATION=3"
+      ]
+    },
+    {
+      "source": "mixcb.c",
+      "symbol": "sound_noop_callback_",
+      "address": 421127,
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-dOPERATION=4"
+      ]
+    },
+    {
+      "source": "triangle.s",
+      "symbol": "_draw_solid_triangle@28",
+      "address": 377143
+    },
+    {
+      "source": "triangle.s",
+      "symbol": "_draw_shaded_triangle@36",
+      "address": 377832,
+      "assembler_flags": [
+        "--defsym=TRIANGLE=1"
+      ]
+    },
+    {
+      "source": "triangle.s",
+      "symbol": "_draw_shadow_triangle@28",
+      "address": 378729,
+      "assembler_flags": [
+        "--defsym=TRIANGLE=2"
+      ]
+    },
+    {
+      "source": "kbdhook.s",
+      "symbol": "install_keyboard_",
+      "address": 360642
+    },
+    {
+      "source": "kbdhook.s",
+      "symbol": "restore_keyboard_",
+      "address": 360705,
+      "assembler_flags": [
+        "--defsym=RESTORE=1"
+      ]
+    },
+    {
+      "source": "vgaio.s",
+      "symbol": "set_vga_mode_",
+      "address": 377052
+    },
+    {
+      "source": "vgaio.s",
+      "symbol": "restore_text_mode_",
+      "address": 377059,
+      "assembler_flags": [
+        "--defsym=OPERATION=1"
+      ]
+    },
+    {
+      "source": "vgaio.s",
+      "symbol": "wait_vertical_retrace_",
+      "address": 377066,
+      "assembler_flags": [
+        "--defsym=OPERATION=2"
+      ]
+    },
+    {
+      "source": "vgaio.s",
+      "symbol": "_set_palette_bgr@16",
+      "address": 377081,
+      "assembler_flags": [
+        "--defsym=OPERATION=3"
+      ]
+    },
+    {
+      "source": "vgaio.s",
+      "symbol": "_set_crt_start@4",
+      "address": 377112,
+      "assembler_flags": [
+        "--defsym=OPERATION=4"
+      ]
+    },
+    {
+      "source": "vgabank.s",
+      "symbol": "set_video_bank_",
+      "address": 68564
+    },
+    {
+      "source": "blankint.s",
+      "symbol": "wait_display_blank_intervals_",
+      "address": 272972
+    },
+    {
+      "source": "exclean.s",
+      "symbol": "restore_exception_environment_",
+      "address": 385560
+    },
+    {
+      "source": "drvclean.s",
+      "symbol": "compact_driver_cleanups_",
+      "address": 384957
+    },
+    {
+      "source": "drvclean.s",
+      "symbol": "register_driver_cleanup_",
+      "address": 385010,
+      "assembler_flags": [
+        "--defsym=OPERATION=1"
+      ]
+    },
+    {
+      "source": "drvclean.s",
+      "symbol": "unregister_driver_cleanup_",
+      "address": 385039,
+      "assembler_flags": [
+        "--defsym=OPERATION=2"
+      ]
+    },
+    {
+      "source": "drvclean.s",
+      "symbol": "run_driver_cleanups_",
+      "address": 384921,
+      "assembler_flags": [
+        "--defsym=OPERATION=3"
+      ]
+    },
+    {
+      "source": "drvinit.s",
+      "symbol": "initialize_native_driver_",
+      "address": 385072
+    },
+    {
+      "source": "drvinit.s",
+      "symbol": "finalize_native_driver_",
+      "address": 385200,
+      "assembler_flags": [
+        "--defsym=FINALIZE=1"
+      ]
+    },
+    {
+      "source": "timerset.s",
+      "symbol": "set_timer_rate_",
+      "address": 386150
+    },
+    {
+      "source": "timerset.s",
+      "symbol": "install_protected_timer_",
+      "address": 386218,
+      "assembler_flags": [
+        "--defsym=PROTECTED=1"
+      ]
+    },
+    {
+      "source": "timerend.s",
+      "symbol": "shutdown_tick_timer_",
+      "address": 386351
+    },
+    {
+      "source": "pitprog.s",
+      "symbol": "program_pit_",
+      "address": 386526
+    },
+    {
+      "source": "timerirq.s",
+      "symbol": "timer_irq_handler_",
+      "address": 386935
+    },
+    {
+      "source": "timerirq.s",
+      "symbol": "poll_protected_timer_",
+      "address": 387127,
+      "assembler_flags": [
+        "--defsym=PROTECTED=1"
+      ]
+    },
+    {
+      "source": "irqmask.s",
+      "symbol": "unmask_irq_",
+      "address": 385815
+    },
+    {
+      "source": "irqmask.s",
+      "symbol": "restore_irq_mask_",
+      "address": 385878,
+      "assembler_flags": [
+        "--defsym=RESTORE=1"
+      ]
+    },
+    {
+      "source": "ldtdrv.s",
+      "symbol": "allocate_ldt_selector_",
+      "address": 385924,
+      "code_end": 385948
+    },
+    {
+      "source": "ldtdrv.s",
+      "symbol": "set_ldt_base_",
+      "address": 385948,
+      "code_end": 385988,
+      "assembler_flags": [
+        "--defsym=OPERATION=1"
+      ]
+    },
+    {
+      "source": "ldtdrv.s",
+      "symbol": "set_ldt_limit_",
+      "address": 385988,
+      "code_end": 386041,
+      "assembler_flags": [
+        "--defsym=OPERATION=2"
+      ]
+    },
+    {
+      "source": "ldtdrv.s",
+      "symbol": "free_ldt_selector_",
+      "address": 386041,
+      "code_end": 386074,
+      "assembler_flags": [
+        "--defsym=OPERATION=3"
+      ]
+    },
+    {
+      "source": "timerv.s",
+      "symbol": "restore_timer_vectors_",
+      "address": 386389
+    },
+    {
+      "source": "pitadj.s",
+      "symbol": "adjust_pit_period_",
+      "address": 386783
+    },
+    {
+      "source": "joyport.s",
+      "symbol": "read_joystick_",
+      "address": 359864
+    },
+    {
+      "source": "joyport.s",
+      "symbol": "read_race_joystick_",
+      "address": 255332,
+      "assembler_flags": [
+        "--defsym=RACE=1"
+      ]
+    },
+    {
+      "source": "irqvect.s",
+      "symbol": "get_pm_irq_vector_",
+      "address": 385674
+    },
+    {
+      "source": "irqvect.s",
+      "symbol": "set_pm_irq_vector_",
+      "address": 385697,
+      "assembler_flags": [
+        "--defsym=VECTOR=1"
+      ]
+    },
+    {
+      "source": "irqvect.s",
+      "symbol": "get_rm_irq_vector_",
+      "address": 385715,
+      "assembler_flags": [
+        "--defsym=VECTOR=2"
+      ]
+    },
+    {
+      "source": "irqvect.s",
+      "symbol": "set_rm_irq_vector_",
+      "address": 385735,
+      "assembler_flags": [
+        "--defsym=VECTOR=3"
+      ]
+    },
+    {
+      "source": "irqvect.s",
+      "symbol": "get_dos_irq_vector_",
+      "address": 385753,
+      "assembler_flags": [
+        "--defsym=VECTOR=4"
+      ]
+    },
+    {
+      "source": "irqvect.s",
+      "symbol": "set_dos_irq_vector_",
+      "address": 385789,
+      "assembler_flags": [
+        "--defsym=VECTOR=5"
+      ]
+    },
+    {
+      "source": "kbdlow.s",
+      "symbol": "get_buffered_ascii_code_",
+      "address": 360751,
+      "assembler_flags": [
+        "--defsym=ASCII=1"
+      ]
+    },
+    {
+      "source": "kbdlow.s",
+      "symbol": "get_buffered_scan_code_",
+      "address": 360768
+    },
+    {
+      "source": "shopprof.c",
+      "symbol": "draw_shop_profile_",
+      "address": 144176,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "center_record_text_": 143920,
+        "center_notice_text_": 143584
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 4,
+            "address": 1115944
+          },
+          {
+            "offset": 4,
+            "size": 4,
+            "address": 1114416
+          },
+          {
+            "offset": 8,
+            "size": 14,
+            "address": 1122128
+          }
+        ]
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strcat",
+      "symbol": "strcat_",
+      "address": 413781
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strcpy",
+      "symbol": "strcpy_",
+      "address": 413750
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "stricmp",
+      "symbol": "stricmp_",
+      "address": 379476
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strlen",
+      "symbol": "strlen_",
+      "address": 411545
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strlwr",
+      "symbol": "strlwr_",
+      "address": 410462
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strncmp",
+      "symbol": "strncmp_",
+      "address": 500903
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strnicmp",
+      "symbol": "strnicmp_",
+      "address": 413496
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strupr",
+      "symbol": "strupr_",
+      "address": 402704
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fmemcpy",
+      "symbol": "_fmemcpy_",
+      "address": 413710
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "memcpy",
+      "symbol": "memcpy_",
+      "address": 413673
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "inp",
+      "symbol": "inp_",
+      "address": 409519
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "outp",
+      "symbol": "outp_",
+      "address": 408364
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "segread",
+      "symbol": "segread_",
+      "address": 413579
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "isatt",
+      "symbol": "isatty_",
+      "address": 440996
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "putch",
+      "symbol": "putch_",
+      "address": 411570
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "tolower",
+      "symbol": "tolower_",
+      "address": 414720
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "toupper",
+      "symbol": "toupper_",
+      "address": 445249
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "chktty",
+      "symbol": "__chktty_",
+      "address": 415039
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fflush",
+      "symbol": "fflush_",
+      "address": 445851
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "flush",
+      "symbol": "__flush_",
+      "address": 415244
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fputc",
+      "symbol": "fputc_",
+      "address": 409579
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fputs",
+      "symbol": "fputs_",
+      "address": 512978
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fread",
+      "symbol": "fread_",
+      "address": 401906
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "ftell",
+      "symbol": "ftell_",
+      "address": 415461
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "ungetc",
+      "symbol": "ungetc_",
+      "address": 441265
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "int386",
+      "symbol": "int386_",
+      "address": 379725
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "intx386",
+      "symbol": "int386x_",
+      "address": 409554
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "_clse",
+      "symbol": "__close_",
+      "address": 415594
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "filelen",
+      "symbol": "filelength_",
+      "address": 410369
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "lseek",
+      "symbol": "lseek_",
+      "address": 415527
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "qread",
+      "symbol": "__qread_",
+      "address": 415207
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "qwrit",
+      "symbol": "__qwrite_",
+      "address": 436696
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "tell",
+      "symbol": "tell_",
+      "address": 415652
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "unlnk",
+      "symbol": "unlink_",
+      "address": 445867
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "ceil",
+      "symbol": "ceil_",
+      "address": 409527
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "cnvs2d",
+      "symbol": "__cnvs2d_",
+      "address": 484631
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "cvt",
+      "symbol": "__cvt_",
+      "address": 507913
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "frexp",
+      "symbol": "frexp_",
+      "address": 511060
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "log87e",
+      "symbol": "__log87_err_",
+      "address": 508725
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "d_getvec",
+      "symbol": "_dos_getvect_",
+      "address": 507255
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "d_setvec",
+      "symbol": "_dos_setvect_",
+      "address": 503751
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fwrite",
+      "symbol": "fwrite_",
+      "address": 408414
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "ioalloc",
+      "symbol": "__ioalloc_",
+      "address": 415088
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "iobaddr",
+      "symbol": "__get_std_stream_",
+      "address": 512947
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "printf",
+      "symbol": "printf_",
+      "address": 379547
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "putchar",
+      "symbol": "putchar_",
+      "address": 411423
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "setefg",
+      "symbol": "__setEFGfmt_",
+      "address": 443300
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "cinit",
+      "symbol": "__CommonInit_",
+      "address": 445522
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "grabfp87",
+      "symbol": "__GrabFP87_",
+      "address": 511171
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "close",
+      "symbol": "close_",
+      "address": 410430
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "getenv",
+      "symbol": "getenv_",
+      "address": 379581
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "setenvp",
+      "symbol": "__setenvp_",
+      "address": 445301
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "atoi",
+      "symbol": "atoi_",
+      "address": 409293
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "gtche",
+      "symbol": "getche_",
+      "address": 433629
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "strtod",
+      "symbol": "strtod_",
+      "address": 503252
+    },
+    {
+      "source": "bpkreset.c",
+      "symbol": "bpk_reset_codes_",
+      "address": 358091,
+      "extra_flags": [
+        "-s"
+      ]
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "rand",
+      "symbol": "@local:initrandnext_",
+      "address": 409235,
+      "section_addresses": {
+        "_DATA": 1220612
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "rand",
+      "symbol": "rand_",
+      "address": 409241,
+      "section_addresses": {
+        "_DATA": 1220612
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "rand",
+      "symbol": "srand_",
+      "address": 409277,
+      "section_addresses": {
+        "_DATA": 1220612
+      }
+    },
+    {
+      "source": "smpstore.c",
+      "symbol": "append_sample_storage_",
+      "address": 416148,
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oi",
+        "-oa",
+        "-oe=100"
+      ]
+    },
+    {
+      "address": 200720,
+      "symbol": "run_race_sequence_",
+      "source": "raceseq.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-fp5"
+      ],
+      "code_prefix_address": [
+        {
+          "offset": 0,
+          "size": 76,
+          "address": 59083
+        },
+        {
+          "offset": 76,
+          "size": 48,
+          "address": 59160
+        },
+        {
+          "offset": 124,
+          "size": 16,
+          "address": 200704
+        }
+      ],
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 8,
+            "address": 1123320
+          },
+          {
+            "offset": 8,
+            "size": 12,
+            "address": 1114436
+          },
+          {
+            "offset": 20,
+            "size": 56,
+            "address": 1123328
+          },
+          {
+            "offset": 76,
+            "size": 4,
+            "address": 1115944
+          },
+          {
+            "offset": 80,
+            "size": 24,
+            "address": 1123160
+          },
+          {
+            "offset": 104,
+            "size": 20,
+            "address": 1123384
+          },
+          {
+            "offset": 124,
+            "size": 4,
+            "address": 1115940
+          },
+          {
+            "offset": 128,
+            "size": 12,
+            "address": 1123404
+          },
+          {
+            "offset": 140,
+            "size": 4,
+            "address": 1116260
+          },
+          {
+            "offset": 144,
+            "size": 24,
+            "address": 1123416
+          },
+          {
+            "offset": 168,
+            "size": 4,
+            "address": 1114416
+          },
+          {
+            "offset": 172,
+            "size": 60,
+            "address": 1123440
+          },
+          {
+            "offset": 232,
+            "size": 24,
+            "address": 1121436
+          },
+          {
+            "offset": 256,
+            "size": 40,
+            "address": 1123500
+          }
+        ]
+      },
+      "symbol_bindings": {
+        "_current_mp_track_index": 1206996,
+        "_hit_mission_result": 1206952,
+        "_hit_target_profile": 1206956,
+        "_menu_cancel_requested": 1206916,
+        "_multiplayer_menu_audio_active": 1137204,
+        "_multiplayer_menu_idle": 1206900,
+        "_multiplayer_race_tracks": 1253392,
+        "_multiplayer_results_pending": 1206912,
+        "_music_volume": 1952856,
+        "_network_profile_index": 1249340,
+        "_race_best_lap_centiseconds": 1249268,
+        "_race_best_lap_minutes": 1249332,
+        "_race_best_lap_seconds": 1249420,
+        "_race_bonus_award": 1207024,
+        "_race_cash_award": 1207020,
+        "_race_exit_requested": 1207016,
+        "_race_lap_centiseconds": 1249424,
+        "_race_lap_count": 1249588,
+        "_race_lap_minutes": 1249440,
+        "_race_lap_seconds": 1249448,
+        "_race_menu_refresh_pending": 1137184,
+        "_race_record_centiseconds": 1915072,
+        "_race_record_minutes": 1915068,
+        "_race_record_seconds": 1915064,
+        "_race_signup_counts": 1253223,
+        "_race_skip_count": 1137176,
+        "_race_total_centiseconds": 1249324,
+        "_race_total_minutes": 1249428,
+        "_race_total_seconds": 1249436,
+        "_race_track_choices": 1253220,
+        "_record_font_widths": 1137786,
+        "_result_current_disqualified": 1206960,
+        "_result_race_class": 1249320,
+        "_game_difficulty": 1206932,
+        "_selected_tracks": 1253393,
+        "_starting_money": 1137236,
+        "_steroid_mission_result": 1206948,
+        "_track_names": 1168530,
+        "_track_records": 1242972,
+        "_track_shape_names": 1207084,
+        "adjust_pit_period_": 386783,
+        "enable_network_timer_": 386821,
+        "measure_record_text_": 143848,
+        "run_race_": 345972,
+        "set_music_position_": 407736,
+        "show_statistics_screen_": 223532
+      }
+    }
+  ],
+  "source_modules": [
+    {
+      "source": "main.c",
+      "address": 57360,
+      "extra_flags": [
+        "-5r",
+        "-ol",
+        "-oa"
+      ],
+      "section_addresses": {
+        "CONST": 1114116
+      }
+    },
+    {
+      "address": 57920,
+      "source": "musload.c",
+      "extra_flags": [
+        "-oi",
+        "-ol",
+        "-5r",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "_bpa_directory": 1228148
+      },
+      "section_addresses": {
+        "CONST": 1114372
+      }
+    },
+    {
+      "address": 59220,
+      "source": "menugfx.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "load_mixer_context_": 403556,
+        "adjust_pit_period_": 386783,
+        "set_sound_rate_": 407952,
+        "start_sound_playback_": 403672,
+        "set_sound_toggle_": 407992,
+        "stop_mixer_channel_": 407100,
+        "fgetc_": 408008,
+        "vsprintf_": 408393
+      },
+      "section_addresses": {
+        "CONST": 1114416,
+        "_DATA": 1137112
+      }
+    },
+    {
+      "source": "menubox.c",
+      "address": 69472,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-fp5"
+      ]
+    },
+    {
+      "address": 71164,
+      "source": "menuui.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "_menu_cancel_requested": 1206916,
+        "update_menu_frame_": 166736,
+        "show_menu_chat_": 137048,
+        "show_menu_preview_": 244296,
+        "build_menu_color_ramp_": 62328,
+        "_game_difficulty": 1206932,
+        "_player_is_leader": 1206964,
+        "get_file_length_": 264380,
+        "show_centered_notice_": 165384,
+        "_racing_menu_reveal_pending": 1137188,
+        "_racing_menu_exit": 1137196,
+        "configure_new_game_": 232284,
+        "enter_shop_": 170156,
+        "apply_menu_palette_": 169456,
+        "wipe_menu_background_": 231076,
+        "show_statistics_screen_": 223532
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 144,
+            "address": 1115788
+          },
+          {
+            "offset": 144,
+            "size": 12,
+            "address": 1114436
+          },
+          {
+            "offset": 156,
+            "size": 44,
+            "address": 1115932
+          },
+          {
+            "offset": 200,
+            "size": 4,
+            "address": 1114420
+          },
+          {
+            "offset": 204,
+            "size": 116,
+            "address": 1115976
+          },
+          {
+            "offset": 320,
+            "size": 4,
+            "address": 1114416
+          },
+          {
+            "offset": 324,
+            "size": 101,
+            "address": 1116092
+          }
+        ],
+        "_DATA": [
+          {
+            "offset": 0,
+            "size": 800,
+            "address": 1166930
+          },
+          {
+            "offset": 800,
+            "size": 800,
+            "address": 1162130
+          },
+          {
+            "offset": 1600,
+            "size": 800,
+            "address": 1167730
+          },
+          {
+            "offset": 2400,
+            "size": 1600,
+            "address": 1163730
+          }
+        ]
+      }
+    },
+    {
+      "address": 96416,
+      "source": "nethost.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "present_lower_banks_": 68972,
+        "read_network_message_": 136596,
+        "measure_text_": 143672,
+        "initialize_multiplayer_game_": 108220,
+        "enable_network_timer_": 386821,
+        "enter_shop_": 170156,
+        "_racing_menu_reveal_pending": 1137188,
+        "_starting_money": 1137236,
+        "_selected_tracks": 1253393,
+        "broadcast_network_tick_": 59220,
+        "fatal_multiplayer_error_": 62012,
+        "initialize_network_driver_": 392400,
+        "shutdown_multiplayer_": 394196,
+        "sort_lobby_peers_": 96208,
+        "wait_network_drain_": 389752,
+        "write_network_message_": 136328,
+        "_discounted_repairs": 1137172,
+        "_lobby_peer_ids": 1236672,
+        "_lobby_peer_names": 1249276,
+        "_multiplayer_enabled": 1228128,
+        "_network_io_mode": 1959120,
+        "_network_port_latch": 1220508,
+        "_network_receive_ring": 1959084,
+        "_selected_track_count": 1206968,
+        "_signup_player_count": 1207004,
+        "_configured_racer_count": 1249432,
+        "atoi_": 409293,
+        "_menu_cancel_requested": 1206916
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 100,
+            "address": 1116196
+          },
+          {
+            "offset": 100,
+            "size": 4,
+            "address": 1114416
+          },
+          {
+            "offset": 104,
+            "size": 196,
+            "address": 1116296
+          },
+          {
+            "offset": 300,
+            "size": 32,
+            "address": 1116108
+          },
+          {
+            "offset": 332,
+            "size": 468,
+            "address": 1116492
+          }
+        ]
+      }
+    },
+    {
+      "address": 107360,
+      "source": "mpmodem.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "select_menu_item_": 75460,
+        "_racing_menu_reveal_pending": 1137188,
+        "wipe_menu_background_": 231076,
+        "choose_multiplayer_tracks_": 188004,
+        "host_network_game_": 96416,
+        "host_serial_game_": 105504,
+        "edit_save_label_": 87312,
+        "atoi_": 409293,
+        "_menu_cancel_requested": 1206916,
+        "prepare_race_availability_": 183400,
+        "present_lower_banks_": 68972,
+        "detect_ipx_driver_": 398296,
+        "read_network_message_": 136596,
+        "apply_menu_palette_": 169456,
+        "configure_new_game_": 232284,
+        "detect_uart_": 392072,
+        "_input_comma_decimal_characters": 1136328,
+        "_modem_initial_string": 1253402,
+        "_modem_tone_dialing": 1206928,
+        "set_music_position_": 407736,
+        "confirm_menu_action_": 75980,
+        "_multiplayer_menu_fade_active": 1137268,
+        "_multiplayer_menu_audio_active": 1137204,
+        "_multiplayer_results_pending": 1206912,
+        "_multiplayer_menu_idle": 1206900,
+        "join_network_game_": 102720,
+        "configure_serial_port_": 119076,
+        "_saved_menu_music_position": 1253108,
+        "wait_serial_game_": 106872,
+        "draw_multiplayer_results_": 85612,
+        "enter_shop_": 170156
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 64,
+            "address": 1116960
+          },
+          {
+            "offset": 64,
+            "size": 4,
+            "address": 1115944
+          },
+          {
+            "offset": 68,
+            "size": 120,
+            "address": 1117024
+          },
+          {
+            "offset": 188,
+            "size": 4,
+            "address": 1115940
+          },
+          {
+            "offset": 192,
+            "size": 72,
+            "address": 1117144
+          },
+          {
+            "offset": 264,
+            "size": 28,
+            "address": 1116232
+          },
+          {
+            "offset": 292,
+            "size": 60,
+            "address": 1117216
+          },
+          {
+            "offset": 352,
+            "size": 4,
+            "address": 1114416
+          },
+          {
+            "offset": 356,
+            "size": 44,
+            "address": 1117276
+          },
+          {
+            "offset": 400,
+            "size": 4,
+            "address": 1116260
+          },
+          {
+            "offset": 404,
+            "size": 28,
+            "address": 1117320
+          },
+          {
+            "offset": 432,
+            "size": 32,
+            "address": 1116108
+          },
+          {
+            "offset": 464,
+            "size": 116,
+            "address": 1117348
+          },
+          {
+            "offset": 580,
+            "size": 52,
+            "address": 1116840
+          },
+          {
+            "offset": 632,
+            "size": 40,
+            "address": 1117464
+          },
+          {
+            "offset": 672,
+            "size": 4,
+            "address": 1117508
+          },
+          {
+            "offset": 676,
+            "size": 4,
+            "address": 1117504
+          },
+          {
+            "offset": 680,
+            "size": 862,
+            "address": 1117512
+          }
+        ]
+      }
+    },
+    {
+      "source": "options.c",
+      "address": 118932,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-fp5"
+      ],
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 2900,
+            "address": 1118376
+          },
+          {
+            "offset": 2900,
+            "size": 28,
+            "address": 1116232
+          },
+          {
+            "offset": 2928,
+            "size": 120,
+            "address": 1121276
+          },
+          {
+            "offset": 3048,
+            "size": 4,
+            "address": 1115940
+          },
+          {
+            "offset": 3052,
+            "size": 4,
+            "address": 1114416
+          },
+          {
+            "offset": 3056,
+            "size": 96,
+            "address": 1121396
+          },
+          {
+            "offset": 3152,
+            "size": 4,
+            "address": 1116136
+          },
+          {
+            "offset": 3156,
+            "size": 4,
+            "address": 1115948
+          },
+          {
+            "offset": 3160,
+            "size": 55,
+            "address": 1121492
+          }
+        ]
+      },
+      "symbol_bindings": {
+        "select_menu_item_": 75460,
+        "edit_save_label_": 87312,
+        "edit_modem_string_": 91028,
+        "_input_hex_characters": 1135816,
+        "_input_modem_characters": 1136840,
+        "_selected_com_port": 1252944,
+        "_modem_tone_dialing": 1206928,
+        "_configuration_serial_port": 1137464,
+        "_network_serial_irq": 1220520,
+        "_reserved_keyboard_keys": 58848,
+        "_music_volume": 1952856,
+        "_menu_cancel_requested": 1206916,
+        "set_music_gain_": 407340,
+        "set_effects_gain_": 407408,
+        "calibrate_joystick_": 358128,
+        "_default_lap_records": 1242960,
+        "queue_victory_messages_": 245820,
+        "draw_compact_menu_border_": 154916,
+        "_default_opponents": 1248808,
+        "_difficulty_labels": 1144458,
+        "_game_difficulty": 1206932,
+        "get_file_length_": 229860,
+        "adjust_pit_period_": 386783,
+        "show_startup_screen_": 243856,
+        "load_ui_graphics_": 66572,
+        "load_shop_graphics_": 140616,
+        "load_race_menu_graphics_": 187120,
+        "load_default_menu_palette_": 67904,
+        "build_menu_palette_ramp_": 62820,
+        "load_mixer_context_": 403556,
+        "set_sound_rate_": 407952,
+        "start_sound_playback_": 403672,
+        "set_sound_toggle_": 407992,
+        "_saved_menu_music_position": 1253108,
+        "reveal_menu_background_": 231392,
+        "get_music_position_": 407728,
+        "set_music_position_": 407736,
+        "wipe_menu_background_": 231076,
+        "_menu_chat_active": 1137180,
+        "_chat_prefix_width": 1253116,
+        "get_free_memory_": 165016
+      }
+    },
+    {
+      "address": 140616,
+      "source": "shopgfx.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa"
+      ],
+      "symbol_bindings": {
+        "_font_widths": 1137645,
+        "_help_font_char_widths": 1137645,
+        "_dollar_font_char_widths": 1137728,
+        "_notice_font_char_widths": 1137756,
+        "_menu_font_char_widths": 1137547,
+        "_half_font_widths": 1137547
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 16,
+            "address": 1121572
+          },
+          {
+            "offset": 16,
+            "size": 12,
+            "address": 1114436
+          },
+          {
+            "offset": 28,
+            "size": 537,
+            "address": 1121588
+          }
+        ]
+      }
+    },
+    {
+      "source": "shopcar.c",
+      "address": 145888,
+      "extra_flags": [
+        "-5r",
+        "-ol",
+        "-oi",
+        "-oa"
+      ],
+      "section_addresses": {
+        "CONST": 1115944
+      }
+    },
+    {
+      "source": "upgoffer.c",
+      "address": 148148,
+      "extra_flags": [
+        "-5r",
+        "-oi"
+      ],
+      "section_addresses": {
+        "CONST": 1115944
+      }
+    },
+    {
+      "source": "shopinst.c",
+      "address": 149988,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-oa"
+      ],
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 4,
+            "address": 1115944
+          },
+          {
+            "offset": 4,
+            "size": 3,
+            "address": 1122144
+          }
+        ],
+        "_DATA": [
+          {
+            "offset": 0,
+            "size": 480,
+            "address": 1199280
+          },
+          {
+            "offset": 480,
+            "size": 1200,
+            "address": 1190000
+          }
+        ]
+      },
+      "symbol_bindings": {
+        "_shop_repair_frame": 1253080,
+        "_shop_popup_lines": 1195440,
+        "_shop_repair_frame_sizes": 1140312,
+        "measure_text_": 143848
+      }
+    },
+    {
+      "source": "boxedge.c",
+      "address": 154916,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol"
+      ]
+    },
+    {
+      "source": "shopnav.c",
+      "address": 156112,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-oa",
+        "-ol",
+        "-fp5"
+      ],
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 180,
+            "address": 1122148
+          },
+          {
+            "offset": 180,
+            "size": 4,
+            "address": 1115944
+          },
+          {
+            "offset": 184,
+            "size": 76,
+            "address": 1122328
+          },
+          {
+            "offset": 260,
+            "size": 8,
+            "address": 1115788
+          },
+          {
+            "offset": 268,
+            "size": 100,
+            "address": 1122404
+          },
+          {
+            "offset": 368,
+            "size": 4,
+            "address": 1114416
+          },
+          {
+            "offset": 372,
+            "size": 136,
+            "address": 1122504
+          },
+          {
+            "offset": 508,
+            "size": 12,
+            "address": 1114448
+          },
+          {
+            "offset": 520,
+            "size": 20,
+            "address": 1122640
+          },
+          {
+            "offset": 540,
+            "size": 28,
+            "address": 1116232
+          },
+          {
+            "offset": 568,
+            "size": 16,
+            "address": 1115996
+          },
+          {
+            "offset": 584,
+            "size": 4,
+            "address": 1116092
+          },
+          {
+            "offset": 588,
+            "size": 8,
+            "address": 1122660
+          },
+          {
+            "offset": 596,
+            "size": 3,
+            "address": 1114420
+          },
+          {
+            "offset": 599,
+            "size": 9,
+            "address": 1122667
+          },
+          {
+            "offset": 608,
+            "size": 4,
+            "address": 1116260
+          },
+          {
+            "offset": 612,
+            "size": 120,
+            "address": 1122676
+          },
+          {
+            "offset": 732,
+            "size": 20,
+            "address": 1116140
+          },
+          {
+            "offset": 752,
+            "size": 13,
+            "address": 1116180
+          }
+        ]
+      },
+      "symbol_bindings": {
+        "__CHP": 408862,
+        "atoi_": 409293,
+        "ceil_": 409527,
+        "itoa_": 409031,
+        "memset_": 408896,
+        "_market_purchase_pitch": 1135800,
+        "_race_confirm_pitch": 1135784,
+        "_race_menu_refresh_pending": 1137184,
+        "_result_race_class": 1249320,
+        "_sound_effect_pitches": 1135684,
+        "run_race_sequence_": 200720,
+        "_game_difficulty": 1206932,
+        "_player_is_leader": 1206964,
+        "_menu_chat_active": 1137180,
+        "_multiplayer_menu_idle": 1206900,
+        "read_network_message_": 136596,
+        "present_lower_banks_": 68972,
+        "draw_short_menu_items_": 136128,
+        "initialize_multiplayer_menu_": 115960,
+        "load_default_menu_palette_": 67904,
+        "build_menu_palette_ramp_": 62820,
+        "build_shop_palette_ramp_": 139280
+      }
+    },
+    {
+      "source": "shopmenu.c",
+      "address": 170132,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "_menu_music_resume_pending": 1137192,
+        "_race_menu_refresh_pending": 1137184,
+        "_race_skip_count": 1137176,
+        "_racing_menu_exit": 1137196,
+        "_result_current_disqualified": 1206960,
+        "_saved_menu_music_position": 1253108,
+        "_shop_armor_frame_sizes": 1139964,
+        "_shop_engine_frame_sizes": 1139388,
+        "_shop_repair_frame_sizes": 1140312,
+        "_shop_repair_frame": 1253080,
+        "_shop_tire_frame_sizes": 1139772,
+        "_starting_money": 1137236,
+        "handle_shop_action_": 159296,
+        "set_music_position_": 407736
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 32,
+            "address": 1116108
+          },
+          {
+            "offset": 32,
+            "size": 12,
+            "address": 1116096
+          },
+          {
+            "offset": 44,
+            "size": 16,
+            "address": 1116044
+          },
+          {
+            "offset": 60,
+            "size": 32,
+            "address": 1122796
+          }
+        ]
+      }
+    },
+    {
+      "source": "market.c",
+      "address": 176212,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-fp5"
+      ],
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 2,
+            "address": 1115940
+          },
+          {
+            "offset": 2,
+            "size": 64,
+            "address": 1122828
+          },
+          {
+            "offset": 66,
+            "size": 2,
+            "address": 1114202
+          },
+          {
+            "offset": 68,
+            "size": 4,
+            "address": 1115944
+          },
+          {
+            "offset": 72,
+            "size": 24,
+            "address": 1122480
+          },
+          {
+            "offset": 96,
+            "size": 4,
+            "address": 1114416
+          },
+          {
+            "offset": 100,
+            "size": 164,
+            "address": 1122892
+          },
+          {
+            "offset": 264,
+            "size": 32,
+            "address": 1116108
+          },
+          {
+            "offset": 296,
+            "size": 12,
+            "address": 1116096
+          },
+          {
+            "offset": 308,
+            "size": 16,
+            "address": 1116044
+          },
+          {
+            "offset": 324,
+            "size": 16,
+            "address": 1122796
+          }
+        ],
+        "_DATA": [
+          {
+            "offset": 0,
+            "size": 1200,
+            "address": 1193760
+          },
+          {
+            "offset": 1200,
+            "size": 3840,
+            "address": 1195440
+          },
+          {
+            "offset": 5040,
+            "size": 480,
+            "address": 1194960
+          },
+          {
+            "offset": 5520,
+            "size": 240,
+            "address": 1191200
+          },
+          {
+            "offset": 5760,
+            "size": 240,
+            "address": 1191680
+          },
+          {
+            "offset": 6000,
+            "size": 240,
+            "address": 1199760
+          }
+        ]
+      },
+      "symbol_bindings": {
+        "_loan_offer_lines": 1188800,
+        "_loan_repayment_due_lines": 1191440,
+        "show_insufficient_funds_": 158388,
+        "show_adversary_challenge_": 192520,
+        "_market_purchase_pitch": 1135800,
+        "_race_confirm_pitch": 1135784,
+        "_race_menu_refresh_pending": 1137184,
+        "show_loan_granted_": 151468,
+        "run_singleplayer_signup_": 198252,
+        "run_race_sequence_": 200720,
+        "get_music_position_": 407728,
+        "show_market_help_": 86380,
+        "handle_quicksave_keys_": 165544,
+        "show_centered_notice_": 165384,
+        "_menu_music_resume_pending": 1137192,
+        "_racing_menu_exit": 1137196,
+        "_multiplayer_menu_audio_active": 1137204,
+        "_race_offer_enabled": 1247836,
+        "_saved_menu_music_position": 1253108,
+        "set_music_position_": 407736,
+        "show_menu_chat_": 137048
+      }
+    },
+    {
+      "address": 187120,
+      "source": "mptrack.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "_multiplayer_track_offsets": 1207028,
+        "reveal_tall_menu_background_": 231784,
+        "show_menu_chat_": 137048,
+        "_race_profile_used": 1249028,
+        "_race_signup_counts": 1253223,
+        "_menu_item_enabled": 1137496,
+        "_racing_menu_exit": 1137196,
+        "wipe_menu_background_": 231076,
+        "show_statistics_screen_": 223532,
+        "load_default_menu_palette_": 67904,
+        "_result_race_class": 1249320,
+        "_race_menu_refresh_pending": 1137184,
+        "_menu_music_resume_pending": 1137192,
+        "_race_exit_requested": 1207016,
+        "_race_cash_award": 1207020,
+        "_race_bonus_award": 1207024,
+        "_saved_menu_music_position": 1253108,
+        "_race_offer_enabled": 1247836,
+        "run_race_sequence_": 200720,
+        "stop_mixer_channel_": 407100,
+        "set_music_position_": 407736,
+        "_network_profile_index": 1249340,
+        "_race_opponent_choices": 1253184,
+        "_race_track_choices": 1253220,
+        "_previous_race_tracks": 1207064,
+        "confirm_menu_action_": 75980,
+        "_hit_target_profile": 1206956,
+        "_mission_offer_chance": 1207076,
+        "_courier_offer_lines": 1192160,
+        "_hitman_offer_lines": 1192960,
+        "_steroid_mission_result": 1206948,
+        "_hit_mission_result": 1206952,
+        "_hit_target_name": 1253361,
+        "_loan_result_lines": 1191920,
+        "srand_": 409277,
+        "show_racing_help_": 86600,
+        "prepare_profile_menu_palette_": 168728,
+        "set_master_gain_": 407312,
+        "_message_sound_pitch": 1135780,
+        "_gamepad_error_pitch": 1135804
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 12,
+            "address": 1123056
+          },
+          {
+            "offset": 12,
+            "size": 12,
+            "address": 1114436
+          },
+          {
+            "offset": 24,
+            "size": 92,
+            "address": 1123068
+          },
+          {
+            "offset": 116,
+            "size": 32,
+            "address": 1116108
+          },
+          {
+            "offset": 148,
+            "size": 4,
+            "address": 1114416
+          },
+          {
+            "offset": 152,
+            "size": 4,
+            "address": 1122128
+          },
+          {
+            "offset": 156,
+            "size": 4,
+            "address": 1115940
+          },
+          {
+            "offset": 160,
+            "size": 24,
+            "address": 1123160
+          },
+          {
+            "offset": 184,
+            "size": 20,
+            "address": 1116140
+          },
+          {
+            "offset": 204,
+            "size": 16,
+            "address": 1116180
+          },
+          {
+            "offset": 220,
+            "size": 28,
+            "address": 1116232
+          },
+          {
+            "offset": 248,
+            "size": 48,
+            "address": 1115808
+          },
+          {
+            "offset": 296,
+            "size": 24,
+            "address": 1123184
+          },
+          {
+            "offset": 320,
+            "size": 12,
+            "address": 1115868
+          },
+          {
+            "offset": 332,
+            "size": 76,
+            "address": 1123208
+          },
+          {
+            "offset": 408,
+            "size": 12,
+            "address": 1115796
+          },
+          {
+            "offset": 420,
+            "size": 33,
+            "address": 1123284
+          }
+        ],
+        "_DATA": 1168800
+      }
+    },
+    {
+      "address": 212788,
+      "source": "results.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "_result_race_class": 1249320,
+        "_result_current_disqualified": 1206960,
+        "draw_race_signup_slots_": 212432,
+        "_race_lineups": 1249016,
+        "_multiplayer_race_tracks": 1253392,
+        "_race_track_choices": 1253220,
+        "_default_lap_records": 1242960,
+        "_race_exit_requested": 1207016,
+        "_race_cash_award": 1207020,
+        "_race_bonus_award": 1207024,
+        "_race_lap_count": 1249588,
+        "_race_lap_minutes": 1249440,
+        "_race_lap_seconds": 1249448,
+        "_race_lap_centiseconds": 1249424,
+        "_race_best_lap_minutes": 1249332,
+        "_race_best_lap_seconds": 1249420,
+        "_race_best_lap_centiseconds": 1249268,
+        "measure_text_": 143848,
+        "prepare_profile_menu_palette_": 168728,
+        "build_result_palette_ramp_": 211816
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 188,
+            "address": 1123564
+          },
+          {
+            "offset": 188,
+            "size": 4,
+            "address": 1115940
+          },
+          {
+            "offset": 192,
+            "size": 128,
+            "address": 1123752
+          },
+          {
+            "offset": 320,
+            "size": 4,
+            "address": 1122128
+          },
+          {
+            "offset": 324,
+            "size": 88,
+            "address": 1123880
+          },
+          {
+            "offset": 412,
+            "size": 4,
+            "address": 1121392
+          },
+          {
+            "offset": 416,
+            "size": 40,
+            "address": 1123968
+          },
+          {
+            "offset": 456,
+            "size": 29,
+            "address": 1116568
+          }
+        ]
+      }
+    },
+    {
+      "address": 226868,
+      "source": "mprank.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-oa",
+        "-ol",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "measure_text_": 143672,
+        "draw_race_signup_slots_": 212432,
+        "blink_continue_prompt_": 223080,
+        "load_ui_graphics_": 66572,
+        "load_shop_graphics_": 140616,
+        "load_race_menu_graphics_": 187120,
+        "initialize_multiplayer_menu_": 115960,
+        "leave_multiplayer_menu_": 116268,
+        "draw_race_result_rows_": 221572,
+        "draw_race_statistics_": 215772,
+        "restore_menu_footer_": 222984,
+        "prepare_profile_menu_palette_": 168728,
+        "_multiplayer_race_tracks": 1253392,
+        "_multiplayer_results_pending": 1206912,
+        "_network_menu_ready": 1206916,
+        "_multiplayer_menu_idle": 1206900,
+        "_market_purchase_pitch": 1135800,
+        "measure_text_rank_": 143848,
+        "tick_menu_palette_": 166408
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 48,
+            "address": 1123684
+          },
+          {
+            "offset": 48,
+            "size": 4,
+            "address": 1122128
+          },
+          {
+            "offset": 52,
+            "size": 16,
+            "address": 1123880
+          },
+          {
+            "offset": 68,
+            "size": 32,
+            "address": 1123596
+          },
+          {
+            "offset": 100,
+            "size": 32,
+            "address": 1124008
+          },
+          {
+            "offset": 132,
+            "size": 16,
+            "address": 1124068
+          },
+          {
+            "offset": 148,
+            "size": 4,
+            "address": 1116092
+          },
+          {
+            "offset": 152,
+            "size": 41,
+            "address": 1124084
+          }
+        ]
+      }
+    },
+    {
+      "address": 232284,
+      "source": "newgame.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol"
+      ],
+      "symbol_bindings": {
+        "_chat_prefix_width": 1253116,
+        "_difficulty_labels": 1144458,
+        "_input_printable_characters": 1136840,
+        "_game_difficulty": 1206932,
+        "_sound_effect_pitches": 1135684,
+        "strlwr_": 410462
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 16,
+            "address": 1124128
+          },
+          {
+            "offset": 16,
+            "size": 12,
+            "address": 1114436
+          },
+          {
+            "offset": 28,
+            "size": 4,
+            "address": 1115788
+          },
+          {
+            "offset": 32,
+            "size": 4,
+            "address": 1115792
+          },
+          {
+            "offset": 36,
+            "size": 4,
+            "address": 1115944
+          },
+          {
+            "offset": 40,
+            "size": 4,
+            "address": 1114416
+          },
+          {
+            "offset": 44,
+            "size": 20,
+            "address": 1124144
+          },
+          {
+            "offset": 64,
+            "size": 28,
+            "address": 1116108
+          },
+          {
+            "offset": 92,
+            "size": 3,
+            "address": 1116136
+          }
+        ]
+      }
+    },
+    {
+      "address": 236340,
+      "source": "config.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "run_multiplayer_menu_entry_": 116872,
+        "get_menu_file_length_": 229860,
+        "configure_sound_": 407760,
+        "fgetc_": 408008,
+        "_configuration_sound_device": 1253699,
+        "_configuration_sound_irq": 1253700,
+        "_configuration_sound_dma": 1253701,
+        "_configuration_sound_port": 1249008,
+        "_configuration_serial_port": 1137464,
+        "_default_lap_records": 1242960,
+        "_default_opponents": 1248808,
+        "_selected_com_port": 1252944,
+        "_modem_tone_dialing": 1206928,
+        "_game_difficulty": 1206932,
+        "_game_launch_count": 1253180,
+        "_music_volume": 1952856,
+        "_network_serial_irq": 1220520,
+        "_modem_initial_string": 1253402,
+        "draw_menu_selection_marker_": 72344,
+        "load_mixer_context_": 403556,
+        "set_sound_rate_": 407952,
+        "start_sound_playback_": 403672,
+        "set_sound_toggle_": 407992,
+        "set_music_position_": 407736,
+        "adjust_pit_period_": 386783,
+        "free_": 410890,
+        "malloc_": 410663,
+        "_main_menu_intro_fade": 1207684,
+        "_menu_labels": 1140408,
+        "_racing_menu_exit": 1137196,
+        "_saved_menu_music_position": 1253108,
+        "_selected_tracks": 1253393,
+        "run_singleplayer_menu_": 95400,
+        "quit_on_ctrl_alt_del_": 232184,
+        "calibrate_joystick_": 358128,
+        "srand_": 409277,
+        "probe_video_bank_alias_": 68664,
+        "allocate_render_buffer_": 63444,
+        "load_menu_graphics_": 63476,
+        "load_ui_graphics_": 66572,
+        "menu_startup_hook_": 63432,
+        "load_shop_graphics_": 140616,
+        "load_race_menu_graphics_": 187120,
+        "load_default_menu_palette_": 67904,
+        "build_menu_palette_ramp_": 62820,
+        "reveal_menu_background_": 231392,
+        "select_menu_item_": 75460,
+        "run_options_menu_": 129204,
+        "show_hall_of_fame_": 133760,
+        "confirm_menu_action_": 75980
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 80,
+            "address": 1124164
+          },
+          {
+            "offset": 80,
+            "size": 4,
+            "address": 1114420
+          },
+          {
+            "offset": 84,
+            "size": 4,
+            "address": 1116092
+          },
+          {
+            "offset": 88,
+            "size": 4,
+            "address": 1114416
+          },
+          {
+            "offset": 92,
+            "size": 132,
+            "address": 1124244
+          },
+          {
+            "offset": 224,
+            "size": 12,
+            "address": 1114436
+          },
+          {
+            "offset": 236,
+            "size": 176,
+            "address": 1124376
+          },
+          {
+            "offset": 412,
+            "size": 12,
+            "address": 1121424
+          },
+          {
+            "offset": 424,
+            "size": 120,
+            "address": 1124552
+          },
+          {
+            "offset": 544,
+            "size": 24,
+            "address": 1121436
+          },
+          {
+            "offset": 568,
+            "size": 740,
+            "address": 1124672
+          },
+          {
+            "offset": 1308,
+            "size": 56,
+            "address": 1121328
+          },
+          {
+            "offset": 1364,
+            "size": 16,
+            "address": 1118664
+          },
+          {
+            "offset": 1380,
+            "size": 448,
+            "address": 1125412
+          },
+          {
+            "offset": 1828,
+            "size": 12,
+            "address": 1115796
+          },
+          {
+            "offset": 1840,
+            "size": 16,
+            "address": 1125860
+          },
+          {
+            "offset": 1856,
+            "size": 20,
+            "address": 1117088
+          },
+          {
+            "offset": 1876,
+            "size": 4,
+            "address": 1116260
+          },
+          {
+            "offset": 1880,
+            "size": 28,
+            "address": 1117348
+          },
+          {
+            "offset": 1908,
+            "size": 26,
+            "address": 1118348
+          }
+        ]
+      }
+    },
+    {
+      "source": "racemem.c",
+      "address": 251676,
+      "extra_flags": [
+        "-5r",
+        "-oi"
+      ],
+      "section_addresses": {
+        "CONST": 1125876
+      },
+      "symbol_bindings": {
+        "itoa_": 409031,
+        "vsprintf_": 408393
+      }
+    },
+    {
+      "address": 254188,
+      "source": "racectl.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "_race_input_suspended": 1916112,
+        "_race_input_missed_ticks": 1916076,
+        "_race_network_output_active": 1915004,
+        "_race_network_input_active": 1915008,
+        "_joystick_state": 1952868,
+        "read_race_joystick_": 255332,
+        "send_network_byte_": 390168,
+        "_keyboard_accelerate": 1249624,
+        "_keyboard_brake": 1249616,
+        "_keyboard_left": 1249608,
+        "_keyboard_right": 1249612,
+        "_keyboard_turbo": 1249600,
+        "_keyboard_gun": 1249628,
+        "_keyboard_mine": 1249620,
+        "_keyboard_horn": 1249604,
+        "_joystick_accelerate": 1249636,
+        "_joystick_brake": 1249596,
+        "_joystick_left": 1249552,
+        "_joystick_right": 1249584,
+        "_joystick_turbo": 1249568,
+        "_joystick_gun": 1249560,
+        "_joystick_mine": 1249564,
+        "_rc_network_race_cars": 1535696
+      },
+      "section_addresses": {
+        "CONST": 1126151
+      }
+    },
+    {
+      "address": 255420,
+      "source": "racehud.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-oa",
+        "-ol",
+        "-om",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "_lamp_offset_x": 1914308,
+        "_lamp_offset_y": 1913656,
+        "_display_racers": 1914964,
+        "_display_orders": 1416928,
+        "_display_rows": 1416912,
+        "_display_row_targets": 1416944,
+        "_display_slides": 1416960,
+        "_percent_sign_graphics": 1500464,
+        "_race_lap_minutes": 1249440,
+        "_race_lap_seconds": 1249448,
+        "_race_lap_centiseconds": 1249424,
+        "_race_total_minutes": 1249428,
+        "_race_total_seconds": 1249436,
+        "_race_total_centiseconds": 1249324,
+        "_display_new_orders": 1416896,
+        "_overlay_frame_step": 1913644,
+        "_overlay_slide_step": 1913652,
+        "_race_lap_count": 1249588,
+        "_race_network_output_active": 1915004,
+        "_bpa_directory": 1948512,
+        "restore_text_mode_": 377059,
+        "shutdown_multiplayer_": 394196,
+        "_race_control_pending": 1916076,
+        "_race_sending_state": 1916112,
+        "poll_race_controls_": 254308,
+        "_race_network_input_active": 1915008,
+        "_network_receive_retries": 1916172,
+        "_network_last_input_index": 1207908,
+        "_network_peer_last_tick": 1266112,
+        "_network_race_disconnected": 1913624,
+        "_network_race_aborted": 1916120,
+        "detect_uart_": 392072,
+        "detect_ipx_driver_": 398296,
+        "scanf_": 411171,
+        "initialize_network_driver_": 392400,
+        "_network_serial_baud": 1220524,
+        "_warp_phase": 1207912,
+        "_interlace_phase": 1207916,
+        "memset_": 408896,
+        "_saved_race_palette": 1261504,
+        "_outro_palette": 1262272,
+        "_zoom_speed": 1207924,
+        "_zoom_angle": 1207928,
+        "_zoom_accum": 1913580,
+        "_zoom_width": 1913584,
+        "_zoom_span": 1913588,
+        "_zoom_scale": 1913592,
+        "_zoom_step": 1913604,
+        "_zoom_row": 1913608,
+        "_zoom_hud_width": 1913596,
+        "_particle_source_x": 1913548,
+        "_particle_source_y": 1913552,
+        "_particle_launch_index": 1913568,
+        "_particle_settled_count": 1913572,
+        "_particle_launch_x": 1257632,
+        "_particle_spawn_progress": 1913576,
+        "_outro_zoom_active": 1913600,
+        "memset_call_": 408896
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 32,
+            "address": 1126167
+          },
+          {
+            "offset": 32,
+            "size": 11,
+            "address": 1126100
+          },
+          {
+            "offset": 43,
+            "size": 1622,
+            "address": 1126199
+          }
+        ]
+      }
+    },
+    {
+      "address": 284872,
+      "source": "picexp.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-oa",
+        "-ol"
+      ],
+      "symbol_bindings": {
+        "_particle_background": 1913556,
+        "_particle_source_x": 1913548,
+        "_particle_source_y": 1913552,
+        "_particle_launch_index": 1913568,
+        "_particle_settled_count": 1913572,
+        "_particle_launch_x": 1257632,
+        "_particle_spawn_progress": 1913576,
+        "stop_mixer_channel_": 407100,
+        "poll_joystick_keys_": 359640,
+        "update_picture_particles_": 283396,
+        "update_sprite_particles_": 284192,
+        "_race_network_sync_active": 1915004,
+        "clear_race_network_buffers_": 272732
+      }
+    },
+    {
+      "address": 287700,
+      "source": "racecore.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-om",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "_ci_network_race_cars": 1535696,
+        "_ci_race_cars": 1500544,
+        "_ci_race_states": 1501136,
+        "_pickup_spawn_cooldown": 1207760,
+        "_secret_pickup_spawned": 1501212,
+        "_track_info_filename": 1916304,
+        "_track_obstacles": 1505056,
+        "_race_checkpoint_count": 1916140,
+        "_race_pickups": 1582216,
+        "_track_vertex_shades": 1505696,
+        "_vertex_normal_z": 1915096,
+        "_vertex_normal_x": 1915396,
+        "_vertex_normal_y": 1915696,
+        "_car_lateral_force": 1916156,
+        "_race_control_tick": 1916072,
+        "_race_hit_cx": 1916080,
+        "_race_hit_cy": 1916084,
+        "_car_lateral_vel_y": 1916192,
+        "_car_lateral_vel_x": 1916196,
+        "_spike_damage_amount": 1915084,
+        "_settextposition_": 411271,
+        "_shot_origin_x": 1913520,
+        "_shot_origin_y": 1913524,
+        "_shot_screen_x": 1913528,
+        "_shot_screen_y": 1913532,
+        "_shot_hit_x": 1913536,
+        "_shot_hit_y": 1913540,
+        "_model_damage_factors": 1915036,
+        "_rocket_frame": 1208060,
+        "draw_small_text_": 263368,
+        "_race_winner_finished": 1207764,
+        "_race_keyboard_names": 1253792,
+        "_race_joystick_names": 1916397,
+        "_race_saved_screen": 1330896,
+        "normalize_race_palette_": 277204,
+        "fade_race_palette_out_step_": 277344,
+        "fade_race_palette_in_step_": 277612,
+        "clear_vga_": 280376,
+        "_keyboard_accelerate": 1249624,
+        "_keyboard_brake": 1249616,
+        "_keyboard_left": 1249608,
+        "_keyboard_right": 1249612,
+        "_keyboard_turbo": 1249600,
+        "_keyboard_gun": 1249628,
+        "_keyboard_mine": 1249620,
+        "_keyboard_horn": 1249604,
+        "_joystick_accelerate": 1249636,
+        "_joystick_brake": 1249596,
+        "_joystick_left": 1249552,
+        "_joystick_right": 1249584,
+        "_joystick_turbo": 1249568,
+        "_joystick_gun": 1249560,
+        "_joystick_mine": 1249564,
+        "get_file_length_": 264380,
+        "restore_text_mode_": 377059,
+        "shutdown_multiplayer_": 394196,
+        "_race_scx_header": 251618,
+        "_catchup_behind_init": 251628,
+        "_catchup_ahead_init": 251652,
+        "stop_mixer_channel_": 407100,
+        "update_mixer_channel_": 406960
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 1788,
+            "address": 1127824
+          },
+          {
+            "offset": 1788,
+            "size": 12,
+            "address": 1126900
+          },
+          {
+            "offset": 1800,
+            "size": 708,
+            "address": 1129612
+          },
+          {
+            "offset": 2508,
+            "size": 8,
+            "address": 1126320
+          },
+          {
+            "offset": 2516,
+            "size": 830,
+            "address": 1130320
+          }
+        ]
+      }
+    },
+    {
+      "address": 334544,
+      "source": "skidmark.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-om",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "_race_car_count": 1916148,
+        "_network_racer": 1916000,
+        "_network_race_cars": 1535696,
+        "_race_cars": 1500544,
+        "_race_control_tick": 1916072,
+        "rand_": 409241,
+        "_current_racer": 1916136,
+        "__CHP": 408862,
+        "_race_loop_index": 1916168,
+        "_mask_width": 1916200,
+        "_mask_buffer": 1916256,
+        "_track_image": 1916248,
+        "_track_blo_table": 1912184,
+        "_skid_sound_volume": 1915092,
+        "_track_ski_table": 1912952,
+        "fgetc_": 408008,
+        "memset_": 408896,
+        "_track_rm1_table": 1913224,
+        "_track_rm2_table": 1912696,
+        "_track_rm3_table": 1912440,
+        "_rp_checkpoint_count": 1916140,
+        "_race_lap_count": 1249588,
+        "_race_total_minutes": 1249428,
+        "_race_total_seconds": 1249436,
+        "_race_total_centiseconds": 1249324,
+        "_race_best_lap_minutes": 1249332,
+        "_race_best_lap_seconds": 1249420,
+        "_race_best_lap_centiseconds": 1249268,
+        "_race_record_minutes": 1915068,
+        "_race_record_seconds": 1915064,
+        "_race_record_centiseconds": 1915072,
+        "_result_current_disqualified": 1206960,
+        "stop_mixer_channel_": 407100,
+        "_settextposition_": 411271,
+        "_set_palette_bgr@16": 377081
+      },
+      "section_addresses": {
+        "CONST": [
+          {
+            "offset": 0,
+            "size": 4,
+            "address": 1126552
+          },
+          {
+            "offset": 4,
+            "size": 60,
+            "address": 1131152
+          },
+          {
+            "offset": 64,
+            "size": 12,
+            "address": 1126972
+          },
+          {
+            "offset": 76,
+            "size": 60,
+            "address": 1131212
+          },
+          {
+            "offset": 136,
+            "size": 36,
+            "address": 1126924
+          },
+          {
+            "offset": 172,
+            "size": 212,
+            "address": 1131272
+          },
+          {
+            "offset": 384,
+            "size": 11,
+            "address": 1126100
+          },
+          {
+            "offset": 395,
+            "size": 18,
+            "address": 1131483
+          }
+        ]
+      }
+    },
+    {
+      "source": "raceloop.c",
+      "address": 345956,
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oa",
+        "-om",
+        "-fp5"
+      ],
+      "section_addresses": {
+        "CONST": 1131504
+      },
+      "symbol_bindings": {
+        "@section:CONST": 1131504,
+        "@section:_TEXT": 345956,
+        "_key_tab_pressed": 359967,
+        "_key_p_pressed": 359977,
+        "_key_f1_pressed": 360011,
+        "_key_f4_pressed": 360014,
+        "_key_f5_pressed": 360015,
+        "_key_f12_pressed": 360040,
+        "_music_volume": 1952856,
+        "_network_race_aborted": 1916120,
+        "_network_race_disconnected": 1913624,
+        "_race_control_tick": 1916072,
+        "_race_crash_volume": 1915084,
+        "_race_hud_minimized": 1207720,
+        "_race_input_suspended": 1916112,
+        "_race_music_enabled": 1207712,
+        "_race_network_input_active": 1915008,
+        "_race_sfx_enabled": 1207716,
+        "_race_shadows_enabled": 1207732,
+        "_race_skid_sound_active": 1207772,
+        "_race_skid_volume": 1915092,
+        "_race_tab_held": 1916160,
+        "_race_disconnect_status": 1501204,
+        "_race_network_sync_active": 1915004,
+        "_track_decorations_enabled": 1207728,
+        "_track_render_index": 1916172,
+        "adjust_pit_period_": 386783,
+        "capture_race_screenshot_": 291728,
+        "draw_lamp_overlay_": 262680,
+        "draw_overlay_text_": 284680,
+        "draw_track_objects_": 332900,
+        "enable_network_timer_": 386821,
+        "fade_race_screen_and_audio_out_": 276492,
+        "get_music_position_": 407728,
+        "initialize_race_car_runtime_": 295516,
+        "initialize_race_states_": 254188,
+        "prepare_race_cars_": 252272,
+        "race_abort_handler_": 291572,
+        "race_tick_handler_": 254308,
+        "receive_network_race_inputs_": 273016,
+        "set_music_position_": 407736,
+        "set_vga_mode_": 377052,
+        "srand_": 409277,
+        "update_car_physics_": 304180,
+        "update_car_skidmarks_": 337512,
+        "update_catchup_speed_": 303644,
+        "update_race_progress_": 342752
+      }
+    },
+    {
+      "address": 353968,
+      "source": "sndsel.c",
+      "extra_flags": [
+        "-5r",
+        "-ol"
+      ],
+      "symbol_bindings": {
+        "strlen_": 411545,
+        "putch_": 411570,
+        "scanf_": 411171,
+        "configure_sound_": 407760,
+        "detect_sound_configuration_": 413248,
+        "close_sound_driver_": 404008,
+        "shutdown_runtime_": 379908
+      },
+      "section_addresses": {
+        "CONST": 1133556
+      }
+    },
+    {
+      "source": "bpk.s",
+      "address": 356444
+    },
+    {
+      "source": "input.c",
+      "address": 358128,
+      "extra_flags": [
+        "-5r",
+        "-oa",
+        "-ol",
+        "-fp5"
+      ]
+    },
+    {
+      "source": "drvmem.c",
+      "address": 379760,
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oa",
+        "-ol",
+        "-fp5"
+      ]
+    },
+    {
+      "address": 386762,
+      "source": "tickstep.c",
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-os",
+        "-oc",
+        "-we",
+        "-s"
+      ]
+    },
+    {
+      "address": 386821,
+      "source": "nettimer.c",
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-os",
+        "-oc",
+        "-we",
+        "-s"
+      ]
+    },
+    {
+      "address": 387308,
+      "source": "netpump.c",
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-oc",
+        "-oe",
+        "-we"
+      ],
+      "extra_flags": [
+        "-5r",
+        "-oa"
+      ],
+      "symbol_bindings": {
+        "_network_sync_start": 1220560
+      }
+    },
+    {
+      "address": 391936,
+      "source": "netstart.c",
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-oc",
+        "-we"
+      ],
+      "extra_flags": [
+        "-5r",
+        "-oa"
+      ],
+      "symbol_bindings": {
+        "_network_profile_index": 1249340,
+        "_network_serial_irq": 1220520,
+        "_serial_isr_selector": 1959116,
+        "_serial_control_selector": 1959040,
+        "_serial_drain_selector": 1959100,
+        "_network_receive_selector": 1959112,
+        "_incoming_ring_selectors": 1953560,
+        "_outgoing_ring_selector": 1959096,
+        "_ipx_local_address_selector": 1959044,
+        "_ipx_send_event_selector": 1959008,
+        "_ipx_broadcast_event_selector": 1958984,
+        "_ipx_send_header_selector": 1958996,
+        "_ipx_send_payload_selector": 1959000,
+        "_ipx_broadcast_payload_selector": 1958988,
+        "_ipx_event_selectors": 1953312,
+        "_ipx_packet_selectors": 1953440,
+        "_ipx_payload_selectors": 1953376,
+        "_serial_isr_code": 1959124,
+        "_uart_type": 1220528,
+        "serial_real_mode_interrupt_": 516096,
+        "_network_serial_baud": 1220524,
+        "_dos_gettime_": 413647,
+        "wait_bios_ticks_": 387624,
+        "_uart_kind": 1220528,
+        "serial_protected_isr_": 391684,
+        "serial_real_mode_isr_": 516096,
+        "memcpy_": 413673,
+        "_fmemcpy_": 413710,
+        "_ipx_frame_a": 1959180,
+        "_ipx_frame_b": 1959128,
+        "_ipx_local_address_ptr": 1959092
+      },
+      "section_addresses": {
+        "CONST": 1134764
+      }
+    },
+    {
+      "source": "sndplay.c",
+      "address": 403556,
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-ol",
+        "-fp5"
+      ]
+    },
+    {
+      "address": 404320,
+      "source": "mixer.c",
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-or",
+        "-we"
+      ],
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oa",
+        "-ol",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "get_mixer_output_rate_": 419852,
+        "_s3m_row_triggered": 1959845,
+        "_s3m_paused_flag": 1959846,
+        "activate_mixer_device_": 419740,
+        "start_mixer_playback_": 418140,
+        "stop_music_": 403880
+      }
+    },
+    {
+      "address": 407728,
+      "source": "sndcfg.c",
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-or",
+        "-we"
+      ],
+      "extra_flags": [
+        "-s",
+        "-5r"
+      ],
+      "symbol_bindings": {
+        "start_sound_service_": 419712
+      }
+    },
+    {
+      "source": "snddet.c",
+      "address": 411600,
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-ol"
+      ],
+      "section_addresses": {
+        "CONST": 1134768
+      }
+    },
+    {
+      "address": 416620,
+      "source": "musicmod.c",
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-or",
+        "-we"
+      ],
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oi",
+        "-oa",
+        "-ol",
+        "-oe=100",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "initialize_sample_storage_": 415692,
+        "_mixer_samples": 420920,
+        "_music_sample_count": 1959842,
+        "_effects_sample_count": 1959840,
+        "_sample_music_format": 1221264,
+        "_soft_mixer_16bit": 421208,
+        "upload_sample_storage_": 418712,
+        "load_xm_instruments_": 473152,
+        "load_s3m_header_": 456080,
+        "_mixer_channel_count": 420924,
+        "load_xm_header_": 472364,
+        "load_s3m_instruments_": 456444
+      }
+    },
+    {
+      "address": 418512,
+      "source": "mixctl.c",
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-or",
+        "-we"
+      ],
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oa",
+        "-ol",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "_music_sample_count": 1959842,
+        "_effects_sample_count": 1959840,
+        "_gus_sample_rate_shift": 475035,
+        "rebuild_sample_storage_": 416700,
+        "probe_gus_memory_": 474544,
+        "xor_sample_bytes_": 482779,
+        "encode_word_sample_address_": 474656,
+        "gus_upload_dram_": 479190,
+        "activate_sound_service_": 483560,
+        "_soft_mixer_16bit": 421208
+      }
+    },
+    {
+      "source": "mixcore.s",
+      "address": 420930,
+      "assembler_flags": [
+        "-Isrc"
+      ]
+    },
+    {
+      "source": "softmix.s",
+      "address": 422328,
+      "assembler_flags": [
+        "-Isrc"
+      ],
+      "section_addresses": {
+        ".data": 421168
+      },
+      "code_data": true
+    },
+    {
+      "source": "softpos.c",
+      "address": 433401,
+      "extra_flags": [
+        "-s",
+        "-5r"
+      ]
+    },
+    {
+      "source": "s3mplay.c",
+      "address": 445904,
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-or",
+        "-we",
+        "-s"
+      ],
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-oa",
+        "-ol",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "@section:_TEXT": 445904,
+        "_mixer_channel_mode": 420112,
+        "_mixer_channel_pitch": 420240,
+        "_mixer_channel_volume": 420368,
+        "_mixer_channel_pan": 420496,
+        "_mixer_sample_ids": 420048,
+        "_mixer_tick_period": 420928,
+        "_s3m_active_channels": 1960050,
+        "_s3m_base_periods": 1221764,
+        "_s3m_break_row": 1221951,
+        "_s3m_ch": 1960062,
+        "_s3m_ch_arp_note": 1222132,
+        "_s3m_ch_aux1": 1222148,
+        "_s3m_ch_aux2": 1222180,
+        "_s3m_ch_delay_cnt": 1222116,
+        "_s3m_ch_eff": 1222034,
+        "_s3m_ch_inst": 1221954,
+        "_s3m_ch_param": 1222050,
+        "_s3m_ch_period": 1221986,
+        "_s3m_ch_porta_dst": 1222212,
+        "_s3m_ch_tremor_off": 1222260,
+        "_s3m_ch_tremor_on": 1222244,
+        "_s3m_ch_vol": 1222018,
+        "_s3m_ch_wave_param": 1222082,
+        "_s3m_ch_wave_pos": 1222066,
+        "_s3m_ch_waveform": 1222098,
+        "_s3m_effect": 1960057,
+        "_s3m_finetune_override": 1222114,
+        "_s3m_finetune_override_packed": 1222112,
+        "_s3m_finetune_rates": 1221788,
+        "_s3m_inst": 1960058,
+        "_s3m_loop_active": 1222278,
+        "_s3m_loop_count": 1222277,
+        "_s3m_loop_jump": 1221949,
+        "_s3m_loop_row": 1222276,
+        "_s3m_note": 1960061,
+        "_s3m_order_count": 1960046,
+        "_s3m_orders": 1960028,
+        "_s3m_pack": 1960063,
+        "_s3m_param": 1960056,
+        "_s3m_pat_delay": 1221952,
+        "_s3m_pat_end": 1221948,
+        "_s3m_pat_ptr": 1960096,
+        "_s3m_patterns": 1960020,
+        "_s3m_paused_flag": 1959846,
+        "_s3m_porta_speed": 1960064,
+        "_s3m_row_triggered": 1959845,
+        "_s3m_stat_s0": 1221744,
+        "_s3m_stat_s1": 1221748,
+        "_s3m_stat_sa": 1221752,
+        "_s3m_stat_sf": 1221756,
+        "_s3m_stat_unknown": 1221760,
+        "_s3m_tick_rem": 1221950,
+        "_s3m_vibrato_table": 1221820,
+        "_s3m_vol": 1960060,
+        "_s3m_wave_delta": 1960052
+      }
+    },
+    {
+      "source": "s3mload.c",
+      "address": 456080,
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-or",
+        "-we"
+      ],
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oi",
+        "-oa",
+        "-ol",
+        "-fp5"
+      ],
+      "section_addresses": {
+        "CONST": 1134868
+      },
+      "symbol_bindings": {
+        "_s3m_orders": 1960028,
+        "_s3m_patterns": 1960020,
+        "_s3m_pattern_count": 1960044,
+        "_s3m_order_count": 1960046,
+        "initialize_driver_pool_": 381512,
+        "allocate_driver_pool_": 381548,
+        "finish_driver_pool_": 381620
+      }
+    },
+    {
+      "address": 457392,
+      "source": "musfreq.c",
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-ol"
+      ]
+    },
+    {
+      "source": "xmplay.c",
+      "address": 457740,
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-or",
+        "-oc",
+        "-we",
+        "-s"
+      ],
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-oa",
+        "-ol",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "@section:_TEXT": 457740,
+        "_mixer_channel_mode": 420112,
+        "_mixer_channel_pitch": 420240,
+        "_mixer_channel_volume": 420368,
+        "_mixer_channel_pan": 420496,
+        "_mixer_sample_ids": 420048,
+        "_mixer_tick_period": 420928,
+        "_tracker_vibrato_table": 1222292,
+        "_xm_arp_base_note": 1962204,
+        "_xm_arp_notes": 1962140,
+        "_xm_break_row": 1962692,
+        "_xm_channel_count": 1960372,
+        "_xm_cur_pattern_rows": 1962691,
+        "_xm_delay_note_inst": 1962076,
+        "_xm_env": 1960572,
+        "_xm_finetune_override": 1962684,
+        "_xm_fx_cmd": 1962300,
+        "_xm_fx_counter": 1962236,
+        "_xm_fx_param": 1962268,
+        "_xm_glissando": 1962685,
+        "_xm_inst": 1962620,
+        "_xm_instrument_first_sample": 1960376,
+        "_xm_instrument_present": 1960100,
+        "_xm_instruments": 1960356,
+        "_xm_loop_active": 1962686,
+        "_xm_loop_count": 1962687,
+        "_xm_loop_row": 1962688,
+        "_xm_order_count": 1960404,
+        "_xm_orders": 1960392,
+        "_xm_pan": 1962364,
+        "_xm_pattern_break": 1962693,
+        "_xm_pattern_count": 1960360,
+        "_xm_pattern_delay": 1962689,
+        "_xm_pattern_loop_jump": 1962694,
+        "_xm_pattern_ptr": 1962696,
+        "_xm_pattern_rows": 1960388,
+        "_xm_patterns": 1960384,
+        "_xm_period": 1962428,
+        "_xm_porta_speed": 1961916,
+        "_xm_porta_target": 1961948,
+        "_xm_restart_position": 1960398,
+        "_xm_sample": 1962556,
+        "_xm_samples": 1960368,
+        "_xm_temp_period": 1960412,
+        "_xm_temp_vol": 1960540,
+        "_xm_tick_counter": 1962690,
+        "_xm_tick_flag_a": 1959845,
+        "_xm_tick_lock": 1959846,
+        "_xm_tremolo_ctrl": 1961724,
+        "_xm_tremolo_param": 1961756,
+        "_xm_tremolo_pos": 1961788,
+        "_xm_tremor_off": 1961660,
+        "_xm_tremor_on": 1961692,
+        "_xm_vib_ctrl": 1961820,
+        "_xm_vib_param": 1961852,
+        "_xm_vib_pos": 1961884,
+        "_xm_vol": 1962396,
+        "_xm_vol_col": 1962332,
+        "tracker_note_to_period_": 457392
+      }
+    },
+    {
+      "source": "xmload.c",
+      "address": 472364,
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-or",
+        "-we"
+      ],
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oi",
+        "-oa",
+        "-ol",
+        "-oe=100",
+        "-fp5"
+      ],
+      "section_addresses": {
+        "CONST": 1134876
+      },
+      "symbol_bindings": {
+        "append_sample_storage_": 416148,
+        "tracker_note_to_period_": 457392,
+        "tracker_period_to_rate_": 457584,
+        "initialize_driver_pool_": 381512,
+        "allocate_driver_pool_": 381548,
+        "finish_driver_pool_": 381620,
+        "_xm_order_count": 1960404,
+        "_xm_restart_position": 1960398,
+        "_xm_channel_count": 1960372,
+        "_xm_pattern_count": 1960360,
+        "_xm_instrument_count": 1960364,
+        "_xm_flags": 1960400,
+        "_xm_orders": 1960392,
+        "_xm_patterns": 1960384,
+        "_xm_pattern_rows": 1960388,
+        "_xm_samples": 1960368,
+        "_xm_instruments": 1960356,
+        "_xm_instrument_first_sample": 1960376,
+        "_xm_instrument_present": 1960100
+      }
+    },
+    {
+      "source": "gus.c",
+      "address": 474480,
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-or",
+        "-we"
+      ],
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-ol"
+      ]
+    },
+    {
+      "source": "sb.c",
+      "address": 479664,
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-or",
+        "-we"
+      ],
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oa",
+        "-ol"
+      ]
+    },
+    {
+      "source": "snddac.c",
+      "address": 481888,
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oi",
+        "-oa",
+        "-ol"
+      ]
+    },
+    {
+      "source": "dma.c",
+      "address": 500944,
+      "extra_flags": [
+        "-s",
+        "-5r"
+      ],
+      "symbol_bindings": {
+        "_dma_buffer_other": 1963976,
+        "_dma_buffer_probe": 1963992
+      },
+      "bss_addresses": {
+        "_BSS": 1963872
+      }
+    },
+    {
+      "source": "mixsetup.c",
+      "address": 501440,
+      "compiler_flags": [
+        "-bt=dos",
+        "-3r",
+        "-mf",
+        "-ot",
+        "-or",
+        "-we"
+      ],
+      "extra_flags": [
+        "-s",
+        "-5r",
+        "-oa",
+        "-ol",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "reset_software_mixer_": 422328,
+        "build_software_mixer_tables_": 433454
+      }
+    },
+    {
+      "address": 332856,
+      "source": "objdraw.c",
+      "extra_flags": [
+        "-5r",
+        "-oi",
+        "-ol",
+        "-oe",
+        "-fp5"
+      ],
+      "symbol_bindings": {
+        "_track_render_index": 1916172,
+        "_track_vertex_shades": 1505696,
+        "_track_decorations_enabled": 1207728,
+        "_track_shade_table_1": 1913224,
+        "_track_shade_table_2": 1912696,
+        "_track_shade_table_3": 1912440
+      }
+    },
+    {
+      "source": "irqmask.s",
+      "address": 385848,
+      "assembler_flags": [
+        "--defsym=MASK=1"
+      ]
+    },
+    {
+      "source": "gusport.s",
+      "address": 479492,
+      "assembler_flags": [
+        "--defsym=OPERATION=10"
+      ]
+    },
+    {
+      "source": "gusdma.s",
+      "address": 478770,
+      "assembler_flags": [
+        "--defsym=OPERATION=7"
+      ]
+    },
+    {
+      "source": "smpxor.s",
+      "address": 482736,
+      "assembler_flags": [
+        "--defsym=OPERATION=1"
+      ]
+    },
+    {
+      "source": "smpxor.s",
+      "address": 482763,
+      "assembler_flags": [
+        "--defsym=OPERATION=2"
+      ]
+    },
+    {
+      "source": "gusirq.s",
+      "address": 475868,
+      "symbol_bindings": {
+        "_driver_data_selector": 383936,
+        "_gus_irq": 475026,
+        "_gus_dma_channel": 475027,
+        "_gus_hardware_mixing": 475036,
+        "_gus_register_port": 475046,
+        "_gus_irq_status_port": 475058,
+        "_gus_dma_control_port": 475060,
+        "_gus_dma_data_port": 475062,
+        "_gus_stream_phase": 475852,
+        "_gus_stream_buffer": 475856,
+        "_gus_stream_size": 475860,
+        "_mixer_callback_a": 420912,
+        "_mixer_callback_b": 420916,
+        "_mixer_tick_period": 420928,
+        "gus_schedule_timer_": 477893,
+        "service_gus_channels_": 477070,
+        "gus_write_dram_": 479416,
+        "program_dma_transfer_": 502128
+      }
+    },
+    {
+      "source": "pcspkr.s",
+      "address": 482848,
+      "symbol_bindings": {
+        "_driver_data_selector": 383936,
+        "_protected_tick_count": 386148,
+        "poll_protected_timer_": 387127,
+        "render_software_mixer_": 422366,
+        "_sound_dma_buffer": 482860,
+        "_sound_pcm_end": 482868,
+        "_sound_pcm_cursor": 482872,
+        "_sound_pcm_mix_start": 482876,
+        "_sound_pcm_frames": 482880
+      }
+    },
+    {
+      "source": "dpmihook.s",
+      "address": 385238,
+      "symbol_bindings": {
+        "_saved_exception_vectors": 384220,
+        "_exception_stub_table": 384364,
+        "_exception_state": 384208,
+        "_saved_irq_vectors": 384436,
+        "restore_exception_environment_": 385560,
+        "get_pm_irq_vector_": 385674,
+        "get_rm_irq_vector_": 385715,
+        "get_dos_irq_vector_": 385753
+      }
+    },
+    {
+      "source": "codedata.c",
+      "address": 359952,
+      "extra_flags": [
+        "-dCODE_DATA_KBD_STATE"
+      ]
+    }
+  ],
+  "runtime_modules": [
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "cstrt386",
+      "address": 400536,
+      "code_segment": "_TEXT",
+      "startup": true,
+      "section_addresses": {
+        "_DATA": 1220568,
+        "BEGTEXT": 57344,
+        "_NULL": 1114112
+      },
+      "bss_addresses": {
+        "STACK": 1964016
+      },
+      "symbol_bindings": {
+        "__osminor": 1220692,
+        "__Envseg": 1220689,
+        "__dynend": 1220632,
+        "_end": 1964008,
+        "_edata": 1228064
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "heapen",
+      "address": 483883,
+      "section_addresses": {
+        "_DATA": 1224212
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "crwd386",
+      "address": 413350,
+      "section_addresses": {
+        "_DATA": 1220632
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "save8087",
+      "address": 497787,
+      "section_addresses": {
+        "_DATA": 1224352
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "noefgfmt",
+      "address": 483626,
+      "section_addresses": {
+        "CONST": 1134896,
+        "_DATA": 1224204
+      }
+    },
+    {
+      "library": "LIB386/DOS/EMU387.LIB",
+      "module": "386inite",
+      "address": 411020,
+      "section_addresses": {
+        "XI": 1227726,
+        "YI": 1227756
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "chipbug",
+      "address": 511449,
+      "section_addresses": {
+        "CONST": 1135120,
+        "XI": 1227750
+      },
+      "symbol_bindings": {
+        "__real87": 1220629,
+        "___chipbug": 1227048
+      }
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "math2err",
+      "address": 511220,
+      "section_addresses": {
+        "CONST": 1135012,
+        "_DATA": 1227052
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "stk386",
+      "address": 379404,
+      "section_addresses": {
+        "_DATA": 1220476,
+        "XI": 1227708
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strstr",
+      "address": 413832
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "stricmp",
+      "address": 379476
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "printf",
+      "address": 379547
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "getenv",
+      "address": 379581
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "exit",
+      "address": 379678,
+      "section_addresses": {
+        "_DATA": 1220496
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "int386",
+      "address": 379725
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fopen",
+      "address": 401264
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fread",
+      "address": 401906
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fclose",
+      "address": 402381
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strupr",
+      "address": 402704
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "cmp386",
+      "address": 402752
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fseek",
+      "address": 402913
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fgetc",
+      "address": 408008
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "outp",
+      "address": 408364
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "vsprintf",
+      "address": 408374
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fwrite",
+      "address": 408414
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "fchop",
+      "address": 408862
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "set386",
+      "address": 408896
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "itoa",
+      "address": 408920
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "__stos",
+      "address": 409072
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "rand",
+      "address": 409235,
+      "section_addresses": {
+        "_DATA": 1220612
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "atoi",
+      "address": 409293
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "sscanf",
+      "address": 409402
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "inp",
+      "address": 409519
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "ceil",
+      "address": 409527
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "intx386",
+      "address": 409554
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fputc",
+      "address": 409579
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "open",
+      "address": 409743
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "filelen",
+      "address": 410369
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "close",
+      "address": 410430
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strlwr",
+      "address": 410462
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fscanf",
+      "address": 410499
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "nmalloc",
+      "address": 410663,
+      "section_addresses": {
+        "_DATA": 1220616
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "nfree",
+      "address": 410890,
+      "bss_addresses": {
+        "_BSS": 1959492
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "scanf",
+      "address": 411030
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "kbhit",
+      "address": 411198
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "textposr",
+      "address": 411221
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "putchar",
+      "address": 411423
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strlen",
+      "address": 411545
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "putch",
+      "address": 411570
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "xmsg",
+      "address": 413316
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fprtf",
+      "address": 413351
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strnicmp",
+      "address": 413496
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "segread",
+      "address": 413579
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "gtime386",
+      "address": 413620
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "memcpy",
+      "address": 413673
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fmemcpy",
+      "address": 413710
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strcpy",
+      "address": 413750
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strcat",
+      "address": 413781
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "cmain386",
+      "address": 414022
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "inirt386",
+      "address": 414102,
+      "section_markers": {
+        "XIB": 1227708,
+        "XIE": 1227756,
+        "YIB": 1227756,
+        "YIE": 1227768
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "initargv",
+      "address": 414256
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "tolower",
+      "address": 414720
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "seterrno",
+      "address": 414734
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "allocfp",
+      "address": 414786
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "chktty",
+      "address": 415039
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "ioalloc",
+      "address": 415088
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "qread",
+      "address": 415207
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "gtpid",
+      "address": 415238
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "flush",
+      "address": 415244
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "ftell",
+      "address": 415461
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "lseek",
+      "address": 415527
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "_clse",
+      "address": 415594
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "remove",
+      "address": 415647
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "tell",
+      "address": 415652
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "flushall",
+      "address": 433577
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "gtche",
+      "address": 433629
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "prtf",
+      "address": 433658
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "qwrit",
+      "address": 436696
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "errno",
+      "address": 436812,
+      "bss_addresses": {
+        "_BSS": 1959848
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "scnf",
+      "address": 436824,
+      "section_addresses": {
+        "CONST2": 1135528
+      }
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "floor",
+      "address": 439945,
+      "section_addresses": {
+        "CONST": 1134812
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "intxa386",
+      "address": 440006
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "isatt",
+      "address": 440996
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "dosret",
+      "address": 441035,
+      "section_addresses": {
+        "_DATA": 1221268
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "iomode",
+      "address": 441159,
+      "section_addresses": {
+        "_DATA": 1221292
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "ungetc",
+      "address": 441265
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "memalloc",
+      "address": 441396
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "grownear",
+      "address": 441831
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "nmemneed",
+      "address": 443297
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "setefg",
+      "address": 443300
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "dosinite",
+      "address": 443328,
+      "section_addresses": {
+        "_DATA": 1221380
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "chk8087",
+      "address": 443931
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "getconfr",
+      "address": 444073,
+      "section_addresses": {
+        "_DATA": 1221456
+      }
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "cursorr",
+      "address": 444774
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "devutilsr",
+      "address": 445121
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "toupper",
+      "address": 445249
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "enterdb",
+      "address": 445263,
+      "section_addresses": {
+        "_DATA": 1221728
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "setenvp",
+      "address": 445301
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "stack386",
+      "address": 445513
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "cinit",
+      "address": 445522
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "initfile",
+      "address": 445627,
+      "section_addresses": {
+        "CONST": 1134820
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "ioexit",
+      "address": 445746
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fflush",
+      "address": 445851
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "unlnk",
+      "address": 445867
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "ltoa",
+      "address": 483644
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fdfs386",
+      "address": 483782
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "modf387",
+      "address": 483858
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "sbrk386",
+      "address": 483899
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "efgfmt",
+      "address": 484302
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "cnvs2d",
+      "address": 484631
+    },
+    {
+      "library": "LIB386/DOS/EMU387.LIB",
+      "module": "emu387",
+      "address": 484648,
+      "section_addresses": {
+        "_DATA": 1224220
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "hook387",
+      "address": 497486,
+      "section_addresses": {
+        "CONST": 1134932,
+        "_DATA": 1224344
+      },
+      "bss_addresses": {
+        "_BSS": 1962720
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "ini87386",
+      "address": 497788
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "sysmtyper",
+      "address": 497827
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "seginitr",
+      "address": 498524
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "plotactnr",
+      "address": 498768
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "l1liner",
+      "address": 498909
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "colorr",
+      "address": 499359
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "sigsy",
+      "address": 499426,
+      "section_addresses": {
+        "_DATA": 1226960
+      },
+      "bss_addresses": {
+        "_BSS": 1962848
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "strncmp",
+      "address": 500903
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "ftos",
+      "address": 502301,
+      "section_addresses": {
+        "_DATA": 1226988
+      }
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "strtod",
+      "address": 503252
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "d_setvec",
+      "address": 503751
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "svgainfor",
+      "address": 503796,
+      "section_addresses": {
+        "CONST": 1134948
+      }
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "fast256r",
+      "address": 504885
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "l1clipr",
+      "address": 505561
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "l0drwlinr",
+      "address": 506347
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "signl",
+      "address": 506792,
+      "section_addresses": {
+        "_DATA": 1226992
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "chint386",
+      "address": 507230
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "d_getvec",
+      "address": 507255
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "nan_inf",
+      "address": 507305,
+      "section_addresses": {
+        "CONST": 1134980
+      }
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "log387",
+      "address": 507452
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "scale",
+      "address": 507563,
+      "section_addresses": {
+        "CONST2": 1135536
+      }
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "cvt",
+      "address": 507913
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "amodf386",
+      "address": 508390
+    },
+    {
+      "library": "LIB386/DOS/GRAPH.LIB",
+      "module": "gstklowr",
+      "address": 508690
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "abort",
+      "address": 508696,
+      "section_addresses": {
+        "CONST": 1134988,
+        "_DATA": 1227044
+      }
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "grabfpe",
+      "address": 508720
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "log87e",
+      "address": 508725
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "i64ts386",
+      "address": 508786
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "chipd32",
+      "address": 509240,
+      "section_addresses": {
+        "DATA32": 1227768
+      }
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "frexp",
+      "address": 511060
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "grabfp87",
+      "address": 511171
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fpe387",
+      "address": 511534,
+      "section_addresses": {
+        "_DATA": 1227144
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fpeinth",
+      "address": 511720,
+      "section_addresses": {
+        "_DATA": 1227156
+      }
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "_matherr",
+      "address": 512328,
+      "section_addresses": {
+        "CONST": 1135128,
+        "CONST2": 1135656,
+        "_DATA": 1227696
+      }
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fpephar",
+      "address": 512454
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fpedos4g",
+      "address": 512694
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fpeergo",
+      "address": 512764
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fpeintel",
+      "address": 512852
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "__mtherr",
+      "address": 512942
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "iobaddr",
+      "address": 512947
+    },
+    {
+      "library": "LIB386/DOS/CLIB3R.LIB",
+      "module": "fputs",
+      "address": 512978
+    },
+    {
+      "library": "LIB386/MATH387R.LIB",
+      "module": "matherr",
+      "address": 513101
+    }
+  ]
+}

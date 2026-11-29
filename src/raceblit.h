@@ -1,0 +1,208 @@
+#ifndef RACEBLIT_H
+#define RACEBLIT_H
+
+/* Original race-buffer (512-wide) rectangle kernels. */
+void copy_race_glyph(unsigned char *destination, const unsigned char *source,
+                       unsigned width, unsigned height);
+#pragma aux copy_race_glyph = \
+    "row:" \
+    "mov ch,dl" \
+    "column:" \
+    "mov al,[esi]" \
+    "or al,al" \
+    "jz transparent" \
+    "mov [ebx],al" \
+    "transparent:" \
+    "inc ebx" \
+    "inc esi" \
+    "dec ch" \
+    "jnz column" \
+    "add ebx,512" \
+    "sub ebx,edx" \
+    "dec cl" \
+    "jnz row" \
+    parm [ebx] [esi] [edx] [ecx] modify [eax ebx ecx esi];
+
+void clear_bright_pixels(unsigned char *destination, unsigned width, unsigned height,
+                         int value);
+#pragma aux clear_bright_pixels = \
+    "test edx,edx" \
+    "jz done" \
+    "row:" \
+    "mov ecx,edx" \
+    "column:" \
+    "cmp byte ptr [ebx],64" \
+    "jl keep" \
+    "mov [ebx],al" \
+    "keep:" \
+    "inc ebx" \
+    "dec ecx" \
+    "jnz column" \
+    "add ebx,512" \
+    "sub ebx,edx" \
+    "dec edi" \
+    "jnz row" \
+    "done:" \
+    parm [ebx] [edx] [edi] [eax] modify [ebx ecx edi];
+
+void fill_race_rectangle(unsigned char *destination, unsigned width, unsigned height,
+                         int value);
+#pragma aux fill_race_rectangle = \
+    "test edx,edx" \
+    "jz done" \
+    "row:" \
+    "mov ecx,edx" \
+    "column:" \
+    "mov [ebx],al" \
+    "inc ebx" \
+    "dec ecx" \
+    "jnz column" \
+    "add ebx,512" \
+    "sub ebx,edx" \
+    "dec edi" \
+    "jnz row" \
+    "done:" \
+    parm [ebx] [edx] [edi] [eax] modify [ebx ecx edi];
+
+/* Clipped 40x40 car and 16x16 burn sprites, used twice each by draw_race_cars. */
+void draw_race_car_sprite(int x, int y, int offset);
+#pragma aux draw_race_car_sprite = \
+    "shl ebx,9" \
+    "add ebx,eax" \
+    "sub ebx,10260" \
+    "add ebx,96" \
+    "add ebx,race_frame_buffer" \
+    "add esi,race_car_graphics" \
+    "mov edx,40" \
+    "row:" \
+    "mov eax,race_frame_buffer" \
+    "cmp ebx,eax" \
+    "jg visible" \
+    "add esi,40" \
+    "add ebx,512" \
+    "jmp next" \
+    "visible:" \
+    "mov ecx,40" \
+    "column:" \
+    "mov al,[esi]" \
+    "test al,al" \
+    "jz transparent" \
+    "mov [ebx],al" \
+    "transparent:" \
+    "inc ebx" \
+    "inc esi" \
+    "dec ecx" \
+    "jnz column" \
+    "add ebx,472" \
+    "next:" \
+    "mov eax,race_frame_buffer" \
+    "add eax,102400" \
+    "cmp ebx,eax" \
+    "jge done" \
+    "dec edx" \
+    "jnz row" \
+    "done:" \
+    parm [eax] [ebx] [esi] modify [eax ebx ecx edx esi];
+
+void draw_burn_sprite(int x, int y, int offset);
+#pragma aux draw_burn_sprite = \
+    "shl ebx,9" \
+    "add ebx,eax" \
+    "sub ebx,4104" \
+    "add ebx,96" \
+    "add ebx,race_frame_buffer" \
+    "add esi,burn_graphics" \
+    "mov edx,16" \
+    "row:" \
+    "mov eax,race_frame_buffer" \
+    "cmp ebx,eax" \
+    "jg visible" \
+    "add esi,16" \
+    "add ebx,512" \
+    "jmp next" \
+    "visible:" \
+    "mov ecx,16" \
+    "column:" \
+    "mov al,[esi]" \
+    "test al,al" \
+    "jz transparent" \
+    "mov [ebx],al" \
+    "transparent:" \
+    "inc ebx" \
+    "inc esi" \
+    "dec ecx" \
+    "jnz column" \
+    "add ebx,496" \
+    "next:" \
+    "mov eax,race_frame_buffer" \
+    "add eax,102400" \
+    "cmp ebx,eax" \
+    "jge done" \
+    "dec edx" \
+    "jnz row" \
+    "done:" \
+    parm [eax] [ebx] [esi] modify [eax ebx ecx edx esi];
+
+/* Clipped track decoration sprite, used by draw_track_objects. */
+extern unsigned char *track_scene_textures;
+void draw_track_decoration_sprite(int x, int y, const void *decoration);
+#pragma aux draw_track_decoration_sprite = \
+    "shl ebx,9" \
+    "add ebx,eax" \
+    "add ebx,96" \
+    "add ebx,race_frame_buffer" \
+    "mov esi,track_scene_textures" \
+    "add esi,[edi+8]" \
+    "mov edx,[edi+4]" \
+    "row:" \
+    "mov eax,race_frame_buffer" \
+    "cmp ebx,eax" \
+    "jg visible" \
+    "add esi,[edi]" \
+    "add ebx,512" \
+    "jmp next" \
+    "visible:" \
+    "mov ecx,[edi]" \
+    "column:" \
+    "mov al,[esi]" \
+    "test al,al" \
+    "jz transparent" \
+    "mov [ebx],al" \
+    "transparent:" \
+    "inc ebx" \
+    "inc esi" \
+    "dec ecx" \
+    "jnz column" \
+    "add ebx,512" \
+    "sub ebx,[edi]" \
+    "next:" \
+    "mov eax,race_frame_buffer" \
+    "add eax,102400" \
+    "cmp ebx,eax" \
+    "jge done" \
+    "dec edx" \
+    "jnz row" \
+    "done:" \
+    parm [eax] [ebx] [edi] modify [eax ebx ecx edx esi];
+
+/* 4x4 particle tile copy, used four times by update_picture_particles. */
+void copy_particle_rows(unsigned char *destination, const unsigned char *source,
+                        unsigned destination_stride, unsigned source_stride);
+#pragma aux copy_particle_rows = \
+    "mov eax,[esi]" \
+    "mov [ebx],eax" \
+    "add ebx,edx" \
+    "add esi,ecx" \
+    "mov eax,[esi]" \
+    "mov [ebx],eax" \
+    "add ebx,edx" \
+    "add esi,ecx" \
+    "mov eax,[esi]" \
+    "mov [ebx],eax" \
+    "add ebx,edx" \
+    "add esi,ecx" \
+    "mov eax,[esi]" \
+    "mov [ebx],eax" \
+    parm [ebx] [esi] [edx] [ecx] modify [eax ebx esi];
+
+#endif

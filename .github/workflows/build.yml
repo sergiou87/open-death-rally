@@ -1,0 +1,66 @@
+name: Build and verify
+
+on:
+  push:
+    branches: [main]
+  workflow_call:
+    secrets:
+      WATCOM106_ARCHIVE_URL:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Run regression tests
+        run: python -B -m unittest discover -s scripts
+
+      - name: Install DOSBox
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y dosbox xvfb xauth
+
+      - name: Download Watcom toolchain
+        env:
+          WATCOM106_ARCHIVE_URL: ${{ secrets.WATCOM106_ARCHIVE_URL }}
+        run: |
+          if [[ -z "$WATCOM106_ARCHIVE_URL" ]]; then
+            echo "::error::Set the WATCOM106_ARCHIVE_URL repository secret to an HTTPS tar.gz URL."
+            exit 1
+          fi
+          curl --fail --silent --show-error --location --retry 3 \
+            --connect-timeout 30 --max-time 300 \
+            --proto '=https' --proto-redir '=https' \
+            --output "$RUNNER_TEMP/watcom106.tar.gz" "$WATCOM106_ARCHIVE_URL"
+          mkdir "$RUNNER_TEMP/watcom106"
+          tar --extract --gzip --no-same-owner \
+            --file "$RUNNER_TEMP/watcom106.tar.gz" --directory "$RUNNER_TEMP/watcom106"
+
+      - name: Build and verify executable SHA-256
+        run: |
+          xvfb-run --auto-servernum python scripts/build.py \
+            --toolchain "$RUNNER_TEMP/watcom106" --dosbox /usr/bin/dosbox
+
+      - name: Upload verified executable
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rally-exe
+          path: build/RALLY.EXE
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
