@@ -153,8 +153,50 @@ static void test_copy_warp_block(void) {
     printf("PASS copy_warp_block: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
 }
 
+static void clear_warp_block_c(unsigned char *destination) {
+    memset(destination, 0, 2);
+    memset(destination + 320, 0, 2);
+}
+
+static void test_clear_warp_block(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx,
+        "cld\n"
+        "xor ax, ax\n"
+        "stosw\n"
+        "add edi, 318\n"
+        "stosw\n", NULL);
+
+    enum { DST_SZ = 320 * 4 };
+    static uint8_t dst_asm[DST_SZ], dst_c[DST_SZ];
+    uint32_t dst_addr = X86_DATA_ADDR;
+    uint64_t tested = 0;
+
+    for (unsigned off = 0; off < 64; off++) {
+        fill_pattern(dst_asm, DST_SZ);
+        memcpy(dst_c, dst_asm, DST_SZ);
+        uc_mem_write(ctx.uc, dst_addr, dst_asm, DST_SZ);
+
+        x86_regs_t r = {0};
+        r.edi = dst_addr + off;
+        x86_run_inline(&ctx, &r);
+        uc_mem_read(ctx.uc, dst_addr, dst_asm, DST_SZ);
+
+        clear_warp_block_c(dst_c + off);
+        if (memcmp(dst_asm, dst_c, DST_SZ) != 0) {
+            fprintf(stderr, "FAIL clear_warp_block(off=%u)\n", off);
+            exit(1);
+        }
+        tested++;
+    }
+    x86_close(&ctx);
+    printf("PASS clear_warp_block: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
+}
+
 int main(void) {
     test_clear_speedometer_ray();
     test_copy_warp_block();
+    test_clear_warp_block();
     return 0;
 }

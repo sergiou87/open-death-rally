@@ -1707,6 +1707,7 @@ static void copy_warp_block(const unsigned char *source, unsigned char *destinat
 }
 #endif
 
+#ifdef __WATCOMC__
 void clear_warp_block(unsigned char *destination);
 #pragma aux clear_warp_block = \
     "xor ax,ax" \
@@ -1714,6 +1715,13 @@ void clear_warp_block(unsigned char *destination);
     "add edi,318" \
     "stosw" \
     parm [edi] modify [eax edi];
+#else
+static void clear_warp_block(unsigned char *destination)
+{
+    memset(destination, 0, 2);
+    memset(destination + 320, 0, 2);
+}
+#endif
 
 void draw_warped_view(void)
 {
