@@ -2,6 +2,7 @@
 #define RACEBLIT_H
 
 /* Original race-buffer (512-wide) rectangle kernels. */
+#ifdef __WATCOMC__
 void copy_race_glyph(unsigned char *destination, const unsigned char *source,
                        unsigned width, unsigned height);
 #pragma aux copy_race_glyph = \
@@ -22,6 +23,30 @@ void copy_race_glyph(unsigned char *destination, const unsigned char *source,
     "dec cl" \
     "jnz row" \
     parm [ebx] [esi] [edx] [ecx] modify [eax ebx ecx esi];
+#else
+#include <stdint.h>
+#include <string.h>
+
+extern unsigned char *race_frame_buffer;
+extern unsigned char *race_car_graphics;
+extern unsigned char *burn_graphics;
+
+static inline void copy_race_glyph(unsigned char *destination, const unsigned char *source,
+                                   unsigned width, unsigned height)
+{
+    unsigned char rows = (unsigned char)height;
+    do {
+        unsigned char cols = (unsigned char)width;
+        do {
+            unsigned char pixel = *source++;
+            if (pixel != 0)
+                *destination = pixel;
+            destination++;
+        } while (--cols != 0);
+        destination = destination + 512 - width;
+    } while (--rows != 0);
+}
+#endif
 
 void clear_bright_pixels(unsigned char *destination, unsigned width, unsigned height,
                          int value);
