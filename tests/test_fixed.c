@@ -110,8 +110,66 @@ static void test_fixed_multiply_rounded(void) {
            (unsigned long long)tested);
 }
 
+static void test_fixed_divide(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx,
+        "xor eax, eax\n"
+        "shrd eax, edx, 16\n"
+        "sar edx, 16\n"
+        "idiv ebx\n", NULL);
+
+    uint64_t tested = 0;
+    for (size_t i = 0; i < NUM_EDGE; i++) {
+        for (size_t j = 0; j < NUM_EDGE; j++) {
+            int32_t a = EDGE_VALS[i], b = EDGE_VALS[j];
+            if (b == 0) continue;
+            int64_t q = ((int64_t)a * 65536LL) / (int64_t)b;
+            if (q < INT32_MIN || q > INT32_MAX) continue;
+            x86_regs_t r = {0};
+            r.edx = (uint32_t)a;
+            r.ebx = (uint32_t)b;
+            x86_run_inline(&ctx, &r);
+            int32_t c_res = fixed_divide(a, b);
+            if ((int32_t)r.eax != c_res) {
+                fprintf(stderr, "FAIL fixed_divide(%d, %d): asm=%d c=%d\n",
+                        a, b, (int32_t)r.eax, c_res);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    for (int i = 0; i < 50000; i++) {
+        int32_t a = (int32_t)next_u32();
+        int32_t b = (int32_t)next_u32();
+        if (b == 0) continue;
+        int64_t q = ((int64_t)a * 65536LL) / (int64_t)b;
+        if (q < INT32_MIN || q > INT32_MAX) {
+            /* Scale denominator up or numerator down so quotient fits */
+            a >>= 16;
+            q = ((int64_t)a * 65536LL) / (int64_t)b;
+            if (q < INT32_MIN || q > INT32_MAX) continue;
+        }
+        x86_regs_t r = {0};
+        r.edx = (uint32_t)a;
+        r.ebx = (uint32_t)b;
+        x86_run_inline(&ctx, &r);
+        int32_t c_res = fixed_divide(a, b);
+        if ((int32_t)r.eax != c_res) {
+            fprintf(stderr, "FAIL fixed_divide(%d, %d): asm=%d c=%d\n",
+                    a, b, (int32_t)r.eax, c_res);
+            exit(1);
+        }
+        tested++;
+    }
+    x86_close(&ctx);
+    printf("PASS fixed_divide: %llu Unicorn differential tests matched\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_fixed_multiply();
     test_fixed_multiply_rounded();
+    test_fixed_divide();
     return 0;
 }
