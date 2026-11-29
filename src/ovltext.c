@@ -3,6 +3,7 @@
 #include "race.h"
 #include "drally.h"
 
+#ifdef __WATCOMC__
 void copy_small_glyph(unsigned char *destination, const unsigned char *source,
                        unsigned width, unsigned height);
 
@@ -25,6 +26,23 @@ void copy_small_glyph(unsigned char *destination, const unsigned char *source,
     "dec cl" \
     "jnz row" \
     parm [edi] [esi] [edx] [ecx] modify [eax ecx esi edi];
+#else
+static void copy_small_glyph(unsigned char *destination, const unsigned char *source,
+                             unsigned width, unsigned height)
+{
+    unsigned char rows = (unsigned char)height;
+    do {
+        unsigned char cols = (unsigned char)width;
+        do {
+            unsigned char pixel = *source++;
+            if (pixel != 0)
+                *destination = pixel;
+            destination++;
+        } while (--cols != 0);
+        destination = destination + 204 - width;
+    } while (--rows != 0);
+}
+#endif
 
 void draw_overlay_text(int x, int y, const char *text)
 {
