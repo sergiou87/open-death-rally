@@ -2067,6 +2067,7 @@ static void scale_zoom_row(int dest, const unsigned char *source, int step)
 }
 #endif
 
+#ifdef __WATCOMC__
 void clear_zoom_right(int row, int x);
 #pragma aux clear_zoom_right = \
     "add ebx,edx" \
@@ -2082,6 +2083,22 @@ void clear_zoom_right(int row, int x);
     "jnz right" \
     "done:" \
     parm [ebx] [edx] modify [eax ebx ecx edx];
+#else
+static void clear_zoom_right(int row, int x)
+{
+    unsigned char *dst = VGA_FRAMEBUFFER + (row - 0xa0000) + x;
+    short cur = (short)x;
+    int count;
+
+    for (count = 0; count < 10; ++count) {
+        if (cur > 255)
+            break;
+        *dst = 0;
+        ++dst;
+        ++cur;
+    }
+}
+#endif
 
 /* Zero-byte N_TEMP ShellSort tie-break guides for Watcom 10.6. */
 double gen_u8(void);
