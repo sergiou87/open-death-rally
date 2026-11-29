@@ -152,4 +152,50 @@ static inline void x86_call_func(x86_ctx_t *ctx, uint32_t entry_addr, x86_regs_t
     x86_get_regs(ctx, r);
 }
 
+/* Assemble an .s file (with optional extra as/ld flags) at X86_CODE_ADDR and load into Unicorn. */
+static inline size_t x86_load_asm(x86_ctx_t *ctx, const char *s_path,
+                                  const char *extra_as_flags, const char *extra_ld_flags) {
+    const char *o_path = "/tmp/odr_file.o";
+    const char *e_path = "/tmp/odr_file.elf";
+    const char *b_path = "/tmp/odr_file.bin";
+
+    char cmd[2048];
+    snprintf(cmd, sizeof(cmd),
+             "i686-elf-as --32 %s %s -o %s && "
+             "i686-elf-ld -m elf_i386 -Ttext=0x%x %s %s -o %s && "
+             "i686-elf-objcopy -O binary %s %s",
+             extra_as_flags ? extra_as_flags : "", s_path, o_path,
+             X86_CODE_ADDR, extra_ld_flags ? extra_ld_flags : "",
+             o_path, e_path, e_path, b_path);
+    int rc = system(cmd);
+    if (rc != 0) {
+        fprintf(stderr, "FATAL: assemble %s failed (rc=%d)\n", s_path, rc);
+        exit(1);
+    }
+    return x86_load_bin(ctx, b_path, X86_CODE_ADDR);
+}
+
+/* Look up a symbol address in the most recently loaded /tmp/odr_file.elf via i686-elf-nm. */
+static inline uint32_t x86_sym(const char *sym_name) {
+    char cmd[512];
+    snprintf(cmd, sizeof(cmd), "i686-elf-nm /tmp/odr_file.elf");
+    FILE *p = popen(cmd, "r");
+    if (!p) { perror("popen nm"); exit(1); }
+    char line[512];
+    while (fgets(line, sizeof(line), p)) {
+        unsigned long addr = 0;
+        char type = 0;
+        char name[256] = {0};
+        if (sscanf(line, "%lx %c %255s", &addr, &type, name) == 3) {
+            if (strcmp(name, sym_name) == 0) {
+                pclose(p);
+                return (uint32_t)addr;
+            }
+        }
+    }
+    pclose(p);
+    fprintf(stderr, "FATAL: symbol '%s' not found in /tmp/odr_file.elf\n", sym_name);
+    exit(1);
+}
+
 #endif
