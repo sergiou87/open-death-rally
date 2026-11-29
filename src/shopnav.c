@@ -226,6 +226,7 @@ int prepare_market_item_prices(void)
     return 1;
 }
 
+#ifdef __WATCOMC__
 void copy_menu_frame_pixels_sd(const unsigned char *source, unsigned char *destination,
                                 unsigned width, unsigned height);
 #pragma aux copy_menu_frame_pixels_sd = \
@@ -246,6 +247,13 @@ void copy_menu_frame_pixels_sd(const unsigned char *source, unsigned char *desti
     "dec ecx" \
     "jnz row" \
     parm [esi] [ebx] [edx] [ecx] modify [eax ebx ecx esi edi];
+#else
+static void copy_menu_frame_pixels_sd(const unsigned char *source, unsigned char *destination,
+                                      unsigned width, unsigned height)
+{
+    copy_menu_frame_pixels(destination, source, width, height);
+}
+#endif
 
 void draw_shop_right(void);
 void draw_shop_tire_panel(void);
