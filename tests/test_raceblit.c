@@ -495,6 +495,63 @@ static void test_draw_track_decoration_sprite(void) {
            (unsigned long long)tested);
 }
 
+static void test_copy_particle_rows(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx,
+        "mov eax, [esi]\n"
+        "mov [ebx], eax\n"
+        "add ebx, edx\n"
+        "add esi, ecx\n"
+        "mov eax, [esi]\n"
+        "mov [ebx], eax\n"
+        "add ebx, edx\n"
+        "add esi, ecx\n"
+        "mov eax, [esi]\n"
+        "mov [ebx], eax\n"
+        "add ebx, edx\n"
+        "add esi, ecx\n"
+        "mov eax, [esi]\n"
+        "mov [ebx], eax\n", NULL);
+
+    enum { BUF_SZ = 4096 };
+    static uint8_t dst_asm[BUF_SZ], dst_c[BUF_SZ], src[BUF_SZ];
+    const unsigned strides[] = { 4, 5, 8, 16, 64, 320, 512, 640 };
+    uint64_t tested = 0;
+
+    for (size_t di = 0; di < sizeof(strides) / sizeof(strides[0]); di++) {
+        for (size_t si = 0; si < sizeof(strides) / sizeof(strides[0]); si++) {
+            unsigned dstride = strides[di], sstride = strides[si];
+            fill_pattern(dst_asm, BUF_SZ);
+            memcpy(dst_c, dst_asm, BUF_SZ);
+            fill_pattern(src, BUF_SZ);
+
+            uint32_t dst_addr = X86_DATA_ADDR;
+            uint32_t src_addr = X86_DATA_ADDR + BUF_SZ;
+            uc_mem_write(ctx.uc, dst_addr, dst_asm, BUF_SZ);
+            uc_mem_write(ctx.uc, src_addr, src, BUF_SZ);
+
+            x86_regs_t r = {0};
+            r.ebx = dst_addr + 3;
+            r.esi = src_addr + 1;
+            r.edx = dstride;
+            r.ecx = sstride;
+            x86_run_inline(&ctx, &r);
+            uc_mem_read(ctx.uc, dst_addr, dst_asm, BUF_SZ);
+
+            copy_particle_rows(dst_c + 3, src + 1, dstride, sstride);
+            if (memcmp(dst_asm, dst_c, BUF_SZ) != 0) {
+                fprintf(stderr, "FAIL copy_particle_rows(ds=%u, ss=%u)\n", dstride, sstride);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS copy_particle_rows: %llu cases matched byte-for-byte\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_copy_race_glyph();
     test_clear_bright_pixels();
@@ -502,5 +559,6 @@ int main(void) {
     test_draw_race_car_sprite();
     test_draw_burn_sprite();
     test_draw_track_decoration_sprite();
+    test_copy_particle_rows();
     return 0;
 }

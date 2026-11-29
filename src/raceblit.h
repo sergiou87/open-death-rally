@@ -329,6 +329,7 @@ static inline void draw_track_decoration_sprite(int x, int y, const void *decora
 #endif
 
 /* 4x4 particle tile copy, used four times by update_picture_particles. */
+#ifdef __WATCOMC__
 void copy_particle_rows(unsigned char *destination, const unsigned char *source,
                         unsigned destination_stride, unsigned source_stride);
 #pragma aux copy_particle_rows = \
@@ -347,5 +348,19 @@ void copy_particle_rows(unsigned char *destination, const unsigned char *source,
     "mov eax,[esi]" \
     "mov [ebx],eax" \
     parm [ebx] [esi] [edx] [ecx] modify [eax ebx esi];
+#else
+static inline void copy_particle_rows(unsigned char *destination, const unsigned char *source,
+                                      unsigned destination_stride, unsigned source_stride)
+{
+    int row;
+    for (row = 0; row < 4; row++) {
+        memcpy(destination, source, 4);
+        if (row < 3) {
+            destination += destination_stride;
+            source += source_stride;
+        }
+    }
+}
+#endif
 
 #endif
