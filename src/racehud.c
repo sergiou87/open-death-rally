@@ -1691,6 +1691,7 @@ void release_auxiliary_buffers(void)
 
 extern int warp_phase;
 
+#ifdef __WATCOMC__
 void copy_warp_block(const unsigned char *source, unsigned char *destination);
 #pragma aux copy_warp_block = \
     "movsw" \
@@ -1698,6 +1699,13 @@ void copy_warp_block(const unsigned char *source, unsigned char *destination);
     "add esi,510" \
     "movsw" \
     parm [esi] [edi] modify [esi edi];
+#else
+static void copy_warp_block(const unsigned char *source, unsigned char *destination)
+{
+    memcpy(destination, source, 2);
+    memcpy(destination + 320, source + 512, 2);
+}
+#endif
 
 void clear_warp_block(unsigned char *destination);
 #pragma aux clear_warp_block = \

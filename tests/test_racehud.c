@@ -108,7 +108,53 @@ static void test_clear_speedometer_ray(void) {
            (unsigned long long)tested);
 }
 
+static void copy_warp_block_c(const unsigned char *source, unsigned char *destination) {
+    memcpy(destination, source, 2);
+    memcpy(destination + 320, source + 512, 2);
+}
+
+static void test_copy_warp_block(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx,
+        "cld\n"
+        "movsw\n"
+        "add edi, 318\n"
+        "add esi, 510\n"
+        "movsw\n", NULL);
+
+    enum { DST_SZ = 320 * 4, SRC_SZ = 512 * 4 };
+    static uint8_t dst_asm[DST_SZ], dst_c[DST_SZ], src[SRC_SZ];
+    uint32_t dst_addr = X86_DATA_ADDR;
+    uint32_t src_addr = dst_addr + DST_SZ;
+    uint64_t tested = 0;
+
+    for (unsigned off = 0; off < 64; off++) {
+        fill_pattern(dst_asm, DST_SZ);
+        memcpy(dst_c, dst_asm, DST_SZ);
+        fill_pattern(src, SRC_SZ);
+        uc_mem_write(ctx.uc, dst_addr, dst_asm, DST_SZ);
+        uc_mem_write(ctx.uc, src_addr, src, SRC_SZ);
+
+        x86_regs_t r = {0};
+        r.esi = src_addr + off;
+        r.edi = dst_addr + off;
+        x86_run_inline(&ctx, &r);
+        uc_mem_read(ctx.uc, dst_addr, dst_asm, DST_SZ);
+
+        copy_warp_block_c(src + off, dst_c + off);
+        if (memcmp(dst_asm, dst_c, DST_SZ) != 0) {
+            fprintf(stderr, "FAIL copy_warp_block(off=%u)\n", off);
+            exit(1);
+        }
+        tested++;
+    }
+    x86_close(&ctx);
+    printf("PASS copy_warp_block: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
+}
+
 int main(void) {
     test_clear_speedometer_ray();
+    test_copy_warp_block();
     return 0;
 }
