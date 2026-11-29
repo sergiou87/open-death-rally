@@ -1,8 +1,31 @@
 #ifndef BLIT_H
 #define BLIT_H
 
+#ifdef __WATCOMC__
 void copy_menu_frame_words(unsigned char *destination, const unsigned char *source,
                             unsigned width, unsigned height);
+#else
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+static inline void copy_menu_frame_words(unsigned char *destination, const unsigned char *source,
+                                         unsigned width, unsigned height)
+{
+    unsigned char dwords_per_row = (unsigned char)((width & 0xFFu) >> 2);
+    unsigned char rows = (unsigned char)height;
+    unsigned masked_width = width & ~3u;
+    do {
+        unsigned char cols = dwords_per_row;
+        do {
+            memcpy(destination, source, 4);
+            destination += 4;
+            source += 4;
+        } while (--cols != 0);
+        destination = destination + 640 - masked_width;
+    } while (--rows != 0);
+}
+#endif
 void copy_race_frame_words(unsigned char *destination, const unsigned char *source,
                             unsigned width, unsigned height);
 void copy_menu_frame_pixels(unsigned char *destination, const unsigned char *source,
@@ -29,8 +52,10 @@ void fill_words(void *destination, unsigned value, unsigned count);
     "shr dl,2" \
     "dec cl" \
     "jnz row"
+#ifdef __WATCOMC__
 #pragma aux copy_menu_frame_words = DWORD_RECTANGLE_CODE("add ebx,640") \
     parm [ebx] [esi] [edx] [ecx] modify [eax ebx ecx edx esi];
+#endif
 #pragma aux copy_race_frame_words = DWORD_RECTANGLE_CODE("add ebx,512") \
     parm [ebx] [esi] [edx] [ecx] modify [eax ebx ecx edx esi];
 

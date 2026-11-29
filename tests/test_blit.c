@@ -1,0 +1,84 @@
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include "x86_harness.h"
+#include "../src/blit.h"
+
+static uint64_t rng_state = 0xCAFEBABE12345678ULL;
+static uint8_t next_u8(void) {
+    rng_state ^= rng_state << 13;
+    rng_state ^= rng_state >> 7;
+    rng_state ^= rng_state << 17;
+    return (uint8_t)rng_state;
+}
+
+static void fill_pattern(uint8_t *buf, size_t n) {
+    for (size_t i = 0; i < n; i++) buf[i] = next_u8();
+}
+
+static void test_copy_menu_frame_words(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx,
+        "shr dl, 2\n"
+        "1:\n"
+        "mov ch, dl\n"
+        "2:\n"
+        "mov eax, [esi]\n"
+        "mov [ebx], eax\n"
+        "add ebx, 4\n"
+        "add esi, 4\n"
+        "dec ch\n"
+        "jnz 2b\n"
+        "add ebx, 640\n"
+        "shl dl, 2\n"
+        "sub ebx, edx\n"
+        "shr dl, 2\n"
+        "dec cl\n"
+        "jnz 1b\n", NULL);
+
+    enum { DST_SZ = 640 * 40, SRC_SZ = 256 * 40 };
+    static uint8_t dst_asm[DST_SZ], dst_c[DST_SZ], src[SRC_SZ];
+    const unsigned widths[] = { 4, 8, 12, 16, 20, 32, 64, 128, 252, 5, 7, 13 };
+    const unsigned heights[] = { 1, 2, 3, 5, 16, 32 };
+    uint64_t tested = 0;
+
+    for (size_t wi = 0; wi < sizeof(widths) / sizeof(widths[0]); wi++) {
+        for (size_t hi = 0; hi < sizeof(heights) / sizeof(heights[0]); hi++) {
+            unsigned w = widths[wi], h = heights[hi];
+            fill_pattern(dst_asm, DST_SZ);
+            memcpy(dst_c, dst_asm, DST_SZ);
+            fill_pattern(src, SRC_SZ);
+
+            uint32_t dst_addr = X86_DATA_ADDR;
+            uint32_t src_addr = X86_DATA_ADDR + DST_SZ;
+            uc_mem_write(ctx.uc, dst_addr, dst_asm, DST_SZ);
+            uc_mem_write(ctx.uc, src_addr, src, SRC_SZ);
+
+            x86_regs_t r = {0};
+            r.ebx = dst_addr + 17;
+            r.esi = src_addr;
+            r.edx = w;
+            r.ecx = h;
+            x86_run_inline(&ctx, &r);
+            uc_mem_read(ctx.uc, dst_addr, dst_asm, DST_SZ);
+
+            copy_menu_frame_words(dst_c + 17, src, w, h);
+
+            if (memcmp(dst_asm, dst_c, DST_SZ) != 0) {
+                fprintf(stderr, "FAIL copy_menu_frame_words(w=%u, h=%u)\n", w, h);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS copy_menu_frame_words: %llu cases matched byte-for-byte\n",
+           (unsigned long long)tested);
+}
+
+int main(void) {
+    test_copy_menu_frame_words();
+    return 0;
+}
