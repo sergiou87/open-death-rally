@@ -1804,6 +1804,7 @@ int interlace_barrier_eax_edx(int v);
 int interlace_hold_ebx(int v);
 #pragma aux interlace_hold_ebx = "" parm [ebx] value [ebx] modify nomemory exact [];
 
+#ifdef __WATCOMC__
 void blit_interlaced_frame(int margin, int x0, int y0, const unsigned char *src, int dst_off);
 #pragma aux blit_interlaced_frame = \
     "mov ecx, 201" \
@@ -1833,6 +1834,25 @@ void blit_interlaced_frame(int margin, int x0, int y0, const unsigned char *src,
     "dec cl" \
     "jnz row_loop" \
     parm [eax] [edx] [edi] [esi] [ebx] modify [eax ebx ecx edx esi edi];
+#else
+static void blit_interlaced_frame(int margin, int x0, int y0, const unsigned char *src, int dst_off)
+{
+    unsigned char *dst = VGA_FRAMEBUFFER + dst_off + x0;
+    unsigned char rows = (unsigned char)((201 - y0) >> 1);
+    unsigned cols = (unsigned)((320 - margin + x0) >> 1);
+
+    do {
+        unsigned c = cols;
+        do {
+            *dst = *src;
+            src += 2;
+            dst += 2;
+        } while (--c != 0);
+        dst += 320 + margin;
+        src += 704 + margin;
+    } while (--rows != 0);
+}
+#endif
 
 void present_interlaced_race_frame(void)
 {

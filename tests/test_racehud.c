@@ -194,9 +194,103 @@ static void test_clear_warp_block(void) {
     printf("PASS clear_warp_block: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
 }
 
+static void blit_interlaced_frame_c(uint8_t *vga, int margin, int x0, int y0,
+                                    const uint8_t *src, int dst_off) {
+    uint8_t *dst = vga + dst_off + x0;
+    uint8_t rows = (uint8_t)((201 - y0) >> 1);
+    uint32_t cols = (uint32_t)((320 - margin + x0) >> 1);
+    do {
+        uint32_t c = cols;
+        do {
+            *dst = *src;
+            src += 2;
+            dst += 2;
+        } while (--c != 0);
+        dst += 320 + margin;
+        src += 704 + margin;
+    } while (--rows != 0);
+}
+
+static void test_blit_interlaced_frame(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    uc_err err = uc_mem_map(ctx.uc, 0xA0000, 0x20000, UC_PROT_READ | UC_PROT_WRITE);
+    if (err != UC_ERR_OK) { fprintf(stderr, "uc_mem_map 0xA0000 failed\n"); exit(1); }
+    x86_asm_snippet(&ctx,
+        "mov ecx, 201\n"
+        "sub ecx, edi\n"
+        "mov edi, 320\n"
+        "add ebx, edx\n"
+        "sub edi, eax\n"
+        "add ebx, 0xa0000\n"
+        "add edi, edx\n"
+        "sar ecx, 1\n"
+        "sar edi, 1\n"
+        "1:\n"
+        "mov edx, edi\n"
+        "2:\n"
+        "mov ch, [esi]\n"
+        "mov [ebx], ch\n"
+        "inc esi\n"
+        "inc esi\n"
+        "inc ebx\n"
+        "inc ebx\n"
+        "dec edx\n"
+        "jnz 2b\n"
+        "add ebx, 320\n"
+        "add ebx, eax\n"
+        "add esi, 704\n"
+        "add esi, eax\n"
+        "dec cl\n"
+        "jnz 1b\n", NULL);
+
+    enum { VGA_SZ = 0x20000, SRC_SZ = 512 * 260 };
+    static uint8_t vga_asm[VGA_SZ], vga_c[VGA_SZ], src[SRC_SZ];
+    uint32_t src_addr = X86_DATA_ADDR;
+    uint64_t tested = 0;
+
+    int margins[] = {0, 2, 16, 64, 128};
+    int x0s[] = {0, 1};
+    int y0s[] = {0, 1, 50, 100, 198, 199};
+    int dst_offs[] = {0, 320, 640};
+
+    fill_pattern(src, SRC_SZ);
+    uc_mem_write(ctx.uc, src_addr, src, SRC_SZ);
+
+    for (size_t im = 0; im < sizeof(margins)/sizeof(margins[0]); im++)
+    for (size_t ix = 0; ix < sizeof(x0s)/sizeof(x0s[0]); ix++)
+    for (size_t iy = 0; iy < sizeof(y0s)/sizeof(y0s[0]); iy++)
+    for (size_t id = 0; id < sizeof(dst_offs)/sizeof(dst_offs[0]); id++) {
+        int margin = margins[im], x0 = x0s[ix], y0 = y0s[iy], dst_off = dst_offs[id];
+        fill_pattern(vga_asm, VGA_SZ);
+        memcpy(vga_c, vga_asm, VGA_SZ);
+        uc_mem_write(ctx.uc, 0xA0000, vga_asm, VGA_SZ);
+
+        x86_regs_t r = {0};
+        r.eax = (uint32_t)margin;
+        r.edx = (uint32_t)x0;
+        r.edi = (uint32_t)y0;
+        r.esi = src_addr;
+        r.ebx = (uint32_t)dst_off;
+        x86_run_inline(&ctx, &r);
+        uc_mem_read(ctx.uc, 0xA0000, vga_asm, VGA_SZ);
+
+        blit_interlaced_frame_c(vga_c, margin, x0, y0, src, dst_off);
+        if (memcmp(vga_asm, vga_c, VGA_SZ) != 0) {
+            fprintf(stderr, "FAIL blit_interlaced_frame(m=%d,x0=%d,y0=%d,do=%d)\n",
+                    margin, x0, y0, dst_off);
+            exit(1);
+        }
+        tested++;
+    }
+    x86_close(&ctx);
+    printf("PASS blit_interlaced_frame: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
+}
+
 int main(void) {
     test_clear_speedometer_ray();
     test_copy_warp_block();
     test_clear_warp_block();
+    test_blit_interlaced_frame();
     return 0;
 }
