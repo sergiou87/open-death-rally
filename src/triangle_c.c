@@ -179,3 +179,59 @@ void draw_shaded_triangle(int shade3, int y3, int x3,
         }
     }
 }
+
+void draw_shadow_triangle(const unsigned char *table, int y3, int x3,
+                          int y2, int x2, int y1, int x1)
+{
+    int32_t edge_a_buf[1000], edge_b_buf[1000];
+    int32_t *edge_a = edge_a_buf + 400;
+    int32_t *edge_b = edge_b_buf + 400;
+    int32_t tx[3], ty[3], ts[3];
+    unsigned char *scanline;
+    int32_t y;
+
+    sort_triangle_vertices(x1, y1, 0, x2, y2, 0, x3, y3, 0, tx, ty, ts);
+    rasterize_edge(tx, ty, 0, 2, edge_a, 0);
+    rasterize_edge(tx, ty, 2, 1, edge_a, 0);
+    rasterize_edge(tx, ty, 0, 1, edge_b, 0);
+
+    if (ty[0] < 0) {
+        ty[0] = 0;
+        if (ty[1] <= 0) return;
+    }
+    if (ty[1] > 200) {
+        ty[1] = 200;
+        if (ty[0] >= 200) return;
+    }
+    if (ty[0] == ty[1]) return;
+
+    scanline = race_frame_buffer + (ty[0] << 9) + 96;
+    for (y = ty[0]; y < ty[1]; ++y, scanline += 512) {
+        int32_t x_left = edge_a[y];
+        int32_t x_right = edge_b[y];
+        int32_t width;
+        int32_t i;
+        unsigned char *dst;
+
+        if (x_right < x_left) {
+            int32_t tmp = x_left;
+            x_left = x_right;
+            x_right = tmp;
+        }
+        x_left >>= 16;
+        x_right >>= 16;
+
+        if (x_left <= 0) x_left = 0;
+        if (x_right <= 0) continue;
+        if (x_right > 319) x_right = 319;
+        if (x_left > 319) continue;
+
+        width = x_right - x_left;
+        if (width == 0) continue;
+
+        dst = scanline + x_left;
+        for (i = 0; i < width; ++i) {
+            dst[i] = table[dst[i]];
+        }
+    }
+}
