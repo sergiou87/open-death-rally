@@ -181,6 +181,7 @@ void update_race_clock(void)
 extern int race_lap_count;
 extern int overlay_frame_step;
 extern int display_new_orders[4];
+#ifdef __WATCOMC__
 void clear_speedometer_ray(unsigned char *destination, int target_x, int start_x,
                            int height, int value);
 #pragma aux clear_speedometer_ray = \
@@ -211,6 +212,31 @@ void clear_speedometer_ray(unsigned char *destination, int target_x, int start_x
     "dec cl" \
     "jnz step" \
     parm [edi] [eax] [edx] [ebx] [ecx] modify [eax ebx ecx edx esi edi];
+#else
+#include <stdint.h>
+
+static void clear_speedometer_ray(unsigned char *destination, int target_x, int start_x,
+                                  int height, int value)
+{
+    unsigned char ch = (unsigned char)value;
+    unsigned char rows = (unsigned char)height;
+    int16_t delta = (int16_t)((uint16_t)((uint8_t)((uint8_t)target_x - (uint8_t)start_x)) << 8);
+    int16_t step = (int16_t)((int32_t)delta / (int16_t)height);
+    uint16_t accum = 0;
+
+    do {
+        int dx;
+        accum = (uint16_t)(accum + (uint16_t)step);
+        dx = (int)(signed char)(accum >> 8);
+        if ((signed char)destination[dx] >= 64)
+            destination[dx] = ch;
+        destination++;
+        if ((signed char)destination[dx] >= 64)
+            destination[dx] = ch;
+        destination += 511;
+    } while (--rows != 0);
+}
+#endif
 void copy_race_glyph_sd(const unsigned char *source, unsigned char *destination,
                         unsigned width, unsigned height);
 #pragma aux copy_race_glyph_sd = \
