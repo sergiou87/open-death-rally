@@ -48,6 +48,7 @@ static inline void copy_race_glyph(unsigned char *destination, const unsigned ch
 }
 #endif
 
+#ifdef __WATCOMC__
 void clear_bright_pixels(unsigned char *destination, unsigned width, unsigned height,
                          int value);
 #pragma aux clear_bright_pixels = \
@@ -69,6 +70,25 @@ void clear_bright_pixels(unsigned char *destination, unsigned width, unsigned he
     "jnz row" \
     "done:" \
     parm [ebx] [edx] [edi] [eax] modify [ebx ecx edi];
+#else
+static inline void clear_bright_pixels(unsigned char *destination, unsigned width, unsigned height,
+                                       int value)
+{
+    unsigned row;
+    if (width == 0)
+        return;
+    row = height;
+    do {
+        unsigned col = width;
+        do {
+            if ((signed char)*destination >= 64)
+                *destination = (unsigned char)value;
+            destination++;
+        } while (--col != 0);
+        destination = destination + 512 - width;
+    } while (--row != 0);
+}
+#endif
 
 void fill_race_rectangle(unsigned char *destination, unsigned width, unsigned height,
                          int value);

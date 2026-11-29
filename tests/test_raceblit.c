@@ -100,7 +100,82 @@ static void test_copy_race_glyph(void) {
            (unsigned long long)tested);
 }
 
+static void test_clear_bright_pixels(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx,
+        "test edx, edx\n"
+        "jz 4f\n"
+        "1:\n"
+        "mov ecx, edx\n"
+        "2:\n"
+        "cmp byte ptr [ebx], 64\n"
+        "jl 3f\n"
+        "mov [ebx], al\n"
+        "3:\n"
+        "inc ebx\n"
+        "dec ecx\n"
+        "jnz 2b\n"
+        "add ebx, 512\n"
+        "sub ebx, edx\n"
+        "dec edi\n"
+        "jnz 1b\n"
+        "4:\n", NULL);
+
+    enum { DST_SZ = 512 * 24 };
+    static uint8_t dst_asm[DST_SZ], dst_c[DST_SZ];
+    uint64_t tested = 0;
+
+    /* Exhaustive over all 256 initial byte values across a 256x1 strip */
+    fill_pattern(dst_asm, DST_SZ);
+    for (int i = 0; i < 256; i++) dst_asm[10 + i] = (uint8_t)i;
+    memcpy(dst_c, dst_asm, DST_SZ);
+    uc_mem_write(ctx.uc, X86_DATA_ADDR, dst_asm, DST_SZ);
+    x86_regs_t r = {0};
+    r.ebx = X86_DATA_ADDR + 10;
+    r.edx = 256;
+    r.edi = 1;
+    r.eax = 0x3A;
+    x86_run_inline(&ctx, &r);
+    uc_mem_read(ctx.uc, X86_DATA_ADDR, dst_asm, DST_SZ);
+    clear_bright_pixels(dst_c + 10, 256, 1, 0x3A);
+    if (memcmp(dst_asm, dst_c, DST_SZ) != 0) {
+        fprintf(stderr, "FAIL clear_bright_pixels exhaustive 0..255\n");
+        exit(1);
+    }
+    tested++;
+
+    const unsigned widths[] = { 0, 1, 2, 7, 16, 64, 320 };
+    const unsigned heights[] = { 1, 2, 5, 16 };
+    for (size_t wi = 0; wi < sizeof(widths) / sizeof(widths[0]); wi++) {
+        for (size_t hi = 0; hi < sizeof(heights) / sizeof(heights[0]); hi++) {
+            unsigned w = widths[wi], h = heights[hi];
+            int val = (int)(next_u8());
+            fill_pattern(dst_asm, DST_SZ);
+            memcpy(dst_c, dst_asm, DST_SZ);
+            uc_mem_write(ctx.uc, X86_DATA_ADDR, dst_asm, DST_SZ);
+            memset(&r, 0, sizeof(r));
+            r.ebx = X86_DATA_ADDR + 13;
+            r.edx = w;
+            r.edi = h;
+            r.eax = (uint32_t)val;
+            x86_run_inline(&ctx, &r);
+            uc_mem_read(ctx.uc, X86_DATA_ADDR, dst_asm, DST_SZ);
+            clear_bright_pixels(dst_c + 13, w, h, val);
+            if (memcmp(dst_asm, dst_c, DST_SZ) != 0) {
+                fprintf(stderr, "FAIL clear_bright_pixels(w=%u, h=%u)\n", w, h);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS clear_bright_pixels: %llu cases (incl. all 256 byte values) matched\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_copy_race_glyph();
+    test_clear_bright_pixels();
     return 0;
 }
