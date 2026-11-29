@@ -27,6 +27,7 @@ int hold_ebx(void);
 void drop_ebx(int v);
 #pragma aux drop_ebx = "" parm nomemory [ebx] modify nomemory exact [];
 
+#ifdef __WATCOMC__
 void copy_small_glyph(unsigned char *destination, const unsigned char *source,
                        unsigned width, unsigned height);
 #pragma aux copy_small_glyph = \
@@ -47,6 +48,23 @@ void copy_small_glyph(unsigned char *destination, const unsigned char *source,
     "dec cl" \
     "jnz row" \
     parm [edi] [esi] [edx] [ecx] modify [eax ecx esi edi];
+#else
+static void copy_small_glyph(unsigned char *destination, const unsigned char *source,
+                             unsigned width, unsigned height)
+{
+    unsigned char rows = (unsigned char)height;
+    do {
+        unsigned char cols = (unsigned char)width;
+        do {
+            unsigned char pixel = *source++;
+            if (pixel != 0)
+                *destination = pixel;
+            destination++;
+        } while (--cols != 0);
+        destination = destination + 320 - width;
+    } while (--rows != 0);
+}
+#endif
 void draw_small_menu_text(unsigned char *buffer, const char *text)
 {
     int index = 0;
