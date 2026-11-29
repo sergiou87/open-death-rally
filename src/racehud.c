@@ -237,6 +237,7 @@ static void clear_speedometer_ray(unsigned char *destination, int target_x, int 
     } while (--rows != 0);
 }
 #endif
+#ifdef __WATCOMC__
 void copy_race_glyph_sd(const unsigned char *source, unsigned char *destination,
                         unsigned width, unsigned height);
 #pragma aux copy_race_glyph_sd = \
@@ -257,6 +258,13 @@ void copy_race_glyph_sd(const unsigned char *source, unsigned char *destination,
     "dec cl" \
     "jnz row" \
     parm [esi] [ebx] [edx] [ecx] modify [eax ebx ecx esi];
+#else
+static void copy_race_glyph_sd(const unsigned char *source, unsigned char *destination,
+                               unsigned width, unsigned height)
+{
+    copy_race_glyph(destination, source, width, height);
+}
+#endif
 void draw_race_hud(void)
 {
     int i;
