@@ -342,11 +342,75 @@ static void test_clear_zoom_left(void) {
     printf("PASS clear_zoom_left: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
 }
 
+static void scale_zoom_row_c(uint8_t *vga, int dest, const uint8_t *source, int step) {
+    uint8_t *dst = vga + (dest - 0xa0000);
+    uint8_t frac = (uint8_t)((step >> 8) & 0xff);
+    uint8_t inc = (uint8_t)(step & 0xff);
+    for (int count = 0; count < 256; ++count) {
+        unsigned sum = (unsigned)frac + (unsigned)inc;
+        frac = (uint8_t)sum;
+        *dst = source[count];
+        if (sum > 0xff) ++dst;
+    }
+}
+
+static void test_scale_zoom_row(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    uc_mem_map(ctx.uc, 0xA0000, 0x20000, UC_PROT_READ | UC_PROT_WRITE);
+    x86_asm_snippet(&ctx,
+        "mov ecx, 256\n"
+        "1:\n"
+        "mov al, [ebx]\n"
+        "add dh, dl\n"
+        "mov [edi], al\n"
+        "adc edi, 0\n"
+        "inc ebx\n"
+        "dec ecx\n"
+        "jnz 1b\n", NULL);
+
+    enum { VGA_SZ = 1024, SRC_SZ = 256 };
+    static uint8_t vga_asm[VGA_SZ], vga_c[VGA_SZ], src[SRC_SZ];
+    uint32_t src_addr = X86_DATA_ADDR;
+    for (int i = 0; i < SRC_SZ; i++) src[i] = (uint8_t)i;
+    uc_mem_write(ctx.uc, src_addr, src, SRC_SZ);
+
+    uint8_t dhs[] = {0, 1, 127, 128, 254, 255};
+    uint64_t tested = 0;
+
+    for (size_t ih = 0; ih < sizeof(dhs); ih++) {
+        for (int dl = 0; dl < 256; dl++) {
+            int step = ((int)dhs[ih] << 8) | dl;
+            int dest = 0xA0000 + 64;
+            fill_pattern(vga_asm, VGA_SZ);
+            memcpy(vga_c, vga_asm, VGA_SZ);
+            uc_mem_write(ctx.uc, 0xA0000, vga_asm, VGA_SZ);
+
+            x86_regs_t r = {0};
+            r.edi = (uint32_t)dest;
+            r.ebx = src_addr;
+            r.edx = (uint32_t)step;
+            x86_run_inline(&ctx, &r);
+            uc_mem_read(ctx.uc, 0xA0000, vga_asm, VGA_SZ);
+
+            scale_zoom_row_c(vga_c, dest, src, step);
+            if (memcmp(vga_asm, vga_c, VGA_SZ) != 0) {
+                fprintf(stderr, "FAIL scale_zoom_row(step=0x%04x)\n", step);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS scale_zoom_row: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
+}
+
 int main(void) {
     test_clear_speedometer_ray();
     test_copy_warp_block();
     test_clear_warp_block();
     test_blit_interlaced_frame();
     test_clear_zoom_left();
+    test_scale_zoom_row();
     return 0;
 }

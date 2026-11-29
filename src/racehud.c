@@ -2036,6 +2036,7 @@ static void clear_zoom_left(int row, int x)
 }
 #endif
 
+#ifdef __WATCOMC__
 void scale_zoom_row(int dest, const unsigned char *source, int step);
 #pragma aux scale_zoom_row = \
     "mov ecx,256" \
@@ -2048,6 +2049,23 @@ void scale_zoom_row(int dest, const unsigned char *source, int step);
     "dec ecx" \
     "jnz pixel" \
     parm [edi] [ebx] [edx] modify [eax ebx ecx edx esi edi];
+#else
+static void scale_zoom_row(int dest, const unsigned char *source, int step)
+{
+    unsigned char *dst = VGA_FRAMEBUFFER + (dest - 0xa0000);
+    unsigned char frac = (unsigned char)((step >> 8) & 0xff);
+    unsigned char inc = (unsigned char)(step & 0xff);
+    int count;
+
+    for (count = 0; count < 256; ++count) {
+        unsigned sum = (unsigned)frac + (unsigned)inc;
+        frac = (unsigned char)sum;
+        *dst = source[count];
+        if (sum > 0xff)
+            ++dst;
+    }
+}
+#endif
 
 void clear_zoom_right(int row, int x);
 #pragma aux clear_zoom_right = \
