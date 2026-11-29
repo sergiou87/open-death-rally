@@ -287,10 +287,66 @@ static void test_blit_interlaced_frame(void) {
     printf("PASS blit_interlaced_frame: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
 }
 
+static void clear_zoom_left_c(uint8_t *vga, int row, int x) {
+    uint8_t *dst = vga + (row - 0xa0000) + x;
+    int16_t cur = (int16_t)x;
+    for (int count = 0; count < 10; ++count) {
+        if (cur >= 0) *dst = 0;
+        ++dst;
+        ++cur;
+    }
+}
+
+static void test_clear_zoom_left(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    uc_mem_map(ctx.uc, 0xA0000, 0x20000, UC_PROT_READ | UC_PROT_WRITE);
+    x86_asm_snippet(&ctx,
+        "add ebx, edx\n"
+        "mov cl, 10\n"
+        "xor al, al\n"
+        "1:\n"
+        "or dx, dx\n"
+        "jl 2f\n"
+        "mov [ebx], al\n"
+        "2:\n"
+        "inc ebx\n"
+        "inc dx\n"
+        "dec cl\n"
+        "jnz 1b\n", NULL);
+
+    enum { VGA_SZ = 4096 };
+    static uint8_t vga_asm[VGA_SZ], vga_c[VGA_SZ];
+    uint64_t tested = 0;
+
+    for (int x = -15; x <= 20; x++) {
+        int row = 0xA0000 + 320;
+        fill_pattern(vga_asm, VGA_SZ);
+        memcpy(vga_c, vga_asm, VGA_SZ);
+        uc_mem_write(ctx.uc, 0xA0000, vga_asm, VGA_SZ);
+
+        x86_regs_t r = {0};
+        r.ebx = (uint32_t)row;
+        r.edx = (uint32_t)x;
+        x86_run_inline(&ctx, &r);
+        uc_mem_read(ctx.uc, 0xA0000, vga_asm, VGA_SZ);
+
+        clear_zoom_left_c(vga_c, row, x);
+        if (memcmp(vga_asm, vga_c, VGA_SZ) != 0) {
+            fprintf(stderr, "FAIL clear_zoom_left(x=%d)\n", x);
+            exit(1);
+        }
+        tested++;
+    }
+    x86_close(&ctx);
+    printf("PASS clear_zoom_left: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
+}
+
 int main(void) {
     test_clear_speedometer_ray();
     test_copy_warp_block();
     test_clear_warp_block();
     test_blit_interlaced_frame();
+    test_clear_zoom_left();
     return 0;
 }

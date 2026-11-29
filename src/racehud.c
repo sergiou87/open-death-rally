@@ -2004,6 +2004,7 @@ extern float zoom_angle;
 extern int zoom_width, zoom_step, zoom_row, zoom_scale, zoom_accum, zoom_span;
 extern volatile int race_frame_ticks, race_total_ticks, next_network_send_tick;
 
+#ifdef __WATCOMC__
 void clear_zoom_left(int row, int x);
 #pragma aux clear_zoom_left = \
     "add ebx,edx" \
@@ -2019,6 +2020,21 @@ void clear_zoom_left(int row, int x);
     "dec cl" \
     "jnz left" \
     parm [ebx] [edx] modify [eax ebx ecx edx esi];
+#else
+static void clear_zoom_left(int row, int x)
+{
+    unsigned char *dst = VGA_FRAMEBUFFER + (row - 0xa0000) + x;
+    short cur = (short)x;
+    int count;
+
+    for (count = 0; count < 10; ++count) {
+        if (cur >= 0)
+            *dst = 0;
+        ++dst;
+        ++cur;
+    }
+}
+#endif
 
 void scale_zoom_row(int dest, const unsigned char *source, int step);
 #pragma aux scale_zoom_row = \
