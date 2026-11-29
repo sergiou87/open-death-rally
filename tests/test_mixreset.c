@@ -23,6 +23,7 @@ int soft_gain;
 
 extern void reset_mixer_channels(void);
 extern void reset_software_mixer(void);
+extern void build_software_mixer_tables(void);
 
 static void test_reset_mixer_channels(void) {
     x86_ctx_t ctx;
@@ -147,8 +148,72 @@ static void test_reset_software_mixer(void) {
     printf("PASS reset_software_mixer: all 32 channels + accumulator matched\n");
 }
 
+static void test_build_software_mixer_tables(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+
+    enum {
+        O_VOL_PTR   = 0x0000,
+        O_GAIN      = 0x0004,
+        O_VOL_PATCH = 0x0010, /* null-terminated patch list (empty) */
+        O_RND_PATCH = 0x0020, /* null-terminated patch list (empty) */
+        O_RND_PTR   = 0x0030,
+        O_VOL_TBL   = 0x1000, /* 128 * 256 * 4 = 131072 bytes */
+    };
+    char ld[1024];
+    snprintf(ld, sizeof(ld),
+        "-e build_software_mixer_tables_ "
+        "--defsym _soft_volume_table=0x%x "
+        "--defsym _soft_gain=0x%x "
+        "--defsym _soft_volume_patch_slots=0x%x "
+        "--defsym _soft_round_patch_slots=0x%x "
+        "--defsym _soft_round_table=0x%x",
+        X86_DATA_ADDR + O_VOL_PTR, X86_DATA_ADDR + O_GAIN,
+        X86_DATA_ADDR + O_VOL_PATCH, X86_DATA_ADDR + O_RND_PATCH,
+        X86_DATA_ADDR + O_RND_PTR);
+    x86_load_asm(&ctx, "src/mixreset.s", "--defsym OPERATION=2", ld);
+    uint32_t fn = x86_sym("build_software_mixer_tables_");
+
+    uint32_t tbl_addr = X86_DATA_ADDR + O_VOL_TBL;
+    uint32_t zero = 0;
+    uc_mem_write(ctx.uc, X86_DATA_ADDR + O_VOL_PTR, &tbl_addr, 4);
+    uc_mem_write(ctx.uc, X86_DATA_ADDR + O_VOL_PATCH, &zero, 4);
+    uc_mem_write(ctx.uc, X86_DATA_ADDR + O_RND_PATCH, &zero, 4);
+    uc_mem_write(ctx.uc, X86_DATA_ADDR + O_RND_PTR, &zero, 4);
+
+    static int32_t tbl_asm[128 * 256], tbl_c[128 * 256];
+    soft_volume_table = (int *)tbl_c;
+
+    int32_t gains[] = {
+        0, 1, 0x100, 0x4000, 0x8000, 0x10000, 0x12345, 0x20000,
+        0x7fffffff, -1, -0x10000, (int32_t)0x80000000u
+    };
+    uint64_t tested = 0;
+
+    for (size_t i = 0; i < sizeof(gains)/sizeof(gains[0]); i++) {
+        int32_t g = gains[i];
+        soft_gain = g;
+        uc_mem_write(ctx.uc, X86_DATA_ADDR + O_GAIN, &g, 4);
+
+        x86_regs_t r = {0};
+        x86_call_func(&ctx, fn, &r, NULL, 0);
+        uc_mem_read(ctx.uc, tbl_addr, tbl_asm, sizeof(tbl_asm));
+
+        build_software_mixer_tables();
+        if (memcmp(tbl_asm, tbl_c, sizeof(tbl_asm)) != 0) {
+            fprintf(stderr, "FAIL build_software_mixer_tables(gain=0x%x)\n", (uint32_t)g);
+            exit(1);
+        }
+        tested++;
+    }
+    x86_close(&ctx);
+    printf("PASS build_software_mixer_tables: %llu gains x 32768 entries matched byte-for-byte\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_reset_mixer_channels();
     test_reset_software_mixer();
+    test_build_software_mixer_tables();
     return 0;
 }

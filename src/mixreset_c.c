@@ -46,3 +46,18 @@ void reset_software_mixer(void)
     }
     soft_tick_accumulator = 0;
 }
+
+void build_software_mixer_tables(void)
+{
+    int32_t *out = (int32_t *)soft_volume_table;
+    int32_t level;
+
+    for (level = 0x20000; level <= 0x1000000; level += 0x20000) {
+        int32_t scaled = (int32_t)((uint64_t)((int64_t)level * (int64_t)soft_gain) >> 16);
+        int32_t sample;
+
+        for (sample = -0x10000; sample < 0x10000; sample += 0x200) {
+            *out++ = (int32_t)((uint64_t)((int64_t)scaled * (int64_t)sample) >> 16);
+        }
+    }
+}
