@@ -3,6 +3,7 @@
 #include "music.h"
 #include "soundcfg.h"
 
+#ifdef __WATCOMC__
 unsigned scale_s3m_rate(unsigned short period, int speed);
 
 #pragma aux scale_s3m_rate = \
@@ -19,6 +20,23 @@ unsigned scale_s3m_rate(unsigned short period, int speed);
     "adc eax,0" \
     "rate_done:" \
     parm [ebx] [ecx] value [eax] modify [ebx edx];
+#else
+#include <stdint.h>
+
+static unsigned scale_s3m_rate(unsigned short period, int speed)
+{
+    int64_t dividend;
+    int32_t divisor;
+    uint32_t q;
+
+    if (period == 0)
+        return 0;
+    dividend = (int64_t)((uint64_t)((int64_t)0x6d3b * (int64_t)speed) << 13);
+    divisor = (int32_t)((uint32_t)period * 0x5780u);
+    q = (uint32_t)(int32_t)(dividend / (int64_t)divisor);
+    return (q >> 1) + (q & 1u);
+}
+#endif
 
 extern volatile unsigned char s3m_row_triggered;
 extern unsigned char s3m_paused_flag;
