@@ -374,10 +374,96 @@ static void test_blit_obstacle_16(void) {
            (unsigned long long)tested);
 }
 
+static void copy_masked_menu_tile_c(const unsigned char *mask, const unsigned char *background,
+                                    unsigned char *destination, unsigned width, unsigned height)
+{
+    unsigned char rows = (unsigned char)height;
+    do {
+        unsigned char cols = (unsigned char)width;
+        do {
+            unsigned char m = *mask++;
+            if (m != 0)
+                *destination = *background;
+            destination++;
+            background++;
+        } while (--cols != 0);
+        destination = destination + 640 - width;
+        background = background + 640 - width;
+    } while (--rows != 0);
+}
+
+static void test_copy_masked_menu_tile(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx,
+        "1:\n"
+        "mov ch, dl\n"
+        "2:\n"
+        "mov al, [esi]\n"
+        "or al, al\n"
+        "jz 3f\n"
+        "mov al, [edi]\n"
+        "mov [ebx], al\n"
+        "3:\n"
+        "inc ebx\n"
+        "inc esi\n"
+        "inc edi\n"
+        "dec ch\n"
+        "jnz 2b\n"
+        "add ebx, 640\n"
+        "sub ebx, edx\n"
+        "add edi, 640\n"
+        "sub edi, edx\n"
+        "dec cl\n"
+        "jnz 1b\n", NULL);
+
+    enum { BUF_SZ = 640 * 24, MASK_SZ = 256 * 24 };
+    static uint8_t dst_asm[BUF_SZ], dst_c[BUF_SZ], bg[BUF_SZ], mask[MASK_SZ];
+    uint32_t dst_addr  = X86_DATA_ADDR;
+    uint32_t bg_addr   = dst_addr + BUF_SZ;
+    uint32_t mask_addr = bg_addr + BUF_SZ;
+    const unsigned widths[] = { 1, 7, 16, 64, 255 };
+    const unsigned heights[] = { 1, 2, 8, 16 };
+    uint64_t tested = 0;
+
+    for (size_t wi = 0; wi < sizeof(widths) / sizeof(widths[0]); wi++) {
+        for (size_t hi = 0; hi < sizeof(heights) / sizeof(heights[0]); hi++) {
+            unsigned w = widths[wi], h = heights[hi];
+            fill_pattern(dst_asm, BUF_SZ);
+            memcpy(dst_c, dst_asm, BUF_SZ);
+            fill_pattern(bg, BUF_SZ);
+            for (size_t i = 0; i < (size_t)w * h; i++)
+                mask[i] = (i < 256) ? (uint8_t)i : ((next_u8() & 3) ? next_u8() : 0);
+
+            uc_mem_write(ctx.uc, dst_addr, dst_asm, BUF_SZ);
+            uc_mem_write(ctx.uc, bg_addr, bg, BUF_SZ);
+            uc_mem_write(ctx.uc, mask_addr, mask, MASK_SZ);
+
+            x86_regs_t r = {0};
+            r.esi = mask_addr;
+            r.edi = bg_addr + 11;
+            r.ebx = dst_addr + 11;
+            r.edx = w;
+            r.ecx = h;
+            x86_run_inline(&ctx, &r);
+            uc_mem_read(ctx.uc, dst_addr, dst_asm, BUF_SZ);
+            copy_masked_menu_tile_c(mask, bg + 11, dst_c + 11, w, h);
+            if (memcmp(dst_asm, dst_c, BUF_SZ) != 0) {
+                fprintf(stderr, "FAIL copy_masked_menu_tile(w=%u, h=%u)\n", w, h);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS copy_masked_menu_tile: %llu cases matched\n", (unsigned long long)tested);
+}
+
 int main(void) {
     test_copy_small_glyph_ovltext();
     test_copy_small_glyph_racecore();
     test_check_car_wall_mask();
     test_blit_obstacle_16();
+    test_copy_masked_menu_tile();
     return 0;
 }

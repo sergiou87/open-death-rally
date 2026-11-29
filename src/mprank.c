@@ -601,6 +601,7 @@ void end_windows_critical_section(void)
     int386x(INT_DOS_MULTIPLEX, &regs, &regs, &segments);
 }
 
+#ifdef __WATCOMC__
 void copy_masked_menu_tile(const unsigned char *mask, const unsigned char *background,
                           unsigned char *destination, unsigned width, unsigned height);
 #pragma aux copy_masked_menu_tile = \
@@ -625,6 +626,25 @@ void copy_masked_menu_tile(const unsigned char *mask, const unsigned char *backg
     "dec cl" \
     "jnz row" \
     parm [esi] [edi] [ebx] [edx] [ecx] modify [eax ebx ecx esi edi];
+#else
+static void copy_masked_menu_tile(const unsigned char *mask, const unsigned char *background,
+                                  unsigned char *destination, unsigned width, unsigned height)
+{
+    unsigned char rows = (unsigned char)height;
+    do {
+        unsigned char cols = (unsigned char)width;
+        do {
+            unsigned char m = *mask++;
+            if (m != 0)
+                *destination = *background;
+            destination++;
+            background++;
+        } while (--cols != 0);
+        destination = destination + 640 - width;
+        background = background + 640 - width;
+    } while (--rows != 0);
+}
+#endif
 
 void wipe_menu_background(void)
 {
