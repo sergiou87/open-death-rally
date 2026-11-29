@@ -399,11 +399,108 @@ static void test_draw_burn_sprite(void) {
            (unsigned long long)tested);
 }
 
+static void test_draw_track_decoration_sprite(void) {
+    enum { FB_SZ = 102400 + 2048, TEX_SZ = 64 * 64 * 2 };
+    uint32_t fb_addr = X86_DATA_ADDR + 0x1000;
+    uint32_t tex_addr = fb_addr + FB_SZ + 0x1000;
+    uint32_t dec_addr = tex_addr + TEX_SZ + 0x100;
+
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    char snippet[1024];
+    snprintf(snippet, sizeof(snippet),
+        "shl ebx, 9\n"
+        "add ebx, eax\n"
+        "add ebx, 96\n"
+        "add ebx, dword ptr [0x%x]\n"
+        "mov esi, dword ptr [0x%x]\n"
+        "add esi, [edi+8]\n"
+        "mov edx, [edi+4]\n"
+        "1:\n"
+        "mov eax, dword ptr [0x%x]\n"
+        "cmp ebx, eax\n"
+        "jg 2f\n"
+        "add esi, [edi]\n"
+        "add ebx, 512\n"
+        "jmp 4f\n"
+        "2:\n"
+        "mov ecx, [edi]\n"
+        "3:\n"
+        "mov al, [esi]\n"
+        "test al, al\n"
+        "jz 5f\n"
+        "mov [ebx], al\n"
+        "5:\n"
+        "inc ebx\n"
+        "inc esi\n"
+        "dec ecx\n"
+        "jnz 3b\n"
+        "add ebx, 512\n"
+        "sub ebx, [edi]\n"
+        "4:\n"
+        "mov eax, dword ptr [0x%x]\n"
+        "add eax, 102400\n"
+        "cmp ebx, eax\n"
+        "jge 6f\n"
+        "dec edx\n"
+        "jnz 1b\n"
+        "6:\n", X86_DATA_ADDR, X86_DATA_ADDR + 4, X86_DATA_ADDR, X86_DATA_ADDR);
+    x86_asm_snippet(&ctx, snippet, NULL);
+
+    static uint8_t fb_asm[FB_SZ], fb_c[FB_SZ], tex[TEX_SZ];
+    for (size_t i = 0; i < TEX_SZ; i++) tex[i] = (next_u8() & 3) ? next_u8() : 0;
+    uc_mem_write(ctx.uc, X86_DATA_ADDR, &fb_addr, 4);
+    uc_mem_write(ctx.uc, X86_DATA_ADDR + 4, &tex_addr, 4);
+    uc_mem_write(ctx.uc, tex_addr, tex, TEX_SZ);
+    race_frame_buffer = fb_c;
+    track_scene_textures = tex;
+
+    const int32_t decs[][3] = {
+        { 1, 1, 0 },
+        { 16, 16, 100 },
+        { 32, 48, 512 },
+        { 64, 32, 1024 }
+    };
+    const int xs[] = { -97, -96, -95, 0, 50, 200 };
+    const int ys[] = { -10, -1, 0, 1, 100, 180, 199 };
+    uint64_t tested = 0;
+
+    for (size_t di = 0; di < sizeof(decs) / sizeof(decs[0]); di++) {
+        uc_mem_write(ctx.uc, dec_addr, decs[di], 12);
+        for (size_t xi = 0; xi < sizeof(xs) / sizeof(xs[0]); xi++) {
+            for (size_t yi = 0; yi < sizeof(ys) / sizeof(ys[0]); yi++) {
+                int x = xs[xi], y = ys[yi];
+                fill_pattern(fb_asm, FB_SZ);
+                memcpy(fb_c, fb_asm, FB_SZ);
+                uc_mem_write(ctx.uc, fb_addr, fb_asm, FB_SZ);
+
+                x86_regs_t r = {0};
+                r.eax = (uint32_t)x;
+                r.ebx = (uint32_t)y;
+                r.edi = dec_addr;
+                x86_run_inline(&ctx, &r);
+                uc_mem_read(ctx.uc, fb_addr, fb_asm, FB_SZ);
+
+                draw_track_decoration_sprite(x, y, decs[di]);
+                if (memcmp(fb_asm, fb_c, FB_SZ) != 0) {
+                    fprintf(stderr, "FAIL draw_track_decoration_sprite(di=%zu, x=%d, y=%d)\n", di, x, y);
+                    exit(1);
+                }
+                tested++;
+            }
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS draw_track_decoration_sprite: %llu cases matched byte-for-byte\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_copy_race_glyph();
     test_clear_bright_pixels();
     test_fill_race_rectangle();
     test_draw_race_car_sprite();
     test_draw_burn_sprite();
+    test_draw_track_decoration_sprite();
     return 0;
 }

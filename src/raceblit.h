@@ -255,6 +255,7 @@ static inline void draw_burn_sprite(int x, int y, int offset)
 
 /* Clipped track decoration sprite, used by draw_track_objects. */
 extern unsigned char *track_scene_textures;
+#ifdef __WATCOMC__
 void draw_track_decoration_sprite(int x, int y, const void *decoration);
 #pragma aux draw_track_decoration_sprite = \
     "shl ebx,9" \
@@ -294,6 +295,38 @@ void draw_track_decoration_sprite(int x, int y, const void *decoration);
     "jnz row" \
     "done:" \
     parm [eax] [ebx] [edi] modify [eax ebx ecx edx esi];
+#else
+static inline void draw_track_decoration_sprite(int x, int y, const void *decoration)
+{
+    int32_t width, height, offset;
+    int pos = (int)((uint32_t)y << 9) + x + 96;
+    const unsigned char *src;
+    uint32_t row;
+
+    memcpy(&width, (const unsigned char *)decoration + 0, 4);
+    memcpy(&height, (const unsigned char *)decoration + 4, 4);
+    memcpy(&offset, (const unsigned char *)decoration + 8, 4);
+    src = track_scene_textures + offset;
+    row = (uint32_t)height;
+    do {
+        if (pos > 0) {
+            unsigned char *dst = race_frame_buffer + pos;
+            uint32_t col = (uint32_t)width;
+            do {
+                unsigned char pixel = *src++;
+                if (pixel != 0)
+                    *dst = pixel;
+                dst++;
+            } while (--col != 0);
+        } else {
+            src += width;
+        }
+        pos += 512;
+        if (pos >= 102400)
+            break;
+    } while (--row != 0);
+}
+#endif
 
 /* 4x4 particle tile copy, used four times by update_picture_particles. */
 void copy_particle_rows(unsigned char *destination, const unsigned char *source,
