@@ -1138,11 +1138,20 @@ void play_ending_sequence(void)
 #pragma aux use_u4 = "" parm [eax] modify nomemory exact [eax];
 #pragma aux gen_u8 = "" value [8087] modify nomemory exact [8087];
 #pragma aux use_u8 = "" parm [8087] modify nomemory exact [8087];
+#ifdef __WATCOMC__
 #pragma aux copy_menu_words_sd = DWORD_RECTANGLE_CODE("add ebx,640") \
     parm [esi] [ebx] [edx] [ecx] modify [eax ebx ecx edx esi];
 void reg_avoid_edi(void);
 void copy_menu_words_sd(const unsigned char *source, unsigned char *destination,
                         unsigned width, unsigned height);
+#else
+void reg_avoid_edi(void);
+static void copy_menu_words_sd(const unsigned char *source, unsigned char *destination,
+                               unsigned width, unsigned height)
+{
+    copy_menu_frame_words(destination, source, width, height);
+}
+#endif
 void show_hall_of_fame(void)
 {
     int done;
