@@ -28,5 +28,28 @@ def prove_fixed_multiply():
     print("PROVED fixed_multiply: bit-exact across all 2^64 (int32, int32) inputs (Z3 unsat)")
 
 
+def prove_fixed_multiply_rounded():
+    left = BitVec("left", 32)
+    right = BitVec("right", 32)
+
+    prod = SignExt(32, left) * SignExt(32, right)
+    eax = Extract(31, 0, prod)
+    edx = Extract(63, 32, prod)
+    # add eax, 8000h; adc edx, 0
+    eax_ext = ZeroExt(1, eax) + BitVecVal(0x8000, 33)
+    carry = ZeroExt(31, Extract(32, 32, eax_ext))
+    eax2 = Extract(31, 0, eax_ext)
+    edx2 = edx + carry
+    shrd_res = LShR(eax2, 16) | (edx2 << 16)
+
+    c_res = Extract(31, 0, LShR(prod + BitVecVal(0x8000, 64), 16))
+
+    s = Solver()
+    s.add(shrd_res != c_res)
+    assert s.check() == unsat, f"Counterexample: {s.model()}"
+    print("PROVED fixed_multiply_rounded: bit-exact across all 2^64 (int32, int32) inputs (Z3 unsat)")
+
+
 if __name__ == "__main__":
     prove_fixed_multiply()
+    prove_fixed_multiply_rounded()
