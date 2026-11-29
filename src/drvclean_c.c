@@ -35,3 +35,19 @@ void register_driver_cleanup(void (*callback)(void))
     }
     compact_driver_cleanups();
 }
+
+void unregister_driver_cleanup(void (*callback)(void))
+{
+    size_t i;
+
+    for (i = 0; i < 64; ++i) {
+        if (driver_cleanup_callbacks[i] == NULL) {
+            break;
+        }
+        if (driver_cleanup_callbacks[i] == callback) {
+            driver_cleanup_callbacks[i] = NULL;
+            break;
+        }
+    }
+    compact_driver_cleanups();
+}

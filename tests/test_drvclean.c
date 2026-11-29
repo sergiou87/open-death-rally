@@ -140,8 +140,52 @@ static void test_register_driver_cleanup(void) {
     printf("PASS register_driver_cleanup: %llu cases matched\n", (unsigned long long)tested);
 }
 
+static void test_unregister_driver_cleanup(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    load_all_drvclean(&ctx);
+    uint32_t fn = x86_sym("unregister_driver_cleanup_");
+
+    uint32_t tbl_asm[64], tbl_c[64];
+    uint64_t tested = 0;
+
+    for (int fill = 0; fill < 63; fill += 3) {
+        for (int s = 0; s < 4; s++) {
+            memset(tbl_asm, 0, sizeof(tbl_asm));
+            memset(driver_cleanup_callbacks, 0, sizeof(driver_cleanup_callbacks));
+            for (int i = 0; i < fill; i++) {
+                void (*cb)(void) = stubs[i % 3];
+                driver_cleanup_callbacks[i] = cb;
+                tbl_asm[i] = ptr_to_u32(cb);
+            }
+            if (fill + 2 < 64) {
+                driver_cleanup_callbacks[fill + 2] = stubs[3];
+                tbl_asm[fill + 2] = ptr_to_u32(stubs[3]);
+            }
+
+            uc_mem_write(ctx.uc, X86_DATA_ADDR, tbl_asm, sizeof(tbl_asm));
+            x86_regs_t r = {0};
+            r.eax = ptr_to_u32(stubs[s]);
+            x86_call_func(&ctx, fn, &r, NULL, 0);
+            uc_mem_read(ctx.uc, X86_DATA_ADDR, tbl_asm, sizeof(tbl_asm));
+
+            unregister_driver_cleanup(stubs[s]);
+            for (int i = 0; i < 64; i++) tbl_c[i] = ptr_to_u32(driver_cleanup_callbacks[i]);
+
+            if (memcmp(tbl_asm, tbl_c, sizeof(tbl_asm)) != 0) {
+                fprintf(stderr, "FAIL unregister_driver_cleanup(fill=%d,s=%d)\n", fill, s);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS unregister_driver_cleanup: %llu cases matched\n", (unsigned long long)tested);
+}
+
 int main(void) {
     test_compact_driver_cleanups();
     test_register_driver_cleanup();
+    test_unregister_driver_cleanup();
     return 0;
 }
