@@ -10,6 +10,7 @@ void copy_menu_frame_pixels(unsigned char *destination, const unsigned char *sou
                              unsigned width, unsigned height);
 void copy_dwords(void *destination, const void *source, unsigned count);
 void fill_dwords(void *destination, unsigned value, unsigned count);
+void fill_words(void *destination, unsigned value, unsigned count);
 #else
 #include <stddef.h>
 #include <stdint.h>
@@ -81,8 +82,16 @@ static inline void fill_dwords(void *destination, unsigned value, unsigned count
         dst += 4;
     }
 }
+static inline void fill_words(void *destination, unsigned value, unsigned count)
+{
+    unsigned char *dst = (unsigned char *)destination;
+    uint16_t v = (uint16_t)value;
+    while (count-- != 0) {
+        memcpy(dst, &v, 2);
+        dst += 2;
+    }
+}
 #endif
-void fill_words(void *destination, unsigned value, unsigned count);
 
 /* Original kernels pack row/column counters into CL/CH. */
 #define DWORD_RECTANGLE_CODE(row_step) \
@@ -143,9 +152,9 @@ void fill_words(void *destination, unsigned value, unsigned count);
 #pragma aux fill_dwords = \
     "repne stosd" \
     parm [edi] [eax] [ecx] modify exact [ecx edi];
-#endif
 #pragma aux fill_words = \
     "repne stosw" \
     parm [edi] [eax] [ecx] modify exact [ecx edi];
+#endif
 
 #endif

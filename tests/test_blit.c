@@ -297,11 +297,51 @@ static void test_fill_dwords(void) {
            (unsigned long long)tested);
 }
 
+static void test_fill_words(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx, "cld\nrepne stosw\n", NULL);
+
+    enum { BUF_SZ = 4096 };
+    static uint8_t dst_asm[BUF_SZ], dst_c[BUF_SZ];
+    const unsigned counts[] = { 0, 1, 2, 3, 4, 7, 16, 128, 2000 };
+    const uint32_t vals[] = { 0, 0xFFFFu, 0x12345678u, 0xDEADBEEFu, 0x8001u };
+    uint64_t tested = 0;
+
+    for (size_t ci = 0; ci < sizeof(counts) / sizeof(counts[0]); ci++) {
+        for (size_t vi = 0; vi < sizeof(vals) / sizeof(vals[0]); vi++) {
+            unsigned cnt = counts[ci];
+            uint32_t val = vals[vi];
+            fill_pattern(dst_asm, BUF_SZ);
+            memcpy(dst_c, dst_asm, BUF_SZ);
+
+            uc_mem_write(ctx.uc, X86_DATA_ADDR, dst_asm, BUF_SZ);
+            x86_regs_t r = {0};
+            r.edi = X86_DATA_ADDR + 1;
+            r.eax = val;
+            r.ecx = cnt;
+            x86_run_inline(&ctx, &r);
+            uc_mem_read(ctx.uc, X86_DATA_ADDR, dst_asm, BUF_SZ);
+
+            fill_words(dst_c + 1, val, cnt);
+            if (memcmp(dst_asm, dst_c, BUF_SZ) != 0) {
+                fprintf(stderr, "FAIL fill_words(cnt=%u, val=0x%08x)\n", cnt, val);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS fill_words: %llu cases matched byte-for-byte\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_copy_menu_frame_words();
     test_copy_race_frame_words();
     test_copy_menu_frame_pixels();
     test_copy_dwords();
     test_fill_dwords();
+    test_fill_words();
     return 0;
 }
