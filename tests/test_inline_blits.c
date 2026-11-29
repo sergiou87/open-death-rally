@@ -309,9 +309,75 @@ static void test_check_car_wall_mask(void) {
            (unsigned long long)tested);
 }
 
+static void blit_obstacle_16_c(unsigned char *dst, const unsigned char *src, unsigned rows)
+{
+    unsigned char r = (unsigned char)rows;
+    do {
+        int col;
+        for (col = 0; col < 16; col++) {
+            unsigned char pixel = *src++;
+            if (pixel != 0)
+                *dst = pixel;
+            dst++;
+        }
+        dst += 496;
+    } while (--r != 0);
+}
+
+static void test_blit_obstacle_16(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx,
+        "1:\n"
+        "mov ch, 16\n"
+        "2:\n"
+        "mov al, [ebx]\n"
+        "or al, al\n"
+        "jz 3f\n"
+        "mov [edi], al\n"
+        "3:\n"
+        "inc ebx\n"
+        "inc edi\n"
+        "dec ch\n"
+        "jnz 2b\n"
+        "add edi, 496\n"
+        "dec cl\n"
+        "jnz 1b\n", NULL);
+
+    enum { DST_SZ = 512 * 24, SRC_SZ = 16 * 24 };
+    static uint8_t dst_asm[DST_SZ], dst_c[DST_SZ], src[SRC_SZ];
+    uint32_t dst_addr = X86_DATA_ADDR;
+    uint32_t src_addr = X86_DATA_ADDR + DST_SZ;
+    uint64_t tested = 0;
+
+    for (unsigned rows = 1; rows <= 16; rows++) {
+        fill_pattern(dst_asm, DST_SZ);
+        memcpy(dst_c, dst_asm, DST_SZ);
+        for (size_t i = 0; i < 256; i++) src[i] = (uint8_t)i;
+        uc_mem_write(ctx.uc, dst_addr, dst_asm, DST_SZ);
+        uc_mem_write(ctx.uc, src_addr, src, SRC_SZ);
+        x86_regs_t r = {0};
+        r.edi = dst_addr + 9;
+        r.ebx = src_addr;
+        r.ecx = rows;
+        x86_run_inline(&ctx, &r);
+        uc_mem_read(ctx.uc, dst_addr, dst_asm, DST_SZ);
+        blit_obstacle_16_c(dst_c + 9, src, rows);
+        if (memcmp(dst_asm, dst_c, DST_SZ) != 0) {
+            fprintf(stderr, "FAIL blit_obstacle_16(rows=%u)\n", rows);
+            exit(1);
+        }
+        tested++;
+    }
+    x86_close(&ctx);
+    printf("PASS blit_obstacle_16: %llu cases (rows 1..16, all 256 byte values) matched\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_copy_small_glyph_ovltext();
     test_copy_small_glyph_racecore();
     test_check_car_wall_mask();
+    test_blit_obstacle_16();
     return 0;
 }

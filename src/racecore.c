@@ -3230,6 +3230,7 @@ void check_track_obstacle_hits(void)
     }
 }
 
+#ifdef __WATCOMC__
 void blit_obstacle_16(unsigned char *dst, const unsigned char *src, unsigned rows);
 #pragma aux blit_obstacle_16 = \
     "row:" \
@@ -3248,6 +3249,22 @@ void blit_obstacle_16(unsigned char *dst, const unsigned char *src, unsigned row
     "dec cl" \
     "jnz row" \
     parm [edi] [ebx] [ecx] modify [eax ebx ecx edi];
+#else
+static void blit_obstacle_16(unsigned char *dst, const unsigned char *src, unsigned rows)
+{
+    unsigned char r = (unsigned char)rows;
+    do {
+        int col;
+        for (col = 0; col < 16; col++) {
+            unsigned char pixel = *src++;
+            if (pixel != 0)
+                *dst = pixel;
+            dst++;
+        }
+        dst += 496;
+    } while (--r != 0);
+}
+#endif
 
 const unsigned char *pk_p_eax(const unsigned char *p);
 #pragma aux pk_p_eax = "" parm nomemory [eax] value [eax] modify nomemory exact [];
