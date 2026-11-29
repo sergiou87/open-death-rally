@@ -79,7 +79,69 @@ static void test_compact_driver_cleanups(void) {
     printf("PASS compact_driver_cleanups: %llu cases matched\n", (unsigned long long)tested);
 }
 
+static void load_all_drvclean(x86_ctx_t *ctx) {
+    char cmd[2048];
+    snprintf(cmd, sizeof(cmd),
+             "i686-elf-as --32 --defsym OPERATION=0 src/drvclean.s -o /tmp/odr_dc0.o && "
+             "i686-elf-as --32 --defsym OPERATION=1 src/drvclean.s -o /tmp/odr_dc1.o && "
+             "i686-elf-as --32 --defsym OPERATION=2 src/drvclean.s -o /tmp/odr_dc2.o && "
+             "i686-elf-as --32 --defsym OPERATION=3 src/drvclean.s -o /tmp/odr_dc3.o && "
+             "i686-elf-ld -m elf_i386 -Ttext=0x%x -e compact_driver_cleanups_ "
+             "--defsym _driver_cleanup_callbacks=0x%x "
+             "/tmp/odr_dc0.o /tmp/odr_dc1.o /tmp/odr_dc2.o /tmp/odr_dc3.o -o /tmp/odr_file.elf && "
+             "i686-elf-objcopy -O binary /tmp/odr_file.elf /tmp/odr_file.bin",
+             X86_CODE_ADDR, X86_DATA_ADDR);
+    if (system(cmd) != 0) { fprintf(stderr, "link drvclean failed\n"); exit(1); }
+    x86_load_bin(ctx, "/tmp/odr_file.bin", X86_CODE_ADDR);
+}
+
+static void test_register_driver_cleanup(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    load_all_drvclean(&ctx);
+    uint32_t fn = x86_sym("register_driver_cleanup_");
+
+    uint32_t tbl_asm[64], tbl_c[64];
+    uint64_t tested = 0;
+
+    /* Test registering into empty, partially filled, duplicate, and with trailing gaps */
+    for (int fill = 0; fill < 63; fill += 3) {
+        for (int s = 0; s < 4; s++) {
+            memset(tbl_asm, 0, sizeof(tbl_asm));
+            memset(driver_cleanup_callbacks, 0, sizeof(driver_cleanup_callbacks));
+            for (int i = 0; i < fill; i++) {
+                void (*cb)(void) = stubs[i % 3]; /* stub3 is always new */
+                driver_cleanup_callbacks[i] = cb;
+                tbl_asm[i] = ptr_to_u32(cb);
+            }
+            /* Also test a gap after a null terminator (compact must move it up) */
+            if (fill + 2 < 64) {
+                driver_cleanup_callbacks[fill + 2] = stubs[2];
+                tbl_asm[fill + 2] = ptr_to_u32(stubs[2]);
+            }
+
+            uc_mem_write(ctx.uc, X86_DATA_ADDR, tbl_asm, sizeof(tbl_asm));
+            x86_regs_t r = {0};
+            r.eax = ptr_to_u32(stubs[s]);
+            x86_call_func(&ctx, fn, &r, NULL, 0);
+            uc_mem_read(ctx.uc, X86_DATA_ADDR, tbl_asm, sizeof(tbl_asm));
+
+            register_driver_cleanup(stubs[s]);
+            for (int i = 0; i < 64; i++) tbl_c[i] = ptr_to_u32(driver_cleanup_callbacks[i]);
+
+            if (memcmp(tbl_asm, tbl_c, sizeof(tbl_asm)) != 0) {
+                fprintf(stderr, "FAIL register_driver_cleanup(fill=%d,s=%d)\n", fill, s);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS register_driver_cleanup: %llu cases matched\n", (unsigned long long)tested);
+}
+
 int main(void) {
     test_compact_driver_cleanups();
+    test_register_driver_cleanup();
     return 0;
 }
