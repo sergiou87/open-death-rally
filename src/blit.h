@@ -6,6 +6,8 @@ void copy_menu_frame_words(unsigned char *destination, const unsigned char *sour
                             unsigned width, unsigned height);
 void copy_race_frame_words(unsigned char *destination, const unsigned char *source,
                             unsigned width, unsigned height);
+void copy_menu_frame_pixels(unsigned char *destination, const unsigned char *source,
+                             unsigned width, unsigned height);
 #else
 #include <stddef.h>
 #include <stdint.h>
@@ -43,9 +45,22 @@ static inline void copy_race_frame_words(unsigned char *destination, const unsig
         destination = destination + 512 - masked_width;
     } while (--rows != 0);
 }
+static inline void copy_menu_frame_pixels(unsigned char *destination, const unsigned char *source,
+                                          unsigned width, unsigned height)
+{
+    unsigned row = height;
+    do {
+        unsigned col = width;
+        do {
+            unsigned char pixel = *source++;
+            if (pixel != 0)
+                *destination = pixel;
+            destination++;
+        } while (--col != 0);
+        destination = destination + 640 - width;
+    } while (--row != 0);
+}
 #endif
-void copy_menu_frame_pixels(unsigned char *destination, const unsigned char *source,
-                             unsigned width, unsigned height);
 void copy_dwords(void *destination, const void *source, unsigned count);
 void fill_dwords(void *destination, unsigned value, unsigned count);
 void fill_words(void *destination, unsigned value, unsigned count);
@@ -76,6 +91,7 @@ void fill_words(void *destination, unsigned value, unsigned count);
 #endif
 
 /* The transparent rectangle kernel uses a full-width column counter. */
+#ifdef __WATCOMC__
 #pragma aux copy_menu_frame_pixels = \
     "row:" \
     "mov edi,edx" \
@@ -94,6 +110,7 @@ void fill_words(void *destination, unsigned value, unsigned count);
     "dec ecx" \
     "jnz row" \
     parm [ebx] [esi] [edx] [ecx] modify [eax ebx ecx esi edi];
+#endif
 
 /* Plain dword block copy, used for the VGA bank presenters. */
 #pragma aux copy_dwords = \

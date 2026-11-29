@@ -139,8 +139,86 @@ static void test_copy_race_frame_words(void) {
            (unsigned long long)tested);
 }
 
+static void test_copy_menu_frame_pixels(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx,
+        "1:\n"
+        "mov edi, edx\n"
+        "2:\n"
+        "mov al, [esi]\n"
+        "or al, al\n"
+        "jz 3f\n"
+        "mov [ebx], al\n"
+        "3:\n"
+        "inc ebx\n"
+        "inc esi\n"
+        "dec edi\n"
+        "jnz 2b\n"
+        "add ebx, 640\n"
+        "sub ebx, edx\n"
+        "dec ecx\n"
+        "jnz 1b\n", NULL);
+
+    enum { DST_SZ = 640 * 24, SRC_SZ = 640 * 24 };
+    static uint8_t dst_asm[DST_SZ], dst_c[DST_SZ], src[SRC_SZ];
+    /* Exhaustively test all 256 byte values in a 256x1 row first */
+    fill_pattern(dst_asm, DST_SZ);
+    memcpy(dst_c, dst_asm, DST_SZ);
+    for (int i = 0; i < 256; i++) src[i] = (uint8_t)i;
+    uint32_t dst_addr = X86_DATA_ADDR;
+    uint32_t src_addr = X86_DATA_ADDR + DST_SZ;
+    uc_mem_write(ctx.uc, dst_addr, dst_asm, DST_SZ);
+    uc_mem_write(ctx.uc, src_addr, src, SRC_SZ);
+    x86_regs_t r = {0};
+    r.ebx = dst_addr + 5;
+    r.esi = src_addr;
+    r.edx = 256;
+    r.ecx = 1;
+    x86_run_inline(&ctx, &r);
+    uc_mem_read(ctx.uc, dst_addr, dst_asm, DST_SZ);
+    copy_menu_frame_pixels(dst_c + 5, src, 256, 1);
+    if (memcmp(dst_asm, dst_c, DST_SZ) != 0) {
+        fprintf(stderr, "FAIL copy_menu_frame_pixels exhaustive 0..255\n");
+        exit(1);
+    }
+
+    const unsigned widths[] = { 1, 2, 3, 7, 16, 64, 320, 600 };
+    const unsigned heights[] = { 1, 2, 5, 16 };
+    uint64_t tested = 1;
+    for (size_t wi = 0; wi < sizeof(widths) / sizeof(widths[0]); wi++) {
+        for (size_t hi = 0; hi < sizeof(heights) / sizeof(heights[0]); hi++) {
+            unsigned w = widths[wi], h = heights[hi];
+            fill_pattern(dst_asm, DST_SZ);
+            memcpy(dst_c, dst_asm, DST_SZ);
+            for (size_t i = 0; i < (size_t)w * h; i++)
+                src[i] = (next_u8() & 3) ? next_u8() : 0;
+
+            uc_mem_write(ctx.uc, dst_addr, dst_asm, DST_SZ);
+            uc_mem_write(ctx.uc, src_addr, src, SRC_SZ);
+            memset(&r, 0, sizeof(r));
+            r.ebx = dst_addr + 11;
+            r.esi = src_addr;
+            r.edx = w;
+            r.ecx = h;
+            x86_run_inline(&ctx, &r);
+            uc_mem_read(ctx.uc, dst_addr, dst_asm, DST_SZ);
+            copy_menu_frame_pixels(dst_c + 11, src, w, h);
+            if (memcmp(dst_asm, dst_c, DST_SZ) != 0) {
+                fprintf(stderr, "FAIL copy_menu_frame_pixels(w=%u, h=%u)\n", w, h);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS copy_menu_frame_pixels: %llu cases (incl. all 256 byte values) matched\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_copy_menu_frame_words();
     test_copy_race_frame_words();
+    test_copy_menu_frame_pixels();
     return 0;
 }
