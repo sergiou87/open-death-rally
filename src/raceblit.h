@@ -125,6 +125,7 @@ static inline void fill_race_rectangle(unsigned char *destination, unsigned widt
 #endif
 
 /* Clipped 40x40 car and 16x16 burn sprites, used twice each by draw_race_cars. */
+#ifdef __WATCOMC__
 void draw_race_car_sprite(int x, int y, int offset);
 #pragma aux draw_race_car_sprite = \
     "shl ebx,9" \
@@ -163,6 +164,30 @@ void draw_race_car_sprite(int x, int y, int offset);
     "jnz row" \
     "done:" \
     parm [eax] [ebx] [esi] modify [eax ebx ecx edx esi];
+#else
+static inline void draw_race_car_sprite(int x, int y, int offset)
+{
+    int pos = (int)((uint32_t)y << 9) + x - 10260 + 96;
+    const unsigned char *src = race_car_graphics + offset;
+    int row;
+    for (row = 0; row < 40; row++) {
+        if (pos > 0) {
+            unsigned char *dst = race_frame_buffer + pos;
+            int col;
+            for (col = 0; col < 40; col++) {
+                unsigned char pixel = *src++;
+                if (pixel != 0)
+                    dst[col] = pixel;
+            }
+        } else {
+            src += 40;
+        }
+        pos += 512;
+        if (pos >= 102400)
+            break;
+    }
+}
+#endif
 
 void draw_burn_sprite(int x, int y, int offset);
 #pragma aux draw_burn_sprite = \
