@@ -1,0 +1,106 @@
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include "x86_harness.h"
+
+unsigned char *race_frame_buffer = NULL;
+
+extern void draw_solid_triangle(int color, int y3, int x3,
+                                int y2, int x2, int y1, int x1);
+
+enum {
+    FB_SZ      = 512 * 220,
+    G_WS       = 0x00000, /* _triangle_workspace: 4012 * 4 = 16048 bytes */
+    G_FB_PTR   = 0x10000, /* _race_frame_buffer pointer (4 bytes) */
+    G_SHADE_T  = 0x10100, /* 256-byte shadow LUT */
+    G_FB_DATA  = 0x20000, /* frame buffer */
+};
+
+static void load_triangle_asm(x86_ctx_t *ctx, int kind, const char *entry) {
+    char as_flags[64], ld_flags[512];
+    snprintf(as_flags, sizeof(as_flags), "--defsym TRIANGLE=%d", kind);
+    snprintf(ld_flags, sizeof(ld_flags),
+        "-e %s "
+        "--defsym _triangle_workspace=0x%x "
+        "--defsym _race_frame_buffer=0x%x",
+        entry, X86_DATA_ADDR + G_WS, X86_DATA_ADDR + G_FB_PTR);
+    x86_load_asm(ctx, "src/triangle.s", as_flags, ld_flags);
+    uint32_t fb_addr = X86_DATA_ADDR + G_FB_DATA;
+    uc_mem_write(ctx->uc, X86_DATA_ADDR + G_FB_PTR, &fb_addr, 4);
+}
+
+static void test_draw_solid_triangle(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    load_triangle_asm(&ctx, 0, "_draw_solid_triangle@28");
+    uint32_t fn = x86_sym("_draw_solid_triangle@28");
+
+    static uint8_t fb_asm[FB_SZ], fb_c[FB_SZ];
+    race_frame_buffer = fb_c;
+
+    /* Handcrafted edge cases + 150 random triangles (incl. clipping, degenerate, flat-top/bottom, negative coords) */
+    int cases[][7] = {
+        /* color, y3, x3, y2, x2, y1, x1 */
+        { 0x42, 10, 10, 50, 100, 100, 30 },
+        { 0xFF, 100, 30, 50, 100, 10, 10 },
+        { 0x01, 50, 50, 50, 150, 120, 100 },  /* flat top */
+        { 0x7F, 10, 100, 80, 50, 80, 150 },   /* flat bottom */
+        { 0x80, 50, 10, 50, 100, 50, 200 },   /* all same y */
+        { 0x33, -20, -30, 50, 150, 220, 350 },/* clips all 4 sides */
+        { 0x44, -50, 10, -20, 50, -5, 100 },  /* completely above screen */
+        { 0x55, 205, 10, 220, 50, 250, 100 }, /* completely below screen */
+        { 0x66, 10, -50, 50, -10, 100, -5 },  /* completely left */
+        { 0x77, 10, 325, 50, 350, 100, 330 }, /* completely right */
+        { 0xAA, 0, 0, 200, 320, 0, 320 },     /* full screen right-top half */
+        { 0xBB, 10, 318, 20, 322, 30, 319 },  /* straddles x=320 boundary */
+    };
+
+    uint64_t tested = 0;
+    uint32_t rng = 0x517CC1B7u;
+    int total = (int)(sizeof(cases)/sizeof(cases[0])) + 150;
+
+    for (int t = 0; t < total; t++) {
+        int c, y3, x3, y2, x2, y1, x1;
+        if (t < (int)(sizeof(cases)/sizeof(cases[0]))) {
+            c = cases[t][0]; y3 = cases[t][1]; x3 = cases[t][2];
+            y2 = cases[t][3]; x2 = cases[t][4]; y1 = cases[t][5]; x1 = cases[t][6];
+        } else {
+            rng = rng * 1664525u + 1013904223u; c  = (int)((rng >> 24) & 0xff);
+            rng = rng * 1664525u + 1013904223u; y1 = (int)(rng % 280) - 40;
+            rng = rng * 1664525u + 1013904223u; x1 = (int)(rng % 400) - 40;
+            rng = rng * 1664525u + 1013904223u; y2 = (int)(rng % 280) - 40;
+            rng = rng * 1664525u + 1013904223u; x2 = (int)(rng % 400) - 40;
+            rng = rng * 1664525u + 1013904223u; y3 = (int)(rng % 280) - 40;
+            rng = rng * 1664525u + 1013904223u; x3 = (int)(rng % 400) - 40;
+        }
+
+        memset(fb_asm, 0x11, FB_SZ);
+        memset(fb_c, 0x11, FB_SZ);
+        uc_mem_write(ctx.uc, X86_DATA_ADDR + G_FB_DATA, fb_asm, FB_SZ);
+
+        uint32_t args[7] = {
+            (uint32_t)c, (uint32_t)y3, (uint32_t)x3,
+            (uint32_t)y2, (uint32_t)x2, (uint32_t)y1, (uint32_t)x1
+        };
+        x86_regs_t r = {0};
+        x86_call_func(&ctx, fn, &r, args, 7);
+        uc_mem_read(ctx.uc, X86_DATA_ADDR + G_FB_DATA, fb_asm, FB_SZ);
+
+        draw_solid_triangle(c, y3, x3, y2, x2, y1, x1);
+        if (memcmp(fb_asm, fb_c, FB_SZ) != 0) {
+            fprintf(stderr, "FAIL draw_solid_triangle(t=%d: c=%d (%d,%d)(%d,%d)(%d,%d))\n",
+                    t, c, x1, y1, x2, y2, x3, y3);
+            exit(1);
+        }
+        tested++;
+    }
+
+    x86_close(&ctx);
+    printf("PASS draw_solid_triangle: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
+}
+
+int main(void) {
+    test_draw_solid_triangle();
+    return 0;
+}
