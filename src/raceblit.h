@@ -189,6 +189,7 @@ static inline void draw_race_car_sprite(int x, int y, int offset)
 }
 #endif
 
+#ifdef __WATCOMC__
 void draw_burn_sprite(int x, int y, int offset);
 #pragma aux draw_burn_sprite = \
     "shl ebx,9" \
@@ -227,6 +228,30 @@ void draw_burn_sprite(int x, int y, int offset);
     "jnz row" \
     "done:" \
     parm [eax] [ebx] [esi] modify [eax ebx ecx edx esi];
+#else
+static inline void draw_burn_sprite(int x, int y, int offset)
+{
+    int pos = (int)((uint32_t)y << 9) + x - 4104 + 96;
+    const unsigned char *src = burn_graphics + offset;
+    int row;
+    for (row = 0; row < 16; row++) {
+        if (pos > 0) {
+            unsigned char *dst = race_frame_buffer + pos;
+            int col;
+            for (col = 0; col < 16; col++) {
+                unsigned char pixel = *src++;
+                if (pixel != 0)
+                    dst[col] = pixel;
+            }
+        } else {
+            src += 16;
+        }
+        pos += 512;
+        if (pos >= 102400)
+            break;
+    }
+}
+#endif
 
 /* Clipped track decoration sprite, used by draw_track_objects. */
 extern unsigned char *track_scene_textures;

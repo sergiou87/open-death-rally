@@ -313,10 +313,97 @@ static void test_draw_race_car_sprite(void) {
            (unsigned long long)tested);
 }
 
+static void test_draw_burn_sprite(void) {
+    enum { FB_SZ = 102400 + 2048, GFX_SZ = 16 * 16 * 2 };
+    uint32_t fb_addr = X86_DATA_ADDR + 0x1000;
+    uint32_t gfx_addr = fb_addr + FB_SZ + 0x1000;
+
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    char snippet[1024];
+    snprintf(snippet, sizeof(snippet),
+        "shl ebx, 9\n"
+        "add ebx, eax\n"
+        "sub ebx, 4104\n"
+        "add ebx, 96\n"
+        "add ebx, dword ptr [0x%x]\n"
+        "add esi, dword ptr [0x%x]\n"
+        "mov edx, 16\n"
+        "1:\n"
+        "mov eax, dword ptr [0x%x]\n"
+        "cmp ebx, eax\n"
+        "jg 2f\n"
+        "add esi, 16\n"
+        "add ebx, 512\n"
+        "jmp 4f\n"
+        "2:\n"
+        "mov ecx, 16\n"
+        "3:\n"
+        "mov al, [esi]\n"
+        "test al, al\n"
+        "jz 5f\n"
+        "mov [ebx], al\n"
+        "5:\n"
+        "inc ebx\n"
+        "inc esi\n"
+        "dec ecx\n"
+        "jnz 3b\n"
+        "add ebx, 496\n"
+        "4:\n"
+        "mov eax, dword ptr [0x%x]\n"
+        "add eax, 102400\n"
+        "cmp ebx, eax\n"
+        "jge 6f\n"
+        "dec edx\n"
+        "jnz 1b\n"
+        "6:\n", X86_DATA_ADDR, X86_DATA_ADDR + 4, X86_DATA_ADDR, X86_DATA_ADDR);
+    x86_asm_snippet(&ctx, snippet, NULL);
+
+    static uint8_t fb_asm[FB_SZ], fb_c[FB_SZ], gfx[GFX_SZ];
+    for (size_t i = 0; i < GFX_SZ; i++) gfx[i] = (next_u8() & 3) ? next_u8() : 0;
+    uc_mem_write(ctx.uc, X86_DATA_ADDR, &fb_addr, 4);
+    uc_mem_write(ctx.uc, X86_DATA_ADDR + 4, &gfx_addr, 4);
+    uc_mem_write(ctx.uc, gfx_addr, gfx, GFX_SZ);
+    race_frame_buffer = fb_c;
+    burn_graphics = gfx;
+
+    /* pos == 0 when y=8, x=-88 -> 8*512-88-4104+96 = 0 */
+    const int xs[] = { -89, -88, -87, 0, 50, 160, 319 };
+    const int ys[] = { -10, 0, 7, 8, 9, 100, 190, 199, 207 };
+    uint64_t tested = 0;
+    for (size_t xi = 0; xi < sizeof(xs) / sizeof(xs[0]); xi++) {
+        for (size_t yi = 0; yi < sizeof(ys) / sizeof(ys[0]); yi++) {
+            int x = xs[xi], y = ys[yi];
+            int off = (int)((tested & 1) * 256);
+            fill_pattern(fb_asm, FB_SZ);
+            memcpy(fb_c, fb_asm, FB_SZ);
+            uc_mem_write(ctx.uc, fb_addr, fb_asm, FB_SZ);
+
+            x86_regs_t r = {0};
+            r.eax = (uint32_t)x;
+            r.ebx = (uint32_t)y;
+            r.esi = (uint32_t)off;
+            x86_run_inline(&ctx, &r);
+            uc_mem_read(ctx.uc, fb_addr, fb_asm, FB_SZ);
+
+            draw_burn_sprite(x, y, off);
+            if (memcmp(fb_asm, fb_c, FB_SZ) != 0) {
+                fprintf(stderr, "FAIL draw_burn_sprite(x=%d, y=%d, off=%d)\n", x, y, off);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS draw_burn_sprite: %llu cases matched byte-for-byte\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_copy_race_glyph();
     test_clear_bright_pixels();
     test_fill_race_rectangle();
     test_draw_race_car_sprite();
+    test_draw_burn_sprite();
     return 0;
 }
