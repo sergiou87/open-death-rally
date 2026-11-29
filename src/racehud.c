@@ -588,6 +588,7 @@ void draw_lamp_overlay(void)
     }
 }
 
+#ifdef __WATCOMC__
 void copy_small_glyph(unsigned char *destination, const unsigned char *source,
                        unsigned width, unsigned height);
 #pragma aux copy_small_glyph = \
@@ -608,6 +609,13 @@ void copy_small_glyph(unsigned char *destination, const unsigned char *source,
     "dec cl" \
     "jnz row" \
     parm [ebx] [esi] [edx] [ecx] modify [eax ebx ecx esi];
+#else
+static void copy_small_glyph(unsigned char *destination, const unsigned char *source,
+                             unsigned width, unsigned height)
+{
+    copy_race_glyph(destination, source, width, height);
+}
+#endif
 void draw_small_text(int offset, const char *text)
 {
     const char *current;
