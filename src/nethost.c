@@ -9,10 +9,18 @@
 
 void present_lower_banks(void);
 
+#ifdef __WATCOMC__
 void copy_menu_frame_words_sd(const unsigned char *source, unsigned char *destination,
                               unsigned width, unsigned height);
 #pragma aux copy_menu_frame_words_sd = DWORD_RECTANGLE_CODE("add ebx,640") \
     parm [esi] [ebx] [edx] [ecx] modify [eax ebx ecx edx esi];
+#else
+static void copy_menu_frame_words_sd(const unsigned char *source, unsigned char *destination,
+                                     unsigned width, unsigned height)
+{
+    copy_menu_frame_words(destination, source, width, height);
+}
+#endif
 
 int ga(void);
 void ua(int x);
