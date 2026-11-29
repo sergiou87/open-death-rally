@@ -8,6 +8,9 @@ unsigned char *race_frame_buffer = NULL;
 
 extern void draw_solid_triangle(int color, int y3, int x3,
                                 int y2, int x2, int y1, int x1);
+extern void draw_shaded_triangle(int shade3, int y3, int x3,
+                                 int shade2, int y2, int x2,
+                                 int shade1, int y1, int x1);
 
 enum {
     FB_SZ      = 512 * 220,
@@ -100,7 +103,70 @@ static void test_draw_solid_triangle(void) {
     printf("PASS draw_solid_triangle: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
 }
 
+static void test_draw_shaded_triangle(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    load_triangle_asm(&ctx, 1, "_draw_shaded_triangle@36");
+    uint32_t fn = x86_sym("_draw_shaded_triangle@36");
+
+    static uint8_t fb_asm[FB_SZ], fb_c[FB_SZ];
+    race_frame_buffer = fb_c;
+
+    uint64_t tested = 0;
+    uint32_t rng = 0x9E3779B9u;
+
+    for (int t = 0; t < 160; t++) {
+        int s1, y1, x1, s2, y2, x2, s3, y3, x3;
+        if (t == 0) {
+            s1 = 0; y1 = 10; x1 = 20; s2 = 128; y2 = 60; x2 = 180; s3 = 255; y3 = 120; x3 = 50;
+        } else if (t == 1) {
+            /* flat top */
+            s1 = 10; y1 = 40; x1 = 30; s2 = 200; y2 = 40; x2 = 150; s3 = 100; y3 = 100; x3 = 90;
+        } else if (t == 2) {
+            /* flat bottom */
+            s1 = 250; y1 = 20; x1 = 100; s2 = 10; y2 = 90; x2 = 40; s3 = 120; y3 = 90; x3 = 160;
+        } else if (t == 3) {
+            /* vertical clip top & bottom */
+            s1 = 30; y1 = -20; x1 = 50; s2 = 150; y2 = 100; x2 = 250; s3 = 220; y3 = 220; x3 = 100;
+        } else {
+            rng = rng * 1664525u + 1013904223u; s1 = (int)((rng >> 24) & 0xff);
+            rng = rng * 1664525u + 1013904223u; y1 = (int)(rng % 260) - 30;
+            rng = rng * 1664525u + 1013904223u; x1 = (int)(rng % 320);
+            rng = rng * 1664525u + 1013904223u; s2 = (int)((rng >> 24) & 0xff);
+            rng = rng * 1664525u + 1013904223u; y2 = (int)(rng % 260) - 30;
+            rng = rng * 1664525u + 1013904223u; x2 = (int)(rng % 320);
+            rng = rng * 1664525u + 1013904223u; s3 = (int)((rng >> 24) & 0xff);
+            rng = rng * 1664525u + 1013904223u; y3 = (int)(rng % 260) - 30;
+            rng = rng * 1664525u + 1013904223u; x3 = (int)(rng % 320);
+        }
+
+        memset(fb_asm, 0x22, FB_SZ);
+        memset(fb_c, 0x22, FB_SZ);
+        uc_mem_write(ctx.uc, X86_DATA_ADDR + G_FB_DATA, fb_asm, FB_SZ);
+
+        uint32_t args[9] = {
+            (uint32_t)s3, (uint32_t)y3, (uint32_t)x3,
+            (uint32_t)s2, (uint32_t)y2, (uint32_t)x2,
+            (uint32_t)s1, (uint32_t)y1, (uint32_t)x1
+        };
+        x86_regs_t r = {0};
+        x86_call_func(&ctx, fn, &r, args, 9);
+        uc_mem_read(ctx.uc, X86_DATA_ADDR + G_FB_DATA, fb_asm, FB_SZ);
+
+        draw_shaded_triangle(s3, y3, x3, s2, y2, x2, s1, y1, x1);
+        if (memcmp(fb_asm, fb_c, FB_SZ) != 0) {
+            fprintf(stderr, "FAIL draw_shaded_triangle(t=%d)\n", t);
+            exit(1);
+        }
+        tested++;
+    }
+
+    x86_close(&ctx);
+    printf("PASS draw_shaded_triangle: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
+}
+
 int main(void) {
     test_draw_solid_triangle();
+    test_draw_shaded_triangle();
     return 0;
 }
