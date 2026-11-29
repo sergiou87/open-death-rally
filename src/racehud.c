@@ -479,6 +479,7 @@ void draw_flash_overlay_left(void)
         flash_overlay_frame = 0;
 }
 
+#ifdef __WATCOMC__
 void copy_race_frame_words(unsigned char *destination, const unsigned char *source,
                            unsigned width, unsigned height);
 #pragma aux copy_race_frame_words = \
@@ -499,6 +500,7 @@ void copy_race_frame_words(unsigned char *destination, const unsigned char *sour
     "dec cl" \
     "jnz row" \
     parm [ebx] [esi] [edx] [ecx] modify [eax ebx ecx edx esi];
+#endif
 
 void draw_race_overlay_slide(void)
 {
