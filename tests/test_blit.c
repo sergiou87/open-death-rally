@@ -216,9 +216,52 @@ static void test_copy_menu_frame_pixels(void) {
            (unsigned long long)tested);
 }
 
+static void test_copy_dwords(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx, "cld\nrep movsd\n", NULL);
+
+    enum { BUF_SZ = 4096 };
+    static uint8_t dst_asm[BUF_SZ], dst_c[BUF_SZ], src[BUF_SZ];
+    const unsigned counts[] = { 0, 1, 2, 3, 4, 7, 15, 16, 64, 255, 512, 1000 };
+    uint64_t tested = 0;
+
+    for (size_t ci = 0; ci < sizeof(counts) / sizeof(counts[0]); ci++) {
+        for (unsigned off = 0; off < 4; off++) {
+            unsigned cnt = counts[ci];
+            fill_pattern(dst_asm, BUF_SZ);
+            memcpy(dst_c, dst_asm, BUF_SZ);
+            fill_pattern(src, BUF_SZ);
+
+            uint32_t dst_addr = X86_DATA_ADDR;
+            uint32_t src_addr = X86_DATA_ADDR + BUF_SZ;
+            uc_mem_write(ctx.uc, dst_addr, dst_asm, BUF_SZ);
+            uc_mem_write(ctx.uc, src_addr, src, BUF_SZ);
+
+            x86_regs_t r = {0};
+            r.edi = dst_addr + off;
+            r.esi = src_addr + off;
+            r.ecx = cnt;
+            x86_run_inline(&ctx, &r);
+            uc_mem_read(ctx.uc, dst_addr, dst_asm, BUF_SZ);
+
+            copy_dwords(dst_c + off, src + off, cnt);
+            if (memcmp(dst_asm, dst_c, BUF_SZ) != 0) {
+                fprintf(stderr, "FAIL copy_dwords(cnt=%u, off=%u)\n", cnt, off);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS copy_dwords: %llu cases matched byte-for-byte\n",
+           (unsigned long long)tested);
+}
+
 int main(void) {
     test_copy_menu_frame_words();
     test_copy_race_frame_words();
     test_copy_menu_frame_pixels();
+    test_copy_dwords();
     return 0;
 }

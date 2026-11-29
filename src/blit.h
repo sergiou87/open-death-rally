@@ -8,6 +8,7 @@ void copy_race_frame_words(unsigned char *destination, const unsigned char *sour
                             unsigned width, unsigned height);
 void copy_menu_frame_pixels(unsigned char *destination, const unsigned char *source,
                              unsigned width, unsigned height);
+void copy_dwords(void *destination, const void *source, unsigned count);
 #else
 #include <stddef.h>
 #include <stdint.h>
@@ -60,8 +61,17 @@ static inline void copy_menu_frame_pixels(unsigned char *destination, const unsi
         destination = destination + 640 - width;
     } while (--row != 0);
 }
+static inline void copy_dwords(void *destination, const void *source, unsigned count)
+{
+    unsigned char *dst = (unsigned char *)destination;
+    const unsigned char *src = (const unsigned char *)source;
+    while (count-- != 0) {
+        memcpy(dst, src, 4);
+        dst += 4;
+        src += 4;
+    }
+}
 #endif
-void copy_dwords(void *destination, const void *source, unsigned count);
 void fill_dwords(void *destination, unsigned value, unsigned count);
 void fill_words(void *destination, unsigned value, unsigned count);
 
@@ -113,9 +123,11 @@ void fill_words(void *destination, unsigned value, unsigned count);
 #endif
 
 /* Plain dword block copy, used for the VGA bank presenters. */
+#ifdef __WATCOMC__
 #pragma aux copy_dwords = \
     "rep movsd" \
     parm [edi] [esi] [ecx] modify [ecx esi edi];
+#endif
 
 /* Block fills; the original spells the prefix REPNE and keeps EAX intact. */
 #pragma aux fill_dwords = \
