@@ -2310,6 +2310,7 @@ extern int zoom_hud_width;
 
 
 
+#ifdef __WATCOMC__
 void copy_outro_block(const unsigned char *source, unsigned char *destination);
 #pragma aux copy_outro_block = \
     "movsw" \
@@ -2317,6 +2318,13 @@ void copy_outro_block(const unsigned char *source, unsigned char *destination);
     "add esi,318" \
     "movsw" \
     parm [esi] [edi] modify [esi edi];
+#else
+static void copy_outro_block(const unsigned char *source, unsigned char *destination)
+{
+    memcpy(destination, source, 2);
+    memcpy(destination + 320, source + 320, 2);
+}
+#endif
 
 void clear_outro_block(unsigned char *destination);
 #pragma aux clear_outro_block = \
