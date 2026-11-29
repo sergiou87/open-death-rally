@@ -9,6 +9,7 @@ void copy_race_frame_words(unsigned char *destination, const unsigned char *sour
 void copy_menu_frame_pixels(unsigned char *destination, const unsigned char *source,
                              unsigned width, unsigned height);
 void copy_dwords(void *destination, const void *source, unsigned count);
+void fill_dwords(void *destination, unsigned value, unsigned count);
 #else
 #include <stddef.h>
 #include <stdint.h>
@@ -71,8 +72,16 @@ static inline void copy_dwords(void *destination, const void *source, unsigned c
         src += 4;
     }
 }
+static inline void fill_dwords(void *destination, unsigned value, unsigned count)
+{
+    unsigned char *dst = (unsigned char *)destination;
+    uint32_t v = (uint32_t)value;
+    while (count-- != 0) {
+        memcpy(dst, &v, 4);
+        dst += 4;
+    }
+}
 #endif
-void fill_dwords(void *destination, unsigned value, unsigned count);
 void fill_words(void *destination, unsigned value, unsigned count);
 
 /* Original kernels pack row/column counters into CL/CH. */
@@ -130,9 +139,11 @@ void fill_words(void *destination, unsigned value, unsigned count);
 #endif
 
 /* Block fills; the original spells the prefix REPNE and keeps EAX intact. */
+#ifdef __WATCOMC__
 #pragma aux fill_dwords = \
     "repne stosd" \
     parm [edi] [eax] [ecx] modify exact [ecx edi];
+#endif
 #pragma aux fill_words = \
     "repne stosw" \
     parm [edi] [eax] [ecx] modify exact [ecx edi];
