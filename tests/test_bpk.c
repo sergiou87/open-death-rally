@@ -34,6 +34,7 @@ unsigned char bpk_slice_finished = 0;
 
 /* Include C implementation (suppress duplicate struct def via macro or separate) */
 extern void bpk_decode(void *destination, const void *packed);
+extern void bpk_decode_slice(int size, int skip, void *destination, const void *packed);
 
 /* Simple BPK LZW encoder (9..12 bits, LSB-first, CLEAR=0x101, EOF=0x100, ROL3 pre-transform) */
 static size_t bpk_encode(uint8_t *out, const uint8_t *in, size_t len, int force_clear_at) {
@@ -256,7 +257,56 @@ static void test_bpk_decode(void) {
            (unsigned long long)tested);
 }
 
+static void test_bpk_decode_slice(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    load_bpk_asm(&ctx);
+    uint32_t fn = x86_sym("_bpk_decode_slice@16");
+
+    enum { RAW_LEN = 3000, MAX_PKT = 12000 };
+    static uint8_t raw[RAW_LEN], pkt[MAX_PKT], out_asm[RAW_LEN + 64], out_c[RAW_LEN + 64];
+    uint32_t rng = 0x13572468u;
+    for (int i = 0; i < RAW_LEN; i++) {
+        rng = rng * 1664525u + 1013904223u;
+        raw[i] = (i >= 100 && i < 250) ? 0x33 : (uint8_t)((rng >> 24) & 0x3f);
+    }
+    size_t pkt_len = bpk_encode(pkt, raw, RAW_LEN, 400);
+    uc_mem_write(ctx.uc, X86_DATA_ADDR + BUF_IN, pkt, pkt_len);
+
+    int skips[] = {0, 1, 7, 99, 100, 249, 500, 1500, 2999, 3000};
+    int sizes[] = {0, 1, 4, 16, 100, 768, 2500};
+    uint64_t tested = 0;
+
+    for (size_t isk = 0; isk < sizeof(skips)/sizeof(skips[0]); isk++) {
+        for (size_t isz = 0; isz < sizeof(sizes)/sizeof(sizes[0]); isz++) {
+            int skip = skips[isk];
+            int size = sizes[isz];
+            memset(out_asm, 0xDD, sizeof(out_asm));
+            memset(out_c, 0xDD, sizeof(out_c));
+            uc_mem_write(ctx.uc, X86_DATA_ADDR + BUF_OUT, out_asm, sizeof(out_asm));
+
+            uint32_t args[4] = {
+                (uint32_t)size, (uint32_t)skip,
+                X86_DATA_ADDR + BUF_OUT, X86_DATA_ADDR + BUF_IN
+            };
+            x86_regs_t r = {0};
+            x86_call_func(&ctx, fn, &r, args, 4);
+            uc_mem_read(ctx.uc, X86_DATA_ADDR + BUF_OUT, out_asm, sizeof(out_asm));
+
+            bpk_decode_slice(size, skip, out_c, pkt);
+            if (memcmp(out_asm, out_c, sizeof(out_asm)) != 0) {
+                fprintf(stderr, "FAIL bpk_decode_slice(size=%d, skip=%d)\n", size, skip);
+                exit(1);
+            }
+            tested++;
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS bpk_decode_slice: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
+}
+
 int main(void) {
     test_bpk_decode();
+    test_bpk_decode_slice();
     return 0;
 }

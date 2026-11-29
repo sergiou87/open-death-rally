@@ -111,3 +111,82 @@ void bpk_decode(void *destination, const void *packed)
         }
     }
 }
+
+static void bpk_emit_slice_byte(unsigned char ch)
+{
+    if (bpk_decoded_count >= bpk_skip_count) {
+        if (bpk_output_limit == 0 || (int)bpk_output_count != bpk_output_limit) {
+            bpk_output[bpk_output_count++] = bpk_ror3(ch);
+        } else {
+            bpk_slice_finished = 1;
+        }
+    }
+    bpk_decoded_count++;
+}
+
+void bpk_decode_slice(int size, int skip, void *destination, const void *packed)
+{
+    unsigned char stack[4096];
+
+    bpk_input = (const unsigned char *)packed;
+    bpk_output = (unsigned char *)destination;
+    bpk_skip_count = skip;
+    bpk_output_limit = size;
+    bpk_bit_offset = 0;
+    bpk_stack_depth = 0;
+    bpk_output_count = 0;
+    bpk_decoded_count = 0;
+    bpk_slice_finished = 0;
+    bpk_code_width = 9;
+    bpk_code_limit = 0x200;
+    bpk_next_code = 0x102;
+
+    for (;;) {
+        unsigned short code = bpk_read_code_c();
+
+        if (code == 0x100 || bpk_slice_finished != 0) {
+            break;
+        }
+        if (code == 0x101) {
+            bpk_code_width = 9;
+            bpk_code_limit = 0x200;
+            bpk_next_code = 0x102;
+            code = bpk_read_code_c();
+            bpk_walk_code = code;
+            bpk_previous_code = code;
+            bpk_first_character = (unsigned char)code;
+            bpk_previous_character = (unsigned char)code;
+            bpk_emit_slice_byte((unsigned char)code);
+            continue;
+        }
+
+        bpk_walk_code = code;
+        bpk_input_code = code;
+        if ((short)code >= (short)bpk_next_code) {
+            bpk_walk_code = bpk_previous_code;
+            stack[bpk_stack_depth++] = bpk_previous_character;
+        }
+        while ((short)bpk_walk_code > 0xff) {
+            stack[bpk_stack_depth++] = bpk_dictionary[bpk_walk_code].suffix;
+            bpk_walk_code = bpk_dictionary[bpk_walk_code].prefix;
+        }
+        bpk_previous_character = (unsigned char)bpk_walk_code;
+        bpk_first_character = (unsigned char)bpk_walk_code;
+        stack[bpk_stack_depth++] = bpk_first_character;
+
+        while (bpk_stack_depth > 0) {
+            unsigned char ch = stack[--bpk_stack_depth];
+            bpk_emit_slice_byte(ch);
+        }
+
+        bpk_dictionary[bpk_next_code].prefix = bpk_previous_code;
+        bpk_dictionary[bpk_next_code].suffix = bpk_first_character;
+        bpk_next_code++;
+        bpk_previous_code = bpk_input_code;
+
+        if ((short)bpk_next_code >= (short)bpk_code_limit && bpk_code_width != 12) {
+            bpk_code_width++;
+            bpk_code_limit = (unsigned short)(bpk_code_limit << 1);
+        }
+    }
+}
