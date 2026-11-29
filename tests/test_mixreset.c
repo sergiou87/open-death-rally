@@ -22,6 +22,7 @@ int *soft_volume_table;
 int soft_gain;
 
 extern void reset_mixer_channels(void);
+extern void reset_software_mixer(void);
 
 static void test_reset_mixer_channels(void) {
     x86_ctx_t ctx;
@@ -91,7 +92,63 @@ static void test_reset_mixer_channels(void) {
     printf("PASS reset_mixer_channels: all 32 channels matched\n");
 }
 
+static void test_reset_software_mixer(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+
+    enum { O_HA = 0x000, O_HB = 0x100, O_FLG = 0x200, O_ACC = 0x300 };
+    char ld[512];
+    snprintf(ld, sizeof(ld),
+        "-e reset_software_mixer_ "
+        "--defsym _soft_history_a=0x%x "
+        "--defsym _soft_history_b=0x%x "
+        "--defsym _soft_history_flags=0x%x "
+        "--defsym _soft_tick_accumulator=0x%x",
+        X86_DATA_ADDR + O_HA, X86_DATA_ADDR + O_HB,
+        X86_DATA_ADDR + O_FLG, X86_DATA_ADDR + O_ACC);
+    x86_load_asm(&ctx, "src/mixreset.s", "--defsym OPERATION=1", ld);
+    uint32_t fn = x86_sym("reset_software_mixer_");
+
+    uint8_t dirty[0x400];
+    memset(dirty, 0x5A, sizeof(dirty));
+    uc_mem_write(ctx.uc, X86_DATA_ADDR, dirty, sizeof(dirty));
+
+    memset(soft_history_a, 0x5A, sizeof(soft_history_a));
+    memset(soft_history_b, 0x5A, sizeof(soft_history_b));
+    memset(soft_history_flags, 0x5A, sizeof(soft_history_flags));
+    soft_tick_accumulator = 0x5A5A5A5Au;
+
+    x86_regs_t r = {0};
+    x86_call_func(&ctx, fn, &r, NULL, 0);
+    uc_mem_read(ctx.uc, X86_DATA_ADDR, dirty, sizeof(dirty));
+
+    reset_software_mixer();
+
+    uint32_t asm_ha[32], asm_hb[32], asm_acc;
+    uint8_t asm_flg[32];
+    memcpy(asm_ha, dirty + O_HA, sizeof(asm_ha));
+    memcpy(asm_hb, dirty + O_HB, sizeof(asm_hb));
+    memcpy(asm_flg, dirty + O_FLG, sizeof(asm_flg));
+    memcpy(&asm_acc, dirty + O_ACC, 4);
+
+    if (asm_acc != soft_tick_accumulator) {
+        fprintf(stderr, "FAIL reset_software_mixer(acc)\n");
+        exit(1);
+    }
+    for (int i = 0; i < 32; i++) {
+        if (asm_ha[i] != soft_history_a[i] ||
+            asm_hb[i] != soft_history_b[i] ||
+            asm_flg[i] != soft_history_flags[i]) {
+            fprintf(stderr, "FAIL reset_software_mixer(ch=%d)\n", i);
+            exit(1);
+        }
+    }
+    x86_close(&ctx);
+    printf("PASS reset_software_mixer: all 32 channels + accumulator matched\n");
+}
+
 int main(void) {
     test_reset_mixer_channels();
+    test_reset_software_mixer();
     return 0;
 }
