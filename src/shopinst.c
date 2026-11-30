@@ -18,7 +18,7 @@ void draw_shop_repair_panel(void)
     if (player_profiles[current_profile].damage < 10) {
         itoa(player_profiles[current_profile].damage, number, 10);
         draw_bitmap_text(medium_font_graphic, record_font_widths, number,
-                         255 * 640 + 410 - measure_text(number));
+                         255 * 640 + 410 - measure_record_text(number));
         if (discounted_repairs)
             itoa(((car_specifications[player_profiles[current_profile].car_model]
                          .repair_cost / 10) / 2)
@@ -31,7 +31,7 @@ void draw_shop_repair_panel(void)
         strcat(price, number);
     } else {
         draw_bitmap_text(medium_font_graphic, record_font_widths, "10",
-                         255 * 640 + 410 - measure_text("10"));
+                         255 * 640 + 410 - measure_record_text("10"));
         if (discounted_repairs)
             itoa(car_specifications[player_profiles[current_profile].car_model]
                     .repair_cost / 2, number, 10);

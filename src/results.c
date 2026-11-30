@@ -481,7 +481,7 @@ void draw_race_statistics(void)
     }
     race_exit_requested = 0;
 }
-int measure_text(const char *text);
+int measure_record_text(const char *text);
 void draw_statistics_rows(int count)
 {
     char text[20];
@@ -499,14 +499,14 @@ void draw_statistics_rows(int count)
         itoa(player_profiles[row].rank, text, 10);
         strcat(text, ".");
         draw_bitmap_text(medium_font_graphic, record_font_widths, text,
-                         (90 + row * 19) * 640 + 62 - measure_text(text));
+                         (90 + row * 19) * 640 + 62 - measure_record_text(text));
         strcpy(text, player_profiles[row].name);
         strupr(text);
         draw_bitmap_text(medium_font_graphic, record_font_widths, text,
                          (89 + row * 19) * 640 + 66);
         itoa(player_profiles[row].points, text, 10);
         draw_bitmap_text(medium_font_graphic, record_font_widths, text,
-                         (89 + row * 19) * 640 + 200 - measure_text(text));
+                         (89 + row * 19) * 640 + 200 - measure_record_text(text));
     }
 
     
@@ -536,7 +536,7 @@ void draw_race_result_rows(int count, unsigned char *profiles)
         itoa(player_profiles[places[i]].rank, text, 10);
         strcat(text, ".");
         draw_bitmap_text(medium_font_graphic, record_font_widths, text,
-                         (y0 + 52 + i * gap) * 640 + 420 - measure_text(text));
+                         (y0 + 52 + i * gap) * 640 + 420 - measure_record_text(text));
         strcpy(text, player_profiles[(places[i])].name);
         strupr(text);
         draw_bitmap_text(medium_font_graphic, record_font_widths, text,

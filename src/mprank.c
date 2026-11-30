@@ -289,7 +289,7 @@ L2:
     strcat(text, " ");
     strcat(text, num);
     strcat(text, "-player race:");
-    draw_bitmap_text(small_font_white, notice_font_widths, text, 86 * 640 + 490 - measure_text(text) / 2);
+    draw_bitmap_text(small_font_white, notice_font_widths, text, 86 * 640 + 490 - measure_help_text(text) / 2);
 
     for (i = 0; i < 4; ++i)
         places[i] = i;

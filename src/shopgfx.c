@@ -207,7 +207,7 @@ void release_game_buffers(void)
     free_memory(market_header_inactive);
 }
 
-int measure_text(const char *text)
+int measure_centered_small_text(const char *text)
 {
     int index = 0;
     int width = 0;
@@ -218,7 +218,6 @@ int measure_text(const char *text)
     }
     return (96 - width) / 2;
 }
-
 
 int measure_help_text(const char *text)
 {
@@ -272,7 +271,7 @@ int measure_centered_notice_text(const char *text)
 
 int center_notice_text(const char *text)
 {
-    return measure_centered_notice_text(text);
+    return measure_centered_small_text(text);
 }
 
 int measure_centered_menu_text(const char *text)
@@ -288,7 +287,7 @@ int measure_centered_menu_text(const char *text)
 
 int center_record_text(const char *text)
 {
-    return measure_centered_menu_text(text);
+    return measure_centered_notice_text(text);
 }
 
 int measure_half_font_text(const char *text)
@@ -308,10 +307,10 @@ int measure_half_text(const char *text)
 
 int measure_record_text(const char *text)
 {
-    return measure_text(text);
+    return measure_notice_text(text);
 }
 
 int measure_text_rank(const char *text)
 {
-    return measure_text(text);
+    return measure_notice_text(text);
 }

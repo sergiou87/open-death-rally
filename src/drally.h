@@ -35,7 +35,8 @@ void copy_overlay_buffer(void);
 void draw_menu_frame(int x, int y, int frame, const void *packed, const int *frame_sizes);
 
 extern char font_widths[];
-int measure_text(const char *text);
+int measure_help_text(const char *text);
+int measure_record_text(const char *text);
 
 extern int argument_count;
 extern char *arguments[10];

@@ -165,18 +165,18 @@ int host_network_game(void)
     draw_bitmap_text(small_font_white, notice_font_widths, text, (y + 234) * 640 + x + 20);
     strcpy(text, "1.");
     draw_bitmap_text(small_font_white, notice_font_widths, text,
-                     (y + 141) * 640 + x + 39 - measure_text(text));
+                     (y + 141) * 640 + x + 39 - measure_help_text(text));
     draw_bitmap_text(small_font_white, notice_font_widths,
                      player_profiles[current_profile].name, (y + 141) * 640 + x + 44);
     strcpy(text, "2.");
     draw_bitmap_text(small_font_white, notice_font_widths, text,
-                     (y + 157) * 640 + x + 39 - measure_text(text));
+                     (y + 157) * 640 + x + 39 - measure_help_text(text));
     strcpy(text, "3.");
     draw_bitmap_text(small_font_white, notice_font_widths, text,
-                     (y + 173) * 640 + x + 39 - measure_text(text));
+                     (y + 173) * 640 + x + 39 - measure_help_text(text));
     strcpy(text, "4.");
     draw_bitmap_text(small_font_white, notice_font_widths, text,
-                     (y + 189) * 640 + x + 39 - measure_text(text));
+                     (y + 189) * 640 + x + 39 - measure_help_text(text));
     present_title_buffer();
     network_receive_ring->read_index = network_receive_ring->write_index;
     read_key();
@@ -414,10 +414,10 @@ void draw_network_game_list(int x, int y, int selected)
         strcat(text, ". ");
         if (selected == row)
             draw_bitmap_text(small_font_white, notice_font_widths, text,
-                             ((y + 41 + row * 52) * 640 + x + 40) - measure_text(text));
+                             ((y + 41 + row * 52) * 640 + x + 40) - measure_help_text(text));
         else
             draw_bitmap_text(small_font_yellow, notice_font_widths, text,
-                             ((y + 41 + row * 52) * 640 + x + 40) - measure_text(text));
+                             ((y + 41 + row * 52) * 640 + x + 40) - measure_help_text(text));
         if (strlen(network_game_ads[row].host) > 0
                 && (unsigned char)network_game_ads[row].host[0] != 255) {
             strcpy(text, network_game_ads[row].host);

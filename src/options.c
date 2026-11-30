@@ -16,7 +16,15 @@
 #include "blit.h"
 #include "soundcfg.h"
 
-/* measure_text is defined in shopgfx.c */
+static int measure_big_text(const char *text)
+{
+    int index;
+    int width = 0;
+
+    for (index = 0; index < (int)strlen(text); ++index)
+        width += (unsigned char)help_font_widths[(unsigned char)text[index] - 30];
+    return width;
+}
 
 int check_serial_port(int port)
 {
@@ -855,7 +863,7 @@ void run_options_menu(void)
                 present_menu_rectangle(0x27247 + music_vol, menu_screen_buffer + 0x2723a + music_vol + 13, 14, 24);
                 itoa((int)(music_vol * 0.78125), text, 10);
                 strcat(text, "%");
-                draw_bitmap_text(big_font_white, help_font_widths, text, 0x265b5 - measure_text(text));
+                draw_bitmap_text(big_font_white, help_font_widths, text, 0x265b5 - measure_big_text(text));
                 present_menu_rectangle(0x26560, menu_screen_buffer + 0x26560, 120, 32);
                 set_music_gain(music_vol * 512);
                 update_menu_frame();
@@ -889,7 +897,7 @@ void run_options_menu(void)
                 present_menu_rectangle(0x27247 + effect_vol, menu_screen_buffer + 0x2723a + effect_vol + 13, 14, 24);
                 itoa((int)(effect_vol * 0.78125), text, 10);
                 strcat(text, "%");
-                draw_bitmap_text(big_font_white, help_font_widths, text, 0x265b5 - measure_text(text));
+                draw_bitmap_text(big_font_white, help_font_widths, text, 0x265b5 - measure_big_text(text));
                 present_menu_rectangle(0x26560, menu_screen_buffer + 0x26560, 120, 32);
                 set_effects_gain(effect_vol * 512);
                 update_menu_frame();
@@ -943,7 +951,7 @@ void draw_track_records(int track)
     copy_menu_frame_pixels(menu_screen_buffer + 132 * 640, records_bar_graphic, 640, 68);
     strcpy(text, track_names[track]);
     draw_bitmap_text(big_font_white, help_font_widths, text,
-                     136 * 640 + 413 - (measure_text(text) >> 1));
+                     136 * 640 + 413 - (measure_big_text(text) >> 1));
     for (car = 5; car >= 0; --car) {
         strcpy(text, car_specifications[car].name);
         strupr(text);
