@@ -163,9 +163,10 @@ if(MATH_LIBRARY)
 endif()
 
 if(MSVC)
-    target_compile_options(open-death-rally PRIVATE /FI"${CMAKE_CURRENT_SOURCE_DIR}/src/platform/compat.h")
+    target_compile_options(open-death-rally PRIVATE /J /FI"${CMAKE_CURRENT_SOURCE_DIR}/src/platform/compat.h")
 else()
     target_compile_options(open-death-rally PRIVATE
+        -funsigned-char
         -include "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/compat.h"
         -Wno-pointer-sign
         -Wno-unused-value

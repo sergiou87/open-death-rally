@@ -135,4 +135,3 @@ void *music_module_storage = 0;
 unsigned music_format = 0;
 void *sound_sample_context = 0;
 unsigned sample_music_format = 0;
-#pragma pack(pop)

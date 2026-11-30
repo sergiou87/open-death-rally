@@ -275,6 +275,7 @@ extern short music_sample_count, effects_sample_count;
 
 void upload_sample_storage(void);
 extern unsigned char gus_sample_rate_shift;
+struct XmHeader;
 int load_xm_instruments(int activate, struct XmHeader *header, unsigned file_size);
 
 #endif
