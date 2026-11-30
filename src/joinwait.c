@@ -32,7 +32,7 @@ void wait_serial_game(void)
                      210 * 640 + 191);
     {
         char prompt[48];
-        format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, " to abort");
+        format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, "ESC", " to abort");
         draw_bitmap_text(small_font_white, notice_font_widths, prompt,
                          227 * 640 + 191);
     }

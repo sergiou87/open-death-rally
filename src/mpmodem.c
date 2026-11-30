@@ -424,7 +424,7 @@ void toggle_serial_connection(void)
                      (y + 13) * 640 + x + 40);
     {
         char prompt[48];
-        format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, " to abort");
+        format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, "ESC", " to abort");
         draw_bitmap_text(small_font_white, notice_font_widths, prompt,
                          (y + 30) * 640 + x + 40);
     }
@@ -641,7 +641,7 @@ void dial_modem(void)
                          (y + 30) * 640 + x + 40);
         {
             char prompt[48];
-            format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, " to abort");
+            format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, "ESC", " to abort");
             draw_bitmap_text(small_font_white, notice_font_widths, prompt,
                              (y + 47) * 640 + x + 40);
         }
@@ -781,7 +781,7 @@ void answer_modem(void)
                          (y + 13) * 640 + x + 40);
         {
             char prompt[48];
-            format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, " to abort");
+            format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, "ESC", " to abort");
             draw_bitmap_text(small_font_white, notice_font_widths, prompt,
                              (y + 30) * 640 + x + 40);
         }

@@ -164,9 +164,9 @@ int host_network_game(void)
     *(menu_screen_buffer + (y + 104) * 640 + x + 87) = 15;
     strcpy(text, "Initializing a new netgame");
     draw_bitmap_text(small_font_white, notice_font_widths, text, (y + 10) * 640 + x + 100);
-    format_press_action_prompt(text, sizeof(text), "Press ", INPUT_ACTION_CONFIRM, " when all players have arrived");
+    format_press_action_prompt(text, sizeof(text), "Press ", INPUT_ACTION_CONFIRM, "ENTER", " when all players have arrived");
     draw_bitmap_text(small_font_white, notice_font_widths, text, (y + 218) * 640 + x + 20);
-    format_press_action_prompt(text, sizeof(text), "or press ", INPUT_ACTION_BACK, " to close your game.");
+    format_press_action_prompt(text, sizeof(text), "or press ", INPUT_ACTION_BACK, "ESC", " to close your game.");
     draw_bitmap_text(small_font_white, notice_font_widths, text, (y + 234) * 640 + x + 20);
     strcpy(text, "1.");
     draw_bitmap_text(small_font_white, notice_font_widths, text,
@@ -345,7 +345,7 @@ int wait_network_game(int x, int y, int game)
                      (y + 13) * 640 + x + 40);
     {
         char prompt[48];
-        format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, " to leave netgame");
+        format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, "ESC", " to leave netgame");
         draw_bitmap_text(small_font_white, notice_font_widths, prompt,
                          (y + 30) * 640 + x + 40);
     }
@@ -416,8 +416,9 @@ void draw_network_game_list(int x, int y, int selected)
     int row;
     char text[80], number[80];
     draw_menu_box(x, y, 450, 269, 1);
-    draw_bitmap_text(small_font_gray, notice_font_widths,
-                     "Looking for netgames, press enter to join...", (y + 13) * 640 + x + 20);
+    snprintf(text, sizeof(text), "Looking for netgames, press %s to join...",
+             input_inline_glyph(INPUT_ACTION_CONFIRM, "enter"));
+    draw_bitmap_text(small_font_gray, notice_font_widths, text, (y + 13) * 640 + x + 20);
     for (row = 0; row < 4; ++row) {
         itoa(row + 1, text, 10);
         strcat(text, ". ");
@@ -674,8 +675,14 @@ void join_network_game(void)
                     draw_menu_section(0, 0);
                     draw_menu_section(2, 0);
                     draw_menu_box(x, y, 450, 269, 1);
-                    draw_bitmap_text(small_font_white, notice_font_widths,
-                                     "Looking for netgames, press enter to join...", text_offset);
+                    {
+                        char join_prompt[80];
+                        snprintf(join_prompt, sizeof(join_prompt),
+                                 "Looking for netgames, press %s to join...",
+                                 input_inline_glyph(INPUT_ACTION_CONFIRM, "enter"));
+                        draw_bitmap_text(small_font_white, notice_font_widths,
+                                         join_prompt, text_offset);
+                    }
                     redraw = 1;
                 }
                 if (result == 2) {
@@ -756,7 +763,7 @@ int host_serial_game(void)
                      (y + 13) * 640 + x + 40);
     {
         char prompt[48];
-        format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, " to abort");
+        format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, "ESC", " to abort");
         draw_bitmap_text(small_font_white, notice_font_widths, prompt,
                          (y + 30) * 640 + x + 40);
     }

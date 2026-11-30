@@ -406,10 +406,10 @@ void handle_shop_action(void)
             draw_menu_box(144, 114, 384, 119, 1);
             copy_menu_frame_pixels_sd(color_slider_graphic, menu_screen_buffer + 0x1e83c, 294, 16);
             snprintf(text, sizeof(text), "Use %s to change the color",
-                     input_glyph_label(INPUT_ACTION_NAV_LR));
+                     input_inline_glyph(INPUT_ACTION_NAV_LR, "arrows"));
             draw_bitmap_text(small_font_gray, notice_font_widths, text, 0x136aa);
             snprintf(text, sizeof(text), "of your car and press %s",
-                     input_glyph_label(INPUT_ACTION_CONFIRM));
+                     input_inline_glyph(INPUT_ACTION_CONFIRM, "Enter"));
             draw_bitmap_text(small_font_gray, notice_font_widths, text, 0x15eaa);
             strcpy(text, "when finished.");
             draw_bitmap_text(small_font_gray, notice_font_widths, text, 0x186aa);

@@ -266,6 +266,17 @@ int select_menu_item(int menu)
     int result = -2;
     int idle = 0;
     int key;
+    int prev_input_method = (int)platform_input_get_last_method();
+
+    if (!multiplayer_enabled && strncmp(menu_text[20], "Use ", 4) == 0) {
+        char updated[150];
+        format_menu_nav_hint(updated, sizeof(updated));
+        if (strcmp(menu_text[20], updated) != 0) {
+            strcpy(menu_text[20], updated);
+            draw_lower_menu_items();
+            present_lower_banks();
+        }
+    }
 
     while (result == -2) {
         if (menu_cancel_requested)
@@ -274,6 +285,14 @@ int select_menu_item(int menu)
         update_menu_frame();
         draw_menu_selection_marker(menu);
         key = read_key();
+        if (!multiplayer_enabled &&
+            (int)platform_input_get_last_method() != prev_input_method &&
+            strncmp(menu_text[20], "Use ", 4) == 0) {
+            prev_input_method = (int)platform_input_get_last_method();
+            format_menu_nav_hint(menu_text[20], 150);
+            draw_lower_menu_items();
+            present_lower_banks();
+        }
         if (menu == 0) {
             if (!key)
                 ++idle;
@@ -1082,29 +1101,20 @@ static int redraw_edit_label_field(const char *buffer, int x, int y, int width)
 
 static void draw_newgame_input_hints(void)
 {
-    InputHintItem hints[5];
-
-    hints[0].action = INPUT_ACTION_EDIT;
-    hints[0].label = "Name";
-    hints[1].action = INPUT_ACTION_NAV_UD;
-    hints[1].label = "Driver";
-    hints[2].action = INPUT_ACTION_NAV_LR;
-    hints[2].label = "Color";
-    hints[3].action = INPUT_ACTION_CONFIRM;
-    hints[3].label = "OK";
-    hints[4].action = INPUT_ACTION_BACK;
-    hints[4].label = "Back";
-    draw_input_hint_bar(63, 92, 530, hints, 5);
-    present_menu_rectangle(92 * 640 + 63, menu_screen_buffer + 92 * 640 + 63, 530, 16);
+    if (multiplayer_enabled)
+        return;
+    format_newgame_nav_hint(menu_text[20], 150);
+    draw_lower_menu_items();
+    present_lower_banks();
 }
 
 static void clear_newgame_input_hints(void)
 {
-    int row;
-    for (row = 0; row < 16; ++row)
-        memcpy(menu_screen_buffer + (92 + row) * 640 + 63,
-               menu_background + (92 + row) * 640 + 63, 530);
-    present_menu_rectangle(92 * 640 + 63, menu_screen_buffer + 92 * 640 + 63, 530, 16);
+    if (multiplayer_enabled)
+        return;
+    format_menu_nav_hint(menu_text[20], 150);
+    draw_lower_menu_items();
+    present_lower_banks();
 }
 
 int edit_save_label(char *text, int x, int y, const unsigned char *allowed,

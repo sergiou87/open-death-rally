@@ -1,5 +1,6 @@
 #include "drally.h"
 #include "assets.h"
+#include "glyphs.h"
 #include "profile.h"
 #include <string.h>
 
@@ -224,8 +225,13 @@ int measure_help_text(const char *text)
     int index = 0;
     int width = 0;
 
-    for (; index < (int)strlen(text); ++index)
-        width += (unsigned char)notice_font_widths[(unsigned char)text[index] - 30];
+    for (; index < (int)strlen(text); ++index) {
+        unsigned char ch = (unsigned char)text[index];
+        if (ch >= GLYPH_TOKEN_BASE && ch <= GLYPH_TOKEN_MAX)
+            width += 15;
+        else
+            width += (unsigned char)notice_font_widths[ch - 30];
+    }
     return width;
 }
 

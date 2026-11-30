@@ -1033,9 +1033,7 @@ void run_game(void)
         strcpy(dst, src);
         menu_item_states[i] = menu_item_states[i + 1];
     }
-    snprintf(menu_text[21], 150, "Use %s to change selection and press %s to confirm.",
-             input_glyph_label(INPUT_ACTION_NAV),
-             input_glyph_label(INPUT_ACTION_CONFIRM));
+    format_menu_nav_hint(menu_text[21], 150);
     menu_item_states[21] = 1;
     for (i = 0, dst = menu_text[i], src = menu_text[i + 1];
          i < 21; dst += 150, src += 150, ++i) {

@@ -11,6 +11,7 @@
 #include "assets.h"
 #include "profile.h"
 #include "blit.h"
+#include "glyphs.h"
 
 void broadcast_network_tick(void)
 {
@@ -796,13 +797,22 @@ void draw_bitmap_text(const unsigned char *font, const char *widths,
     glyph_size = width * height;
     current = text;
     for (; index < strlen(text); ++current, ++index) {
-        if ((unsigned char)*current == 250) {
+        unsigned char ch = (unsigned char)*current;
+        if (ch == 250) {
             ++offset;
+        } else if (ch >= GLYPH_TOKEN_BASE && ch <= GLYPH_TOKEN_MAX) {
+            int gx = offset % 640;
+            int gy = offset / 640;
+            int dy = (height > 16) ? (height - 15) / 2 - 2 : 0;
+            if (dy < 0)
+                dy = 0;
+            offset += draw_input_glyph_inline(gx, gy + dy,
+                                              (InputAction)(ch - GLYPH_TOKEN_BASE));
         } else {
             destination = menu_screen_buffer + offset;
-            source = font + ((unsigned char)*current - 32) * glyph_size;
+            source = font + (ch - 32) * glyph_size;
             copy_menu_frame_pixels(destination, source, width, height);
-            offset += (unsigned char)widths[(unsigned char)*current - 30];
+            offset += (unsigned char)widths[ch - 30];
         }
     }
 }

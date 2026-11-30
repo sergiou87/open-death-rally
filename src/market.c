@@ -365,7 +365,7 @@ void draw_market_continue_help(void)
     copy_menu_frame_words(menu_screen_buffer + 253 * 640 + 432, continue_slot_base, 96, 96);
     draw_menu_box(144, 114, 384, 119, 1);
     format_press_action_prompt(help_lines[5], sizeof(help_lines[5]),
-                               "Press [", INPUT_ACTION_BACK, "{ for previous menu");
+                               "Press [", INPUT_ACTION_BACK, "Esc", "{ for previous menu");
     DRAW_SHOP_ROWS(help_lines);
     draw_menu_frame(432, 269, shop_continue_frame, continue_anim_graphic, market_continue_frame_sizes);
 }

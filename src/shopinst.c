@@ -86,7 +86,7 @@ void draw_shop_continue_help(void)
     shop_market_available = check_shop_market_access();
     idx = (discounted_repairs && shop_market_available) ? 1 : 0;
     format_press_action_prompt(help_lines_0[idx][5], sizeof(help_lines_0[idx][5]),
-                               "Press [", INPUT_ACTION_BACK, "{ for previous menu");
+                               "Press [", INPUT_ACTION_BACK, "Esc", "{ for previous menu");
     DRAW_SHOP_ROWS(help_lines_0[idx]);
     draw_menu_frame(432, 269, shop_continue_frame, continue_anim_graphic, market_continue_frame_sizes);
 }
@@ -142,7 +142,7 @@ void show_loan_granted(void)
         page = 4;
     }
     format_press_action_prompt(loan_granted_lines[page][5], sizeof(loan_granted_lines[page][5]),
-                               "Press [", INPUT_ACTION_BACK, "{ to go back to the shop.");
+                               "Press [", INPUT_ACTION_BACK, "ESC", "{ to go back to the shop.");
     draw_menu_box(144, 114, 384, 119, 1);
     DRAW_SHOP_ROWS(loan_granted_lines[page]);
 }

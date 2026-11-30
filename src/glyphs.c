@@ -504,7 +504,21 @@ const char *input_glyph_short_label(InputAction action)
     return "BTN";
 }
 
-int draw_input_glyph(int x, int y, InputAction action)
+const char *input_inline_glyph(InputAction action, const char *kbd_text)
+{
+    static const char *const tokens[10] = {
+        GLYPH_TOK_CONFIRM, GLYPH_TOK_BACK, GLYPH_TOK_EDIT, GLYPH_TOK_ALT,
+        GLYPH_TOK_START, GLYPH_TOK_INFO, GLYPH_TOK_PAUSE,
+        GLYPH_TOK_NAV, GLYPH_TOK_NAV_UD, GLYPH_TOK_NAV_LR
+    };
+
+    if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD &&
+        (int)action >= 0 && (int)action < 10)
+        return tokens[(int)action];
+    return kbd_text ? kbd_text : input_glyph_label(action);
+}
+
+int draw_input_glyph_inline(int x, int y, InputAction action)
 {
     PlatformInputMethod method = platform_input_get_last_method();
     PlatformGamepadType pad = platform_input_get_gamepad_type();
@@ -526,7 +540,7 @@ int draw_input_glyph(int x, int y, InputAction action)
             int ud = (action == INPUT_ACTION_NAV || action == INPUT_ACTION_NAV_UD);
             int lr = (action == INPUT_ACTION_NAV || action == INPUT_ACTION_NAV_LR);
             draw_dpad_badge(x, y, ud, lr, col_bg, col_hi, col_lo, col_rim, col_white, col_dim);
-            return 19;
+            return 15;
         }
 
         if (pad == PLATFORM_GAMEPAD_PLAYSTATION) {
@@ -534,19 +548,19 @@ int draw_input_glyph(int x, int y, InputAction action)
             case INPUT_ACTION_CONFIRM:
                 draw_circle_badge(x, y, col_bg, col_hi, col_lo, col_rim);
                 draw_icon_9x9(x + 3, y + 3, ICON_PS_CROSS, col_blue, col_rim, 0);
-                return 19;
+                return 15;
             case INPUT_ACTION_BACK:
                 draw_circle_badge(x, y, col_bg, col_hi, col_lo, col_rim);
                 draw_icon_9x9(x + 3, y + 3, ICON_PS_CIRCLE, col_red, col_rim, 0);
-                return 19;
+                return 15;
             case INPUT_ACTION_EDIT:
                 draw_circle_badge(x, y, col_bg, col_hi, col_lo, col_rim);
                 draw_icon_9x9(x + 3, y + 3, ICON_PS_SQUARE, col_pink, col_rim, 0);
-                return 19;
+                return 15;
             case INPUT_ACTION_ALT:
                 draw_circle_badge(x, y, col_bg, col_hi, col_lo, col_rim);
                 draw_icon_9x9(x + 3, y + 3, ICON_PS_TRIANGLE, col_green, col_rim, 0);
-                return 19;
+                return 15;
             default:
                 break;
             }
@@ -555,28 +569,28 @@ int draw_input_glyph(int x, int y, InputAction action)
             case INPUT_ACTION_CONFIRM:
                 draw_circle_badge(x, y, col_bg, col_white, col_hi, col_rim);
                 draw_icon_7x7(x + 4, y + 4, ICON_A, col_white, col_rim, 1);
-                return 19;
+                return 15;
             case INPUT_ACTION_BACK:
                 draw_circle_badge(x, y, col_bg, col_white, col_hi, col_rim);
                 draw_icon_7x7(x + 4, y + 4, ICON_B, col_white, col_rim, 1);
-                return 19;
+                return 15;
             case INPUT_ACTION_EDIT:
                 draw_circle_badge(x, y, col_bg, col_white, col_hi, col_rim);
                 draw_icon_7x7(x + 4, y + 4, ICON_X, col_white, col_rim, 1);
-                return 19;
+                return 15;
             case INPUT_ACTION_ALT:
                 draw_circle_badge(x, y, col_bg, col_white, col_hi, col_rim);
                 draw_icon_7x7(x + 4, y + 4, ICON_Y, col_white, col_rim, 1);
-                return 19;
+                return 15;
             case INPUT_ACTION_START:
             case INPUT_ACTION_PAUSE:
                 draw_circle_badge(x, y, col_bg, col_hi, col_lo, col_rim);
                 draw_icon_7x7(x + 4, y + 4, ICON_PLUS, col_white, col_rim, 0);
-                return 19;
+                return 15;
             case INPUT_ACTION_INFO:
                 draw_circle_badge(x, y, col_bg, col_hi, col_lo, col_rim);
                 draw_icon_7x7(x + 4, y + 4, ICON_MINUS, col_white, col_rim, 0);
-                return 19;
+                return 15;
             default:
                 break;
             }
@@ -586,19 +600,19 @@ int draw_input_glyph(int x, int y, InputAction action)
             case INPUT_ACTION_CONFIRM:
                 draw_circle_badge(x, y, col_green, col_white, col_lo, col_rim);
                 draw_icon_7x7(x + 4, y + 4, ICON_A, col_white, col_rim, 1);
-                return 19;
+                return 15;
             case INPUT_ACTION_BACK:
                 draw_circle_badge(x, y, col_red, col_white, col_lo, col_rim);
                 draw_icon_7x7(x + 4, y + 4, ICON_B, col_white, col_rim, 1);
-                return 19;
+                return 15;
             case INPUT_ACTION_EDIT:
                 draw_circle_badge(x, y, col_xb_blu, col_white, col_lo, col_rim);
                 draw_icon_7x7(x + 4, y + 4, ICON_X, col_white, col_rim, 1);
-                return 19;
+                return 15;
             case INPUT_ACTION_ALT:
                 draw_circle_badge(x, y, col_yellow, col_white, col_lo, col_rim);
                 draw_icon_7x7(x + 4, y + 4, ICON_Y, col_rim, col_rim, 0);
-                return 19;
+                return 15;
             default:
                 break;
             }
@@ -614,8 +628,14 @@ int draw_input_glyph(int x, int y, InputAction action)
             pw = 20;
         draw_pill_badge(x, y, pw, col_bg, col_hi, col_lo, col_rim);
         draw_keycap_text(x + (pw - tw) / 2, y + 4, lbl, col_white, col_rim);
-        return pw + 5;
+        return pw;
     }
+}
+
+int draw_input_glyph(int x, int y, InputAction action)
+{
+    int w = draw_input_glyph_inline(x, y, action);
+    return w + ((w <= 15) ? 4 : 5);
 }
 
 void draw_input_hint_bar(int x, int y, int clear_w, const InputHintItem *items, int count)
@@ -640,6 +660,29 @@ void draw_input_hint_bar(int x, int y, int clear_w, const InputHintItem *items, 
     }
 }
 
+void format_menu_nav_hint(char *dst, int dst_size)
+{
+    if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
+        snprintf(dst, (size_t)dst_size,
+                 "Use " GLYPH_TOK_NAV " to change selection and press " GLYPH_TOK_CONFIRM " to confirm.");
+    } else {
+        snprintf(dst, (size_t)dst_size,
+                 "Use arrow keys to change selection and press enter to confirm.");
+    }
+}
+
+void format_newgame_nav_hint(char *dst, int dst_size)
+{
+    if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
+        snprintf(dst, (size_t)dst_size,
+                 "   " GLYPH_TOK_EDIT " Name    " GLYPH_TOK_NAV_UD " Driver    "
+                 GLYPH_TOK_NAV_LR " Color    " GLYPH_TOK_CONFIRM " OK    " GLYPH_TOK_BACK " Back");
+    } else {
+        snprintf(dst, (size_t)dst_size,
+                 "Use arrow keys to change selection and press enter to confirm.");
+    }
+}
+
 void format_press_any_prompt(char *dst, int dst_size, const char *suffix)
 {
     const char *what = input_glyph_label(INPUT_ACTION_ANY);
@@ -647,11 +690,12 @@ void format_press_any_prompt(char *dst, int dst_size, const char *suffix)
 }
 
 void format_press_action_prompt(char *dst, int dst_size, const char *prefix,
-                                InputAction action, const char *suffix)
+                                InputAction action, const char *kbd_text,
+                                const char *suffix)
 {
     snprintf(dst, (size_t)dst_size, "%s%s%s",
              prefix ? prefix : "",
-             input_glyph_label(action),
+             input_inline_glyph(action, kbd_text),
              suffix ? suffix : "");
 }
 

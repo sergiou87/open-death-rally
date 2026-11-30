@@ -2,6 +2,7 @@
 #include "assets.h"
 #include "blit.h"
 #include "drally.h"
+#include "glyphs.h"
 
 void draw_price_text(const char *text, int offset)
 {
@@ -93,6 +94,13 @@ void draw_menu_text(const char *text, int offset)
             style = 2;
             break;
         default:
+            if ((unsigned char)*current >= GLYPH_TOKEN_BASE &&
+                (unsigned char)*current <= GLYPH_TOKEN_MAX) {
+                offset += draw_input_glyph_inline(
+                    offset % 640, offset / 640,
+                    (InputAction)((unsigned char)*current - GLYPH_TOKEN_BASE));
+                break;
+            }
             if (style == 0) {
                 destination = menu_screen_buffer + offset;
                 source = small_font_yellow + ((unsigned char)*current - 32) * glyph_size;
