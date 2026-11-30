@@ -9,7 +9,7 @@ char menu_labels[9][9][50] = {
         "See Hall Of Fame",
         "Credits",
         "Show Preview",
-        "Exit To DOS",
+        "Exit",
         "",
         ""
     },
