@@ -632,17 +632,17 @@ void load_hud_graphics(void)
         opponent = 1;
     }
     bpk_decode_slice(0x800, opponent++ * 0x2200 + 0x1a00,
-                     opponent_boards[0], archive_scratch);
+                     hud_board + 0x1a00, archive_scratch);
     if (opponent == current_racer) {
         opponent = current_racer + 1;
     }
     bpk_decode_slice(0x800, opponent++ * 0x2200 + 0x1a00,
-                     opponent_boards[1], archive_scratch);
+                     hud_board + 0x2200, archive_scratch);
     if (opponent == current_racer) {
         opponent = current_racer + 1;
     }
     bpk_decode_slice(0x800, opponent * 0x2200 + 0x1a00,
-                     opponent_boards[2], archive_scratch);
+                     hud_board + 0x2a00, archive_scratch);
 
     bpa_read("IBFILES.BPA", archive_scratch, "RASTI1.BPK");
     bpk_decode(race_marker_graphics, archive_scratch);
