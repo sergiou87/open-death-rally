@@ -15,19 +15,6 @@ static void copy_menu_frame_words_sd(const unsigned char *source, unsigned char 
     copy_menu_frame_words(destination, source, width, height);
 }
 
-static inline int ga(void) { return (int)0; }
-static inline void ua(int x) { (void)x; }
-static inline int gi(void) { return (int)0; }
-static inline void ui(int x) { (void)x; }
-static inline signed char gab(void) { return (signed char)0; }
-static inline void uab(signed char x) { (void)x; }
-static inline short gaw(void) { return (short)0; }
-static inline void uaw(short x) { (void)x; }
-#define G1B() { signed char _t = gab(); uab(_t); }
-#define G1W() { short _t = gaw(); uaw(_t); }
-#define G1D() { int _t = ga(); ua(_t); }
-#define M21() { int _t = ga(); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); ua(_t); }
-
 int host_network_game(void)
 {
     int key;
@@ -60,7 +47,7 @@ int host_network_game(void)
     restore_menu_panel(0, 371, 639, 109);
     { int _d = x * 0x1c + 0x9c; (void)_d; }
     draw_lower_menu_items();
-G1W();
+
     draw_menu_section(4, 0);
     draw_menu_box(233, 233, 136, 100, 1);
     draw_bitmap_text(big_font_white, help_font_widths, "Wait...", 0x294fa);
@@ -85,7 +72,7 @@ G1W();
                 reserved[advert[0]] = 0;
         }
     }
-G1B(); G1D(); G1B(); G1W();
+
     game = 4;
     for (i = 0; i < 4; ++i) {
         if (reserved[i] == 0) {
@@ -95,7 +82,7 @@ G1B(); G1D(); G1B(); G1W();
     }
     if (game > 3) {
         draw_menu_section(4, 0);
-G1D();
+
         draw_menu_box(70, 198, 482, 88, 1);
         draw_bitmap_text(big_font_white, help_font_widths, "All netgames are reserved!", 0x20851);
         draw_bitmap_text(big_font_white, help_font_widths, "Press any key to continue.", 0x25851);
@@ -119,7 +106,7 @@ G1D();
     write_network_message((const unsigned char *)menu_text[21], strlen(menu_text[21]) + 1, 6);
     draw_lower_menu_items();
     present_lower_banks();
-G1B();
+
     players = 1;
     for (i = 0; i < 4; ++i)
         strcpy((char *)lobby_peer_names[i], "");
@@ -157,7 +144,7 @@ G1B();
         strcat(text, "On");
     else
         strcat(text, "Off");
-G1B();
+
     draw_bitmap_text(small_font_gray, notice_font_widths, text, (y + 78) * 640 + x + 93);
     copy_menu_frame_words_sd(driver_portraits[player_profiles[current_profile].portrait],
                              menu_screen_buffer + (y + 39) * 640 + x + 23,
@@ -200,20 +187,20 @@ G1B();
     while (key != KEY_ESC) {
         if (key == KEY_ENTER || key == KEY_KP_ENTER)
             break;
-G1W();
+
         update_menu_frame();
         pending = 1;
         ++frame;
         while (pending == 1) {
             if (read_network_message(request, game + 11)) {
-M21();
+
                 if (request[0] == 1) {
                     cursor = request;
                     for (i = 0; i < 11; ++i) {
                         peer_name[i] = cursor[5];
                         ++cursor;
                     }
-                    _x2 = gi();
+
                     peer_id = request[1];
                     peer_id += request[2] << 8;
                     peer_id += request[3] << 16;
@@ -222,7 +209,6 @@ M21();
                         if (peer_id != lobby_peer_ids[0] && peer_id != lobby_peer_ids[1] &&
                             peer_id != lobby_peer_ids[2] && peer_id != lobby_peer_ids[3] &&
                             lobby_peer_ids[i] == 0) {
-                            ui(_x2);
                             strcpy((char *)lobby_peer_names[i], peer_name);
                             lobby_peer_ids[i] = peer_id;
                             ++players;
@@ -249,14 +235,13 @@ M21();
             } else
                 pending = 0;
         }
-G1B(); G1D();
+
         if (frame % 4 == 0)
             write_network_message(advert, 31, 10);
         key = read_key();
-        _x3 = gab();
+
         if (players == 4)
             key = 0x1c;
-        uab(_x3);
         if ((key == KEY_ENTER || key == KEY_KP_ENTER) && players > 1) {
             advert[1] = 2;
             advert[2] = players;
@@ -264,7 +249,7 @@ G1B(); G1D();
         }
         if ((key == KEY_ENTER || key == KEY_KP_ENTER) && players <= 1)
             key = -1;
-G1B(); G1B(); G1B();
+
         if (redraw) {
             for (i = 0; i < 75; ++i)
                 memset(menu_screen_buffer + (y + 141 + i) * 640 + x + 44, 196, 400);
@@ -312,10 +297,9 @@ G1B(); G1B(); G1B();
             fatal_multiplayer_error();
         signup_player_count = players;
         multiplayer_enabled = 1;
-        _x1 = gi();
+
         if (network_io_mode == 2)
             enable_network_timer(broadcast_network_tick);
-        ui(_x1);
         initialize_multiplayer_game(starting_money);
         enter_shop();
         racing_menu_reveal_pending = 1;
@@ -332,7 +316,7 @@ G1B(); G1B(); G1B();
     draw_lower_menu_items();
     present_lower_banks();
     write_network_message((const unsigned char *)menu_text[21], strlen(menu_text[21]) + 1, 6);
-G1W();
+
     advert[1] = 0;
     write_network_message(advert, 31, 10);
     network_receive_ring->read_index = network_receive_ring->write_index;
@@ -343,13 +327,6 @@ G1W();
     free_memory(request);
     return 0;
 }
-
-static inline char * _sh_ebx(char *p) { return (char *)p; }
-static inline char * _sh_ecx(char *p) { return (char *)p; }
-static inline const char * _sh_cebx(const char *p) { return (const char *)p; }
-static inline const char * _sh_cecx(const char *p) { return (const char *)p; }
-
-
 
 int wait_network_game(int x, int y, int game)
 {
@@ -468,8 +445,6 @@ void draw_network_game_list(int x, int y, int selected)
     }
     present_menu_buffer();
 }
-
-
 
 void join_network_game(void)
 {
@@ -743,8 +718,6 @@ void join_network_game(void)
     }
 }
 
-
-
 void present_lower_banks(void);
 
 int host_serial_game(void)
@@ -790,8 +763,8 @@ int host_serial_game(void)
     for (item = 0; item < 21; ++item) {
         strcpy(dst, src);
         menu_item_states[item] = menu_item_states[item + 1];
-        dst = _sh_ecx(dst + 150);
-        src = _sh_cebx(src + 150);
+        dst = dst + 150;
+        src = src + 150;
     }
     strcpy(menu_text[21], "-- ");
     strcat(menu_text[21], player_profiles[current_profile].name);
@@ -818,8 +791,8 @@ int host_serial_game(void)
                 for (item = 0; item < 21; ++item) {
                     strcpy(d2, s2);
                     menu_item_states[item] = menu_item_states[item + 1];
-                    d2 = _sh_ebx(d2 + 150);
-                    s2 = _sh_cecx(s2 + 150);
+                    d2 = d2 + 150;
+                    s2 = s2 + 150;
                 }
             }
             strcpy(menu_text[21], "-- ");
@@ -849,8 +822,8 @@ int host_serial_game(void)
         for (item = 0; item < 21; ++item) {
             strcpy(d3, s3);
             menu_item_states[item] = menu_item_states[item + 1];
-            d3 = _sh_ebx(d3 + 150);
-            s3 = _sh_cecx(s3 + 150);
+            d3 = d3 + 150;
+            s3 = s3 + 150;
         }
     }
     strcpy(menu_text[21], "-- ");

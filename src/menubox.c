@@ -25,12 +25,6 @@ void draw_price_text(const char *text, int offset)
     }
 }
 
-static inline unsigned char gen_u1(void) { return (unsigned char)0; }
-static inline void use_u1(unsigned char x) { (void)x; }
-static inline unsigned short gen_u2(void) { return (unsigned short)0; }
-static inline void use_u2(unsigned short x) { (void)x; }
-static inline unsigned gen_u4(void) { return (unsigned)0; }
-static inline void use_u4(unsigned x) { (void)x; }
 void draw_menu_text(const char *text, int offset)
 {
     int width = (unsigned char)notice_font_widths[0];
@@ -118,73 +112,54 @@ void draw_menu_text(const char *text, int offset)
             break;
         }
     }
-    b0 = gen_u1(); use_u1(b0);
-    d0 = gen_u4(); use_u4(d0);
-    b1 = gen_u1(); use_u1(b1);
-    b2 = gen_u1(); use_u1(b2);
-    b3 = gen_u1(); use_u1(b3);
-    d1 = gen_u4(); use_u4(d1);
-    b4 = gen_u1(); use_u1(b4);
-    s0 = gen_u2(); use_u2(s0);
-    d2 = gen_u4(); use_u4(d2);
-    d3 = gen_u4(); use_u4(d3);
-    d4 = gen_u4(); use_u4(d4);
-    s1 = gen_u2(); use_u2(s1);
-    b5 = gen_u1(); use_u1(b5);
-    d5 = gen_u4(); use_u4(d5);
-    b6 = gen_u1(); use_u1(b6);
-    d6 = gen_u4(); use_u4(d6);
-    b7 = gen_u1(); use_u1(b7);
-    b8 = gen_u1(); use_u1(b8);
-    b9 = gen_u1(); use_u1(b9);
-    d7 = gen_u4(); use_u4(d7);
-    s2 = gen_u2(); use_u2(s2);
-    b10 = gen_u1(); use_u1(b10);
-    b11 = gen_u1(); use_u1(b11);
-    s3 = gen_u2(); use_u2(s3);
-    s4 = gen_u2(); use_u2(s4);
-    s5 = gen_u2(); use_u2(s5);
-    b12 = gen_u1(); use_u1(b12);
-    d8 = gen_u4(); use_u4(d8);
-    b13 = gen_u1(); use_u1(b13);
-    d9 = gen_u4(); use_u4(d9);
-    s6 = gen_u2(); use_u2(s6);
-    s7 = gen_u2(); use_u2(s7);
-    d10 = gen_u4(); use_u4(d10);
-    s8 = gen_u2(); use_u2(s8);
-    s9 = gen_u2(); use_u2(s9);
-    d11 = gen_u4(); use_u4(d11);
-    d12 = gen_u4(); use_u4(d12);
-    b14 = gen_u1(); use_u1(b14);
-    d13 = gen_u4(); use_u4(d13);
-    b15 = gen_u1(); use_u1(b15);
-    s10 = gen_u2(); use_u2(s10);
-    s11 = gen_u2(); use_u2(s11);
-    d14 = gen_u4(); use_u4(d14);
-    b16 = gen_u1(); use_u1(b16);
-    s12 = gen_u2(); use_u2(s12);
-    s13 = gen_u2(); use_u2(s13);
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
 }
 
-static inline int to_eax(int v) { return (int)v; }
-static inline int to_ebx0(int v) { return (int)v; }
-static inline int to_ebx_d(int v) { return (int)v; }
-static inline int to_ecx0(int v) { return (int)v; }
-static inline int to_edx(int v) { return (int)v; }
-static inline int to_edx0(int v) { return (int)v; }
-static inline int to_esi(int v) { return (int)v; }
-static inline int to_esi0(int v) { return (int)v; }
-static inline int to_esi_after_edi(int s, int t) { (void)t; return s; }
-static inline int to_edi(int v) { return (int)v; }
-static inline int to_edi0(int v) { return (int)v; }
-static inline unsigned char * p_eax(unsigned char *v) { return (unsigned char *)v; }
-static inline unsigned char * p_eax0(unsigned char *v) { return (unsigned char *)v; }
-static inline unsigned char * p_ebx(unsigned char *v) { return (unsigned char *)v; }
-static inline unsigned char * p_ebx0(unsigned char *v) { return (unsigned char *)v; }
-static inline unsigned char * p_ecx(unsigned char *v) { return (unsigned char *)v; }
-static inline unsigned char * p_esi(unsigned char *v) { return (unsigned char *)v; }
-static inline int gen_eax(void) { return (int)0; }
-static inline void sink_eax(int v) { (void)v; }
 void draw_menu_box(int x, int y, int width, int height, int style)
 {
     volatile int h40;
@@ -195,84 +170,83 @@ void draw_menu_box(int x, int y, int width, int height, int style)
     for (i = 0; i < height - 8; ++i)
         memset(menu_screen_buffer + (y + i + 2) * 640 + x + 2, 196, width - 6);
     if (style == 0) {
-        dst = p_ebx(menu_screen_buffer) + to_esi(y * 640) + x;
+        dst = menu_screen_buffer + (y * 640) + x;
         copy_menu_frame_pixels(dst, box_corners_dark, 32, 20);
-        dst = p_ebx0(p_eax(menu_screen_buffer + to_edi0(y * 640)) + x) + to_eax(width) - 32;
+        dst = ((menu_screen_buffer + (y * 640)) + x) + width - 32;
         copy_menu_frame_pixels(dst, box_corners_dark + 640, 32, 20);
-        copy_menu_frame_pixels(p_eax(menu_screen_buffer) + to_edx((y + height - 20) * 640) + x, p_esi(box_corners_dark) + 1280, 32, 20);
-        b4 = to_ebx0((y + height - 20) * 640);
-        w4 = to_ecx0(width);
-        dst = p_eax0(menu_screen_buffer);
-        d4 = to_edx0(32);
-        dst = p_eax(dst + b4);
-        copy_menu_frame_pixels(p_eax(dst + x + w4) - 32, p_esi(box_corners_dark + 1920), d4, 20);
+        copy_menu_frame_pixels(menu_screen_buffer + ((y + height - 20) * 640) + x, box_corners_dark + 1280, 32, 20);
+        b4 = (y + height - 20) * 640;
+        w4 = width;
+        dst = menu_screen_buffer;
+        d4 = 32;
+        dst = dst + b4;
+        copy_menu_frame_pixels((dst + x + w4) - 32, box_corners_dark + 1920, d4, 20);
     } else {
-        copy_menu_frame_pixels(p_eax0(p_eax0(menu_screen_buffer) + to_ecx0(y * 640)) + x, box_corners_light, 32, 20);
-        dst = p_ebx(p_eax(menu_screen_buffer) + to_esi(y * 640) + x) + to_edi(width) - 32;
+        copy_menu_frame_pixels((menu_screen_buffer + (y * 640)) + x, box_corners_light, 32, 20);
+        dst = (menu_screen_buffer + (y * 640) + x) + width - 32;
         copy_menu_frame_pixels(dst, box_corners_light + 640, 32, 20);
-        copy_menu_frame_pixels(p_eax(menu_screen_buffer) + to_edx((y + height - 20) * 640) + x, p_esi(box_corners_light) + 1280, 32, 20);
-        b4 = to_ebx0((y + height - 20) * 640);
-        w4 = to_ecx0(width);
-        dst = p_eax0(menu_screen_buffer);
-        d4 = to_edx0(32);
-        dst = p_eax(dst + b4);
-        copy_menu_frame_pixels(p_eax(dst + x + w4) - 32, p_esi(box_corners_light + 1920), d4, 20);
+        copy_menu_frame_pixels(menu_screen_buffer + ((y + height - 20) * 640) + x, box_corners_light + 1280, 32, 20);
+        b4 = (y + height - 20) * 640;
+        w4 = width;
+        dst = menu_screen_buffer;
+        d4 = 32;
+        dst = dst + b4;
+        copy_menu_frame_pixels((dst + x + w4) - 32, box_corners_light + 1920, d4, 20);
     }
     if (style == 0)
         color = 4;
     else
         color = 7;
-    y2 = to_ecx0(y + 1);
+    y2 = y + 1;
     for (i = 0; i < width - 64; ++i)
         *(menu_screen_buffer + y2 * 640 + x + i + 32) = color;
-    y2 = to_ebx_d(y + height - 7);
-    lim = to_esi0(width);
-    t2 = to_edi0(y2 * 4);
-    lim = to_esi0(to_esi_after_edi(lim, t2) - 64);
-    t2 = to_edi((t2 + y2) << 7);
+    y2 = y + height - 7;
+    lim = width;
+    t2 = y2 * 4;
+    lim = lim - 64;
+    t2 = (t2 + y2) << 7;
     for (i = 0; i < lim; ++i)
         *(menu_screen_buffer + t2 + x + i + 32) = color;
-    w4 = to_ecx0(to_ecx0(height) - 40);
-    b4 = to_ebx0(y);
+    w4 = height - 40;
+    b4 = y;
     h40 = w4;
-    y2 = to_esi0(b4 * 4);
-    d4 = to_edi0(h40);
-    w4 = to_ecx0(w4 << 2);
-    y2 = to_esi0(y2 + b4);
-    w4 = to_ecx0(w4 + d4);
-    y2 = to_esi0(y2 << 7);
-    w4 = to_ecx0(w4 << 7);
-    lim = to_ebx0(y2 + 12800);
-    w4 = to_ecx0(w4 + 12800);
-    y2 = to_esi0(y2 + w4);
-    i = to_edx0(lim);
+    y2 = b4 * 4;
+    d4 = h40;
+    w4 = w4 << 2;
+    y2 = y2 + b4;
+    w4 = w4 + d4;
+    y2 = y2 << 7;
+    w4 = w4 << 7;
+    lim = y2 + 12800;
+    w4 = w4 + 12800;
+    y2 = y2 + w4;
+    i = lim;
     if (lim < y2) {
         do {
             *(menu_screen_buffer + i + x + 1) = color;
             i += 640;
         } while (i < y2);
     }
-    w4 = to_ecx0(height);
-    b4 = to_ebx0(y);
-    w4 = to_ecx0(w4 - 40);
-    y2 = to_esi0(b4 * 4);
+    w4 = height;
+    b4 = y;
+    w4 = w4 - 40;
+    y2 = b4 * 4;
     h40 = w4;
-    y2 = to_esi0(y2 + b4);
-    b4 = to_ebx0(h40);
-    w4 = to_ecx0(w4 << 2);
-    w4 = to_ecx0(w4 + b4);
-    y2 = to_esi0(y2 << 7);
-    w4 = to_ecx0(w4 << 7);
-    lim = to_edi0(y2 + 12800);
-    w4 = to_ecx0(w4 + 12800);
-    y2 = to_esi0(y2 + w4);
-    i = to_edx0(lim);
+    y2 = y2 + b4;
+    b4 = h40;
+    w4 = w4 << 2;
+    w4 = w4 + b4;
+    y2 = y2 << 7;
+    w4 = w4 << 7;
+    lim = y2 + 12800;
+    w4 = w4 + 12800;
+    y2 = y2 + w4;
+    i = lim;
     if (lim < y2) {
-        w4 = to_edi0(width);
+        w4 = width;
         do {
-            *(p_ecx(menu_screen_buffer + i + x + w4) - 5) = color;
+            *((menu_screen_buffer + i + x + w4) - 5) = color;
             i += 640;
         } while (i < y2);
     }
-    sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax());
 }

@@ -599,12 +599,6 @@ extern int mission_offer_chance;
 extern char courier_offer_lines[10][80];
 extern char hitman_offer_lines[10][80];
 
-static inline void kill_esi(void) {}
-static inline void kill_edi(void) {}
-static inline void use_ebx(int x) { (void)x; }
-static inline void use_ecx(int x) { (void)x; }
-static inline int pass_ebx(int x) { return (int)x; }
-
 int show_race_event_popup(void)
 {
     char text[50];
@@ -620,14 +614,10 @@ int show_race_event_popup(void)
         return 0;
     shown = 1;
     if (rand() % 100 < mission_offer_chance && discounted_repairs) {
-        kill_esi();
         five = 5;
-        use_ecx(five);
         mission_offer_chance = five;
-        r = pass_ebx(rand() % 100);
+        r = rand() % 100;
         if (r < 50) {
-            use_ebx(r);
-            use_ecx(five);
             if (five == player_profiles[current_profile].car_model) {
                 tier = 1;
                 strcpy(reward, "12000");
@@ -637,7 +627,6 @@ int show_race_event_popup(void)
                 tier = 2;
             }
             if (player_profiles[current_profile].car_model == 3) {
-                kill_edi();
                 tier = 3;
                 strcpy(reward, "6000");
             }
@@ -679,8 +668,6 @@ int show_race_event_popup(void)
             if (choice == 1)
                 steroid_mission_result = tier;
         } else {
-            use_ebx(r);
-            use_ecx(five);
             if (five == player_profiles[current_profile].car_model) {
                 strcpy(reward, "6000");
                 tier = 1;
@@ -827,9 +814,6 @@ void wipe_menu_background(void);
         (unsigned char)i)
 
 /* Zero-byte N_TEMP ShellSort tie-break guide for Watcom 10.6 (i @ 0x5c, volume @ 0x60). */
-static inline double gen_u8(void) { return (double)0; }
-static inline void use_u8(double x) { (void)x; }
-#define U8() use_u8(gen_u8())
 
 void run_singleplayer_signup(void)
 {
@@ -1013,5 +997,5 @@ void run_singleplayer_signup(void)
             race_menu_refresh_pending = 1;
         }
     } while (!done);
-    U8();
+
 }

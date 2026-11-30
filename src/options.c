@@ -981,14 +981,6 @@ void draw_track_records(int track)
     }
 }
 extern char difficulty_labels[3][24];
-static inline unsigned char gen_u1(void) { return (unsigned char)0; }
-static inline void use_u1(unsigned char x) { (void)x; }
-static inline unsigned short gen_u2(void) { return (unsigned short)0; }
-static inline void use_u2(unsigned short x) { (void)x; }
-static inline unsigned gen_u4(void) { return (unsigned)0; }
-static inline void use_u4(unsigned x) { (void)x; }
-static inline double gen_u8(void) { return (double)0; }
-static inline void use_u8(double x) { (void)x; }
 void show_game_completion(void)
 {
     char text[40];
@@ -1029,20 +1021,16 @@ void show_game_completion(void)
             draw_bitmap_text(medium_font_graphic, record_font_widths, text, (i * 22 + 144) * 640 + 28);
         else
             draw_bitmap_text(medium_font_graphic, record_font_widths, text, (i * 22 + 144) * 640 + 36);
-        use_u1(gen_u1()); use_u4(gen_u4()); use_u4(gen_u4()); use_u1(gen_u1());
         strcpy(text, default_opponents[i].name);
         strupr(text);
         draw_bitmap_text(medium_font_graphic, record_font_widths, text, (i * 22 + 144) * 640 + 137);
-        use_u8(gen_u8());
         itoa(default_opponents[i].races, text, 10);
         if (default_opponents[i].races >= 0 && default_opponents[i].races < 10)
             draw_bitmap_text(medium_font_graphic, record_font_widths, text, (i * 22 + 144) * 640 + 344);
-        use_u1(gen_u1());
         if (default_opponents[i].races >= 10 && default_opponents[i].races < 100)
             draw_bitmap_text(medium_font_graphic, record_font_widths, text, (i * 22 + 144) * 640 + 336);
         if (default_opponents[i].races >= 100)
             draw_bitmap_text(medium_font_graphic, record_font_widths, text, (i * 22 + 144) * 640 + 328);
-        use_u8(gen_u8()); use_u2(gen_u2()); use_u1(gen_u1());
         strcpy(text, difficulty_labels[default_opponents[i].difficulty]);
         draw_bitmap_text(medium_font_graphic, record_font_widths, strupr(text), (i * 22 + 144) * 640 + 429);
     }
@@ -1061,7 +1049,6 @@ void show_game_completion(void)
     } while (!key);
     read_key();
     read_extended_key();
-    use_u2(gen_u2()); use_u8(gen_u8()); use_u1(gen_u1()); use_u2(gen_u2()); use_u8(gen_u8()); use_u4(gen_u4());
 }
 void program_pit(int rate, int vsync);
 #pragma aux program_pit parm [eax] [ebx];
@@ -1111,7 +1098,6 @@ void play_ending_sequence(void)
     start_sound_playback();
     set_sound_toggle(1);
 }
-static inline void reg_avoid_edi(void) {}
 static void copy_menu_words_sd(const unsigned char *source, unsigned char *destination,
                                unsigned width, unsigned height)
 {
@@ -1135,7 +1121,6 @@ void show_hall_of_fame(void)
             draw_bitmap_text(medium_font_graphic, record_font_widths, text, (i * 22 + 144) * 640 + 28);
         else
             draw_bitmap_text(medium_font_graphic, record_font_widths, text, (i * 22 + 144) * 640 + 36);
-        use_u8(gen_u8());
         strcpy(text, default_opponents[i].name);
         strupr(text);
         draw_bitmap_text(medium_font_graphic, record_font_widths, text, (i * 22 + 144) * 640 + 137);
@@ -1176,7 +1161,6 @@ void show_hall_of_fame(void)
     copy_menu_words_sd((track_arrows_graphic + 1344), (menu_screen_buffer + 228 * 640 + 168), (16), (84));
     track = 0;
     draw_menu_border(15, 204, 178, 117);
-    reg_avoid_edi();
     menu_screen_buffer = menu_primary_buffer;
     done = 0;
     wipe_menu_background();
@@ -1226,7 +1210,6 @@ void show_hall_of_fame(void)
             break;
         }
     } while (!done);
-    use_u1(gen_u1()); use_u4(gen_u4());
     memcpy(menu_transition_buffer, menu_screen_buffer, 0x4b000);
     menu_screen_buffer = menu_transition_buffer;
 }
@@ -1345,18 +1328,6 @@ int read_network_message(unsigned char *data, int kind)
 }
 extern int menu_chat_active;
 extern int chat_prefix_width;
-static inline void reg_avoid_eax(void) {}
-static inline void reg_bar_eax(void) {}
-static inline void reg_avoid_ecx_edx(void) {}
-static inline void reg_avoid_bcd(void) {}
-static inline void reg_avoid_cx_di(void) {}
-static inline void reg_avoid_cx_si(void) {}
-static inline void reg_only_esi(void) {}
-static inline void reg_use_esi(const char *x) { (void)x; }
-static inline void reg_use_ecx(unsigned x) { (void)x; }
-static inline void reg_use_ebx(const char *x) { (void)x; }
-static inline char * keep_c_esi(char *p) { return (char *)p; }
-static inline unsigned keep_u4_cx(unsigned x) { return (unsigned)x; }
 void show_menu_chat(void)
 {
     char input[152];
@@ -1389,7 +1360,6 @@ void show_menu_chat(void)
         if (menu_item_states[i] == 2)
             draw_bitmap_text(small_font_gray, notice_font_widths, text, offset);
     }
-    reg_use_esi(text);
     present_menu_buffer();
     x = 0;
     input[0] = 0;
@@ -1421,9 +1391,7 @@ void show_menu_chat(void)
                 for (row = 450; row < 466; ++row) {
                     unsigned char *s = menu_background;
                     unsigned char *d;
-                    reg_only_esi();
                     d = menu_screen_buffer + row * 640;
-                    reg_avoid_edi();
                     memcpy(d + 12, s + row * 640 + 12, 610);
                 }
                 for (i = 0; i < 21; ++i) {
@@ -1458,16 +1426,12 @@ void show_menu_chat(void)
                 for (row = 450; row < 466; ++row) {
                     unsigned char *s = menu_background + row * 640 + 12;
                     unsigned char *s2, *d;
-                    reg_avoid_cx_si();
                     s2 = s + x;
-                    reg_avoid_eax();
                     d = menu_screen_buffer + row * 640 + 12;
-                    reg_avoid_cx_di();
                     memcpy(d + x, s2, 32);
                 }
                 {
                     unsigned char *p = menu_screen_buffer + 450 * 640 + 12;
-                    reg_avoid_bcd();
                     present_menu_rectangle(450 * 640 + 12 + x, p + x, 32, 16);
                 }
                 input[strlen(input) - 1] = 0;
@@ -1480,18 +1444,14 @@ void show_menu_chat(void)
                     for (row = 450; row < 466; ++row) {
                         unsigned char *s = menu_background + row * 640 + 12 + x;
                         unsigned char *d;
-                        reg_avoid_eax();
                         d = menu_screen_buffer + row * 640 + 12;
-                        reg_avoid_cx_di();
                         memcpy(d + x, s, 16);
                     }
                     draw_bitmap_text(small_font_gray, notice_font_widths, ch, 450 * 640 + 12 + x);
                     {
                         unsigned char w = notice_font_widths[(unsigned char)ch[0] - 30];
                         unsigned char *p;
-                        reg_bar_eax();
                         p = menu_screen_buffer + 450 * 640 + 12;
-                        reg_avoid_ecx_edx();
                         present_menu_rectangle(450 * 640 + 12 + x, p + x, w, 15);
                     }
                     x += notice_font_widths[(unsigned char)ch[0] - 30];
@@ -1508,7 +1468,6 @@ void show_menu_chat(void)
                 input[x] = 0;
                 for (row = 450; row < 466; ++row) {
                     unsigned char *s = menu_background;
-                    reg_only_esi();
                     memcpy(menu_screen_buffer + row * 640 + 12, s + row * 640 + 12, 610);
                 }
                 for (i = 0; i < 21; ++i) {
@@ -1525,7 +1484,7 @@ void show_menu_chat(void)
                 draw_menu_items();
                 strcpy(input, "");
                 if (x != (int)strlen(temp))
-                    strcpy(input, keep_c_esi(temp) + x + 1);
+                    strcpy(input, temp + x + 1);
                 strcat(input, ch);
                 draw_bitmap_text(small_font_gray, notice_font_widths, input, 450 * 640 + 12);
                 x = 0;
@@ -1547,7 +1506,6 @@ void show_menu_chat(void)
         present_menu_buffer();
     }
     network_connected = saved_connected;
-    use_u4(gen_u4()); use_u2(gen_u2());
 }
 
 void build_shop_palette_ramp(float red, float green, float blue)

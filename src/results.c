@@ -10,7 +10,6 @@
 #include "cfgdefs.h"
 #include "network.h"
 
-
 void sort_race_lineup(int first, int last, int row)
 {
     int left = first;
@@ -53,7 +52,6 @@ void reverse_race_lineup(int tier)
         race_lineups[tier][3 - i] = saved;
     }
 }
-
 
 void award_easy_race_points(int mode)
 {
@@ -484,14 +482,6 @@ void draw_race_statistics(void)
     race_exit_requested = 0;
 }
 int measure_text(const char *text);
-static inline unsigned char * id_eax(unsigned char *p) { return (unsigned char *)p; }
-static inline unsigned char * id_ebx(unsigned char *p) { return (unsigned char *)p; }
-static inline unsigned char gen_u1(void) { return (unsigned char)0; }
-static inline void use_u1(unsigned char x) { (void)x; }
-static inline unsigned short gen_u2(void) { return (unsigned short)0; }
-static inline void use_u2(unsigned short x) { (void)x; }
-static inline unsigned gen_u4(void) { return (unsigned)0; }
-static inline void use_u4(unsigned x) { (void)x; }
 void draw_statistics_rows(int count)
 {
     char text[20];
@@ -501,13 +491,13 @@ void draw_statistics_rows(int count)
     int row;
     for (row = 0; row < count; ++row) {
         if (row != current_profile) {
-            copy_menu_frame_pixels(id_ebx(menu_screen_buffer + (87 + row * 19) * 640) + 29, rank_header_rank, 31, 18);
-            copy_menu_frame_pixels(id_ebx(menu_screen_buffer + (87 + row * 19) * 640) + 61, rank_header_name, 101, 18);
-            copy_menu_frame_pixels(id_eax(menu_screen_buffer + (87 + row * 19) * 640) + 163, rank_header_points, 53, 18);
+            copy_menu_frame_pixels((menu_screen_buffer + (87 + row * 19) * 640) + 29, rank_header_rank, 31, 18);
+            copy_menu_frame_pixels((menu_screen_buffer + (87 + row * 19) * 640) + 61, rank_header_name, 101, 18);
+            copy_menu_frame_pixels((menu_screen_buffer + (87 + row * 19) * 640) + 163, rank_header_points, 53, 18);
         } else {
-            copy_menu_frame_pixels(id_ebx(menu_screen_buffer + (87 + row * 19) * 640) + 29, podium_header_rank, 31, 18);
-            copy_menu_frame_pixels(id_eax(menu_screen_buffer + (87 + row * 19) * 640) + 61, podium_header_name, 101, 18);
-            copy_menu_frame_pixels(id_eax(menu_screen_buffer + (87 + row * 19) * 640) + 163, podium_header_points, 53, 18);
+            copy_menu_frame_pixels((menu_screen_buffer + (87 + row * 19) * 640) + 29, podium_header_rank, 31, 18);
+            copy_menu_frame_pixels((menu_screen_buffer + (87 + row * 19) * 640) + 61, podium_header_name, 101, 18);
+            copy_menu_frame_pixels((menu_screen_buffer + (87 + row * 19) * 640) + 163, podium_header_points, 53, 18);
         }
         itoa(player_profiles[row].rank, text, 10);
         strcat(text, ".");
@@ -521,24 +511,17 @@ void draw_statistics_rows(int count)
         draw_bitmap_text(medium_font_graphic, record_font_widths, text,
                          (89 + row * 19) * 640 + 200 - measure_text(text));
     }
-    z0 = gen_u4(); use_u4(z0); z1 = gen_u4(); use_u4(z1); z2 = gen_u4(); use_u4(z2);
-    z3 = gen_u4(); use_u4(z3); z4 = gen_u4(); use_u4(z4); z5 = gen_u4(); use_u4(z5);
-    z6 = gen_u4(); use_u4(z6); z7 = gen_u4(); use_u4(z7); z8 = gen_u4(); use_u4(z8);
-    z9 = gen_u4(); use_u4(z9); z10 = gen_u4(); use_u4(z10); z11 = gen_u4(); use_u4(z11);
-    z12 = gen_u4(); use_u4(z12); z13 = gen_u4(); use_u4(z13); z14 = gen_u4(); use_u4(z14);
-    z15 = gen_u4(); use_u4(z15); z16 = gen_u4(); use_u4(z16); z17 = gen_u4(); use_u4(z17);
-    z18 = gen_u4(); use_u4(z18); z19 = gen_u4(); use_u4(z19); z20 = gen_u4(); use_u4(z20);
-    z21 = gen_u4(); use_u4(z21); z22 = gen_u4(); use_u4(z22); z23 = gen_u4(); use_u4(z23);
-    z24 = gen_u4(); use_u4(z24); z25 = gen_u4(); use_u4(z25); z26 = gen_u4(); use_u4(z26);
-    z27 = gen_u4(); use_u4(z27); z28 = gen_u4(); use_u4(z28);
+
+    
+
+    
+
+    
+
+    
+
+    
 }
-static inline int to_ebx(int v) { return (int)v; }
-static inline int to_eax(int v) { return (int)v; }
-static inline int to_edx(int v) { return (int)v; }
-static inline void clob_edx(void) {}
-static inline void bar0(void) {}
-static inline double gen_u8(void) { return (double)0; }
-static inline void use_u8(double x) { (void)x; }
 void draw_race_result_rows(int count, unsigned char *profiles)
 {
     char text[20];
@@ -547,19 +530,17 @@ void draw_race_result_rows(int count, unsigned char *profiles)
     unsigned char *color;
     int gap;
     int i;
-    use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8());
     memcpy(places, profiles, 4);
     i = count * 79;
     gap = (350 - i) / (count + 1);
     y0 = gap + 108;
     gap += 79;
-    use_u8(gen_u8());
     for (i = 0; i < count; ++i) {
         itoa(player_profiles[places[i]].rank, text, 10);
         strcat(text, ".");
         draw_bitmap_text(medium_font_graphic, record_font_widths, text,
                          (y0 + 52 + i * gap) * 640 + 420 - measure_text(text));
-        strcpy(text, player_profiles[to_eax(places[i])].name);
+        strcpy(text, player_profiles[(places[i])].name);
         strupr(text);
         draw_bitmap_text(medium_font_graphic, record_font_widths, text,
                          (y0 + 57 + i * gap) * 640 + 495);
@@ -567,22 +548,16 @@ void draw_race_result_rows(int count, unsigned char *profiles)
                               driver_portraits[player_profiles[places[i]].portrait],
                               64, 64);
         color = menu_screen_buffer + (y0 + i * gap) * 640 + 490;
-        bar0();
-        clob_edx();
         copy_menu_frame_words(color,
                               car_results_graphic + player_profiles[places[i]].car_model * 20800 + i * 5200,
                               100, 52);
     }
-    use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8());
-    use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8());
-    use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8());
     prepare_profile_menu_palette();
     if (places[0] == current_profile || multiplayer_enabled)
         color = copper_palette + player_profiles[places[0]].car_color * 3;
     else
         color = car_color_palette + player_profiles[places[0]].car_color * 3;
     build_result_palette_ramp(0x40, color[0], color[1], color[2]);
-    clob_edx();
     {
         int p1 = places[1];
         if (p1 == current_profile || multiplayer_enabled)
@@ -596,13 +571,11 @@ void draw_race_result_rows(int count, unsigned char *profiles)
     else
         color = car_color_palette + player_profiles[places[2]].car_color * 3;
     build_result_palette_ramp(0xe0, color[0], color[1], color[2]);
-    if (places[3] == to_edx(current_profile) || (multiplayer_enabled && signup_player_count > 3))
+    if (places[3] == current_profile || (multiplayer_enabled && signup_player_count > 3))
         color = copper_palette + player_profiles[places[3]].car_color * 3;
     else
         color = car_color_palette + player_profiles[places[3]].car_color * 3;
     build_result_palette_ramp(0xf0, color[0], color[1], color[2]);
-    use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4());
-    use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u4(gen_u4()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8());
 }
 
 void restore_menu_footer(void)

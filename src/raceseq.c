@@ -92,22 +92,6 @@ void broadcast_network_tick(void);
 
 #define RS_CANCEL        (*(volatile int *)&menu_cancel_requested)
 
-static inline int _pa(int x) { return (int)x; }
-static inline int _pd(int x) { return (int)x; }
-static inline int _ps(int x) { return (int)x; }
-static inline unsigned char * _pap(unsigned char *x) { return (unsigned char *)x; }
-static inline int _pi(int x) { return (int)x; }
-static inline int _g0(void) { return (int)0; }
-static inline void _g1(int x) { (void)x; }
-#define RS_SEGS_1()   do { _g1(_g0()); } while (0)
-#define RS_SEGS_2()   do { RS_SEGS_1(); RS_SEGS_1(); } while (0)
-#define RS_SEGS_4()   do { RS_SEGS_2(); RS_SEGS_2(); } while (0)
-#define RS_SEGS_8()   do { RS_SEGS_4(); RS_SEGS_4(); } while (0)
-#define RS_SEGS_16()  do { RS_SEGS_8(); RS_SEGS_8(); } while (0)
-#define RS_SEGS_32()  do { RS_SEGS_16(); RS_SEGS_16(); } while (0)
-#define RS_SEGS_36()  do { RS_SEGS_32(); RS_SEGS_4(); } while (0)
-#define RS_SEGS_70()  do { RS_SEGS_32(); RS_SEGS_32(); RS_SEGS_4(); RS_SEGS_2(); } while (0)
-#define RS_SEGS_162() do { RS_SEGS_32(); RS_SEGS_32(); RS_SEGS_32(); RS_SEGS_32(); RS_SEGS_32(); RS_SEGS_2(); } while (0)
 void run_race_sequence(int player_count)
 {
     char track_codes[19][4] = {
@@ -155,12 +139,12 @@ void run_race_sequence(int player_count)
         saved_game_buffer[0] = (unsigned char)current_profile;
         write_network_message(saved_game_buffer, 1, 19);
         free_memory(saved_game_buffer);
-        strcpy(text, track_shape_names[selected_tracks[_pa(current_mp_track_index)]]);
+        strcpy(text, track_shape_names[selected_tracks[current_mp_track_index]]);
         strcat(text, ".bpk");
         bpa_read("MENU.BPA", archive_scratch, text);
         bpk_decode(race_panel_buffer, archive_scratch);
         copy_menu_frame_pixels_sd(race_panel_buffer, menu_screen_buffer + 0xfb08, 360, 274);
-        strcpy(track_prefix, track_codes[_pa(selected_tracks[_pa(current_mp_track_index)])]);
+        strcpy(track_prefix, track_codes[(selected_tracks[current_mp_track_index])]);
         race_lap_count = 5;
         if (selected_tracks[current_mp_track_index] > 8)
             race_states[0].reverse_track = 1;
@@ -175,7 +159,7 @@ void run_race_sequence(int player_count)
             bpa_read("MENU.BPA", archive_scratch, text);
             bpk_decode(race_panel_buffer, archive_scratch);
             copy_menu_frame_pixels_sd(race_panel_buffer, menu_screen_buffer + 0xfb08, 360, 274);
-            strcpy(track_prefix, track_codes[_pa(race_track_choices[0])]);
+            strcpy(track_prefix, track_codes[(race_track_choices[0])]);
             race_lap_count = 4;
             break;
         case 1:
@@ -184,7 +168,7 @@ void run_race_sequence(int player_count)
             bpa_read("MENU.BPA", archive_scratch, text);
             bpk_decode(race_panel_buffer, archive_scratch);
             copy_menu_frame_pixels_sd(race_panel_buffer, menu_screen_buffer + 0xfb08, 360, 274);
-            strcpy(track_prefix, track_codes[_pa(race_track_choices[1])]);
+            strcpy(track_prefix, track_codes[(race_track_choices[1])]);
             race_lap_count = 5;
             break;
         case 2:
@@ -193,7 +177,7 @@ void run_race_sequence(int player_count)
             bpa_read("MENU.BPA", archive_scratch, text);
             bpk_decode(race_panel_buffer, archive_scratch);
             copy_menu_frame_pixels_sd(race_panel_buffer, menu_screen_buffer + 0xfb08, 360, 274);
-            strcpy(track_prefix, track_codes[_pa(race_track_choices[2])]);
+            strcpy(track_prefix, track_codes[(race_track_choices[2])]);
             race_lap_count = 6;
             break;
         case 3:
@@ -334,7 +318,7 @@ void run_race_sequence(int player_count)
         race_states[0].weapons_enabled = 0;
 
     for (i = 0; i < player_count; ++i) {
-        strcpy(race_states[i].name, player_profiles[_ps(lineup[i])].name);
+        strcpy(race_states[i].name, player_profiles[(lineup[i])].name);
         strupr(race_states[i].name);
         race_states[i].health = player_profiles[lineup[i]].damage;
         race_states[i].engine = player_profiles[lineup[i]].engine_level;
@@ -360,13 +344,13 @@ void run_race_sequence(int player_count)
             if (rand() % 5 == 0 && discounted_repairs)
                 race_states[i].side_bomb_count = 8;
         }
-        { int _lu = lineup[i]; int _cp = _pi(current_profile); if (_lu == _cp || multiplayer_enabled) {
-            unsigned char *rgb = _pap(copper_palette) + player_profiles[lineup[i]].car_color * 3;
+        { int _lu = lineup[i]; int _cp = current_profile; if (_lu == _cp || multiplayer_enabled) {
+            unsigned char *rgb = copper_palette + player_profiles[lineup[i]].car_color * 3;
             race_states[i].color_r = rgb[0];
             race_states[i].color_g = rgb[1];
             race_states[i].color_b = rgb[2];
         } else {
-            unsigned char *rgb = _pap(car_color_palette) + player_profiles[_lu].car_color * 3;
+            unsigned char *rgb = car_color_palette + player_profiles[_lu].car_color * 3;
             race_states[i].color_r = rgb[0];
             race_states[i].color_g = rgb[1];
             race_states[i].color_b = rgb[2];
@@ -421,7 +405,7 @@ void run_race_sequence(int player_count)
 
     race_states[0].money_pickup_value = 0;
     if (!multiplayer_enabled && player_profiles[current_profile].points <= max_points) {
-        if (_ps(result_race_class) == 0)
+        if (result_race_class == 0)
             race_states[0].money_pickup_value = 50;
         if (player_profiles[current_profile].rank > 0 && player_profiles[current_profile].rank < 6) {
             if (result_race_class == 1) race_states[0].money_pickup_value = 260;
@@ -527,7 +511,6 @@ void run_race_sequence(int player_count)
             max_points = player_profiles[i].points;
     }
 
-    RS_SEGS_36();
     if (!multiplayer_enabled &&
         player_profiles[current_profile].points <= max_points &&
         !result_current_disqualified) {
@@ -629,7 +612,7 @@ void run_race_sequence(int player_count)
 
     if (!multiplayer_enabled && player_profiles[current_profile].points > max_points) {
         race_bonus_award = race_states[network_profile_index].money_pickups * 400;
-        player_profiles[lineup[_pd(network_profile_index)]].last_income = race_bonus_award;
+        player_profiles[lineup[network_profile_index]].last_income = race_bonus_award;
     }
 
     if (multiplayer_enabled) {
@@ -640,7 +623,7 @@ void run_race_sequence(int player_count)
                 strcpy(menu_text[i], menu_text[i + 1]);
                 menu_item_states[i] = menu_item_states[i + 1];
             }
-            RS_SEGS_70();
+
             strcpy(menu_text[21], "-- ");
             strcat(menu_text[21], player_profiles[current_profile].name);
             strcat(menu_text[21], " completed the netgame.");
@@ -660,9 +643,9 @@ void run_race_sequence(int player_count)
                 strcpy(menu_text[21], "-- Multiplayer connection lost!");
             } else {
                 strcpy(menu_text[21], "-- ");
-                strcat(menu_text[21], track_names[multiplayer_race_tracks[_pa(current_mp_track_index)]]);
+                strcat(menu_text[21], track_names[multiplayer_race_tracks[current_mp_track_index]]);
                 strcat(menu_text[21], " race completed. Next race ");
-                strcat(menu_text[21], track_names[selected_tracks[_pa(current_mp_track_index)]]);
+                strcat(menu_text[21], track_names[selected_tracks[current_mp_track_index]]);
                 strcat(menu_text[21], ".");
             }
             menu_item_states[21] = 0;
@@ -788,5 +771,5 @@ void run_race_sequence(int player_count)
         return;
     }
     show_statistics_screen(0);
-    RS_SEGS_162();
+
 }

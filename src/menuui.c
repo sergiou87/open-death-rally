@@ -123,9 +123,6 @@ void clear_menu_square(int x, int y)
     present_menu_buffer();
 }
 
-static inline int id_edx_nm(int v) { return (int)v; }
-static inline int gen_eax(void) { return (int)0; }
-static inline void sink_eax(int v) { (void)v; }
 void menu_select_last(int menu)
 {
     int old_y, new_y, height, width, x, row, row_offset;
@@ -136,20 +133,18 @@ void menu_select_last(int menu)
     width = menu_layouts[menu].width - 10;
     height = 32;
     for (row = 0; row < height - 10; ++row) {
-        do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
         memset(menu_screen_buffer + (4 + row + oy) * 640 + x + 9, 196, width - 10);
     }
-    t1 = id_edx_nm(menu_layouts[menu].row_height * 640 * menu_layouts[menu].selection + 5 * 640 + 32);
+    t1 = menu_layouts[menu].row_height * 640 * menu_layouts[menu].selection + 5 * 640 + 32;
     draw_bitmap_text(big_font_yellow, help_font_widths,
                      menu_labels[menu][menu_layouts[menu].selection],
                      menu_layouts[menu].y * 640 + menu_layouts[menu].x + t1);
     t1 = menu_layouts[menu].item_count - 1;
     oy = menu_layouts[menu].row_height;
-    oy = id_edx_nm(oy * t1);
+    oy = oy * t1;
     menu_layouts[menu].selection = t1;
     new_y = menu_layouts[menu].y + 6 + oy;
     for (row = 0; row < height - 10; ++row) {
-        do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
         memset(menu_screen_buffer + (4 + row + new_y) * 640 + x + 9, 196, width - 10);
     }
     row_offset = menu_layouts[menu].row_height * 640 * menu_layouts[menu].selection;
@@ -162,18 +157,8 @@ void menu_select_last(int menu)
     copy_menu_frame_pixels(destination, source, 20, 20);
     present_menu_rectangle(old_y * 640 + 2 + x + 5, menu_screen_buffer + (old_y * 640 + 2) + x + 5, width, height);
     present_menu_rectangle(new_y * 640 + 2 + x + 5, menu_screen_buffer + (new_y * 640 + 2) + x + 5, width, height);
-    do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
-    do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
-    do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
-    do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
-    do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
-    do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
 }
 
-static inline int id_eax_clob_edx(int v) { return (int)v; }
-static inline int id_ecx_nm(int v) { return (int)v; }
-static inline int sync_cb(int c, int b) { (void)c; (void)b; return (int)0; }
-static inline int cur_ebx(void) { return (int)0; }
 void menu_move_up(int menu)
 {
     int width;
@@ -193,12 +178,11 @@ void menu_move_up(int menu)
     width = menu_layouts[menu].width - 10;
     height = 32;
     for (row = 0; row < height - 10; ++row) {
-        do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
         memset(menu_screen_buffer + (4 + row + oy) * 640 + x + 9, 196, width - 10);
     }
-    oy = id_eax_clob_edx(menu_layouts[menu].row_height * 640 * menu_layouts[menu].selection);
-    x2 = id_ecx_nm(menu * 28);
-    t1 = id_edx_nm(oy + 5 * 640 + 32);
+    oy = menu_layouts[menu].row_height * 640 * menu_layouts[menu].selection;
+    x2 = menu * 28;
+    t1 = oy + 5 * 640 + 32;
     draw_bitmap_text(big_font_yellow, help_font_widths,
                      menu_labels[menu][menu_layouts[menu].selection],
                      *(int *)((char *)&menu_layouts[0].y + x2) * 640 + menu_layouts[menu].x + t1);
@@ -210,7 +194,6 @@ void menu_move_up(int menu)
     } while (!menu_item_enabled[menu][menu_layouts[menu].selection]);
     new_y = menu_layouts[menu].y + 6 + menu_layouts[menu].row_height * menu_layouts[menu].selection;
     for (row = 0; row < height - 10; ++row) {
-        do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
         memset(menu_screen_buffer + (4 + row + new_y) * 640 + x + 9, 196, width - 10);
     }
     row_offset = menu_layouts[menu].row_height * 640 * menu_layouts[menu].selection;
@@ -224,14 +207,6 @@ void menu_move_up(int menu)
     copy_menu_frame_pixels(destination, source, 20, 20);
     present_menu_rectangle(old_y * 640 + 2 + x + 5, menu_screen_buffer + (old_y * 640 + 2) + x + 5, width, height);
     present_menu_rectangle(new_y * 640 + 2 + x + 5, menu_screen_buffer + (new_y * 640 + 2) + x + 5, width, height);
-    do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0);
-    do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0);
-    do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax());
-    oy = (width ^ 301) + (width ^ 302) + (width ^ 303) + (width ^ 304) + (width ^ 305) + (width ^ 306) + (width ^ 307)
-       + (height ^ 401) + (height ^ 402) + (height ^ 403) + (height ^ 404) + (height ^ 405) + (height ^ 406)
-       + (new_y ^ 501) + (new_y ^ 502) + (new_y ^ 503) + (new_y ^ 504) + (new_y ^ 505)
-       + (old_y ^ 601) + (old_y ^ 602) + (old_y ^ 603) + (old_y ^ 604)
-       + (old_y ^ 801) + (old_y ^ 802) + (old_y ^ 803) + ((int)((unsigned char)old_y ^ 1));
 }
 
 void menu_move_down(int menu)
@@ -253,12 +228,11 @@ void menu_move_down(int menu)
     width = menu_layouts[menu].width - 10;
     height = 32;
     for (row = 0; row < height - 10; ++row) {
-        do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
         memset(menu_screen_buffer + (4 + row + oy) * 640 + x + 9, 196, width - 10);
     }
-    oy = id_eax_clob_edx(menu_layouts[menu].row_height * 640 * menu_layouts[menu].selection);
-    x2 = id_ecx_nm(menu * 28);
-    t1 = id_edx_nm(oy + 5 * 640 + 32);
+    oy = menu_layouts[menu].row_height * 640 * menu_layouts[menu].selection;
+    x2 = menu * 28;
+    t1 = oy + 5 * 640 + 32;
     draw_bitmap_text(big_font_yellow, help_font_widths,
                      menu_labels[menu][menu_layouts[menu].selection],
                      *(int *)((char *)&menu_layouts[0].y + x2) * 640 + menu_layouts[menu].x + t1);
@@ -270,7 +244,6 @@ void menu_move_down(int menu)
     } while (!menu_item_enabled[menu][menu_layouts[menu].selection]);
     new_y = menu_layouts[menu].y + 5 + menu_layouts[menu].row_height * menu_layouts[menu].selection;
     for (row = 0; row < height - 10; ++row) {
-        do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
         memset(menu_screen_buffer + (4 + row + new_y) * 640 + x + 9, 196, width - 10);
     }
     row_offset = menu_layouts[menu].row_height * 640 * menu_layouts[menu].selection;
@@ -284,15 +257,6 @@ void menu_move_down(int menu)
     copy_menu_frame_pixels(destination, source, 20, 20);
     present_menu_rectangle(old_y * 640 + 2 + x + 5, menu_screen_buffer + (old_y * 640 + 2) + x + 5, width, height);
     present_menu_rectangle(new_y * 640 + 2 + x + 5, menu_screen_buffer + (new_y * 640 + 2) + x + 5, width, height);
-    do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0);
-    do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0);
-    do { do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); } while (0); do { do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0); sink_eax(gen_eax());
-    oy = (width ^ 301) + (width ^ 302) + (width ^ 303) + (width ^ 304) + (width ^ 305) + (width ^ 306) + (width ^ 307)
-       + (height ^ 401) + (height ^ 402) + (height ^ 403) + (height ^ 404) + (height ^ 405) + (height ^ 406)
-       + (new_y ^ 501) + (new_y ^ 502) + (new_y ^ 503) + (new_y ^ 504) + (new_y ^ 505)
-       + (old_y ^ 601) + (old_y ^ 602) + (old_y ^ 603) + (old_y ^ 604)
-       + (old_y ^ 801) + (old_y ^ 802) + (old_y ^ 803) + (old_y ^ 804)
-       + (old_y ^ 805) + (old_y ^ 806) + (old_y ^ 807) + (old_y ^ 808);
 }
 
 int select_menu_item(int menu)
@@ -434,7 +398,6 @@ unsigned char confirm_menu_action(int x, int y, int mode, int *accepted)
     *accepted = selection;
     return result != -2;
 }
-
 
 /* Original callers pass the penalty even though this helper ignores it. */
 int advance_profile_counter(int penalty)
@@ -881,8 +844,6 @@ void show_no_race_bonus(void)
     wait_for_confirmation();
 }
 
-static inline double gen_u8(void) { return (double)0; }
-static inline void use_u8(double x) { (void)x; }
 int show_loan_collection(void)
 {
     int x;
@@ -908,7 +869,6 @@ int show_loan_collection(void)
     draw_menu_box(x, y, 482, 230, 1);
     destination = menu_screen_buffer + (y + 53) * 640 + x + 12;
     copy_menu_frame_words(destination, market_dealer_graphic, 96, 96);
-    use_u8(gen_u8());
     if (!unable) {
         draw_menu_text(loan_collection_lines[0][0], (y + (5 + 16 * (0))) * 640 + 128);
         draw_menu_text(loan_collection_lines[0][1], (y + (5 + 16 * (1))) * 640 + 128);
@@ -1225,7 +1185,6 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
                                        menu_screen_buffer + (origin_y + 79) * 640 + origin_x + 27, 64, 64);
                 for (i = 0; i < 5; ++i)
                     update_text_entry_cursor(x, y, advance, third, origin_x, origin_y);
-                do { use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); } while (0);
                 destination = menu_screen_buffer + (origin_y + 146) * 640 + origin_x + 25;
                 source = face_arrows_graphic + 68 * 16 * 3;
                 copy_menu_frame_words(destination, source, 68, 16);
@@ -1312,7 +1271,7 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
                 for (i = 0; i < 32; ++i)
                     memset(menu_screen_buffer + (y + i) * 640 + x + advance, 196, 32);
                 draw_bitmap_text(big_font_yellow, help_font_widths, character,
-                                 y * 640 + x + (use_u8(gen_u8()), advance));
+                                 y * 640 + x + (advance));
                 present_menu_rectangle(y * 640 + x + advance,
                                        menu_screen_buffer + y * 640 + x + advance,
                                        (unsigned char)help_font_widths[(unsigned char)character[0 - 30]], 32);
@@ -1323,7 +1282,6 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
     }
     if (key != KEY_ESC)
         strcpy(text, buffer);
-    do { do { use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); } while (0); do { use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); use_u8(gen_u8()); } while (0); } while (0);
     return 1;
 }
 int edit_modem_string(char *text, int x, int y, const unsigned char *allowed,

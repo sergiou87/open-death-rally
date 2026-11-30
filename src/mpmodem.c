@@ -10,9 +10,6 @@
 #include "fixed.h"
 #include "soundcfg.h"
 
-static inline char * _mp_ecx0(char *p) { return (char *)p; }
-static inline const char * _mp_ebx0(const char *p) { return (const char *)p; }
-
 void configure_multiplayer_game(int choice)
 {
     char money_text[10];
@@ -280,8 +277,8 @@ int open_network_connection(void)
         for (item = 0; item < 21; ++item) {
             strcpy(destination, source);
             menu_item_states[item] = menu_item_states[item + 1];
-            destination = _mp_ecx0(destination + 150);
-            source = _mp_ebx0(source + 150);
+            destination = destination + 150;
+            source = source + 150;
         }
         strcpy(menu_text[21], "-- ");
         strcat(menu_text[21], player_profiles[current_profile].name);
@@ -384,8 +381,6 @@ void toggle_network_connection(void)
     }
 }
 
-static inline int hh_eax(void) { return (int)0; }
-static inline void dd_eax(int v) { (void)v; }
 void toggle_serial_connection(void)
 {
     int y, x;
@@ -393,13 +388,11 @@ void toggle_serial_connection(void)
     int state, status, key, ticks;
     x = 151;
     y = 197;
-    hr_eax = hh_eax();
+
     if (multiplayer_enabled) {
-        dd_eax(hr_eax);
         leave_network_game();
         return;
     }
-    dd_eax(hr_eax);
     if (!detect_uart(network_serial_port)) {
         show_connection_error(0);
         return;
@@ -722,14 +715,6 @@ void dial_modem(void)
     }
 }
 
-static inline unsigned char gen_u1(void) { return (unsigned char)0; }
-static inline void use_u1(unsigned char x) { (void)x; }
-static inline unsigned short gen_u2(void) { return (unsigned short)0; }
-static inline void use_u2(unsigned short x) { (void)x; }
-static inline unsigned gen_u4(void) { return (unsigned)0; }
-static inline void use_u4(unsigned x) { (void)x; }
-static inline double gen_u8(void) { return (double)0; }
-static inline void use_u8(double x) { (void)x; }
 void answer_modem(void)
 {
     int ticks;
@@ -743,7 +728,6 @@ void answer_modem(void)
     int rows;
     int state;
     char command[24];
-    use_u2(gen_u2());
     strcpy(command, "ATE1X1V1S0=0");
     terminator[1] = 0;
     terminator[0] = 13;
@@ -775,7 +759,6 @@ void answer_modem(void)
         draw_menu_box(x, y, 275, 65, 1);
         draw_bitmap_text(small_font_white, notice_font_widths, "Waiting for call...",
                          (y + 13) * 640 + x + 40);
-        use_u4(gen_u4());
         draw_bitmap_text(small_font_white, notice_font_widths, "Press ESC to abort",
                          (y + 30) * 640 + x + 40);
         draw_confirmation_marker(x + 15, y + 19);
@@ -787,7 +770,6 @@ void answer_modem(void)
             if (match_modem_response("RING")) {
                 for (rows = 0; rows != 10240; rows += 640)
                     memset(menu_screen_buffer + (y + 13) * 640 + x + 40 + rows, 196, 216);
-                use_u1(gen_u1());
                 draw_bitmap_text(small_font_white, notice_font_widths, "Establishing connection",
                                  (y + 13) * 640 + x + 40);
                 present_menu_buffer();
@@ -795,12 +777,10 @@ void answer_modem(void)
                 strcat(command, terminator);
                 send_modem_command(command);
                 reset_modem_response();
-                use_u2(gen_u2()); use_u8(gen_u8()); use_u1(gen_u1());
             }
             if (match_modem_response("NO CARRIER")) {
                 for (rows = 0; rows != 10240; rows += 640)
                     memset(menu_screen_buffer + (y + 13) * 640 + x + 40 + rows, 196, 216);
-                use_u8(gen_u8()); use_u8(gen_u8());
                 draw_bitmap_text(small_font_white, notice_font_widths, "Waiting for call...",
                                  (y + 13) * 640 + x + 40);
                 present_menu_buffer();
@@ -813,7 +793,6 @@ void answer_modem(void)
             update_menu_frame();
             draw_confirmation_marker(x + 15, y + 19);
         }
-        use_u8(gen_u8()); use_u8(gen_u8());
         reset_network_buffers();
         status = 0;
         ticks = 0;
