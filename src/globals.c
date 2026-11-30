@@ -32,7 +32,7 @@ int menu_palette_ticks = 0;
 int video_bank_kind = 0;
 int modem_tone_dialing = 1;
 int game_difficulty = 1;
-int shop_action_state[3] = { 0, 0, 0 };
+int shop_action_state[5] = { 0, 0, 0, 0, 0 };
 
 int hit_target_profile = 0;
 int result_current_disqualified = 0;
