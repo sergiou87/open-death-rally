@@ -10,6 +10,25 @@ unsigned char joystick_state[9] = { 0 };
 static SDL_GameController *g_controller = NULL;
 static SDL_Joystick *g_joystick = NULL;
 
+static PlatformInputMethod g_last_input_method =
+#if defined(__SWITCH__) || defined(__vita__)
+    PLATFORM_INPUT_GAMEPAD;
+#else
+    PLATFORM_INPUT_KEYBOARD;
+#endif
+
+static PlatformGamepadType g_gamepad_type =
+#if defined(__SWITCH__)
+    PLATFORM_GAMEPAD_NINTENDO;
+#elif defined(__vita__)
+    PLATFORM_GAMEPAD_PLAYSTATION;
+#else
+    PLATFORM_GAMEPAD_XBOX;
+#endif
+
+static unsigned char g_btn_down[PLATFORM_BTN_COUNT];
+static unsigned char g_btn_pressed[PLATFORM_BTN_COUNT];
+
 /* Single-byte latches matching the original DOS keyboard ISR (kbdirq.s / kbdlow.s). */
 static unsigned char pending_scan_code = 0;
 static unsigned char pending_ascii_code = 0;
@@ -218,9 +237,60 @@ static unsigned char sdl_key_to_ascii(const SDL_Keysym *ks)
     }
 }
 
+static PlatformGamepadType detect_gamepad_type(SDL_GameController *ctrl)
+{
+#if defined(__SWITCH__)
+    (void)ctrl;
+    return PLATFORM_GAMEPAD_NINTENDO;
+#elif defined(__vita__)
+    (void)ctrl;
+    return PLATFORM_GAMEPAD_PLAYSTATION;
+#else
+    if (!ctrl)
+        return PLATFORM_GAMEPAD_XBOX;
+    switch (SDL_GameControllerGetType(ctrl)) {
+    case SDL_CONTROLLER_TYPE_PS3:
+    case SDL_CONTROLLER_TYPE_PS4:
+    case SDL_CONTROLLER_TYPE_PS5:
+        return PLATFORM_GAMEPAD_PLAYSTATION;
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_PRO:
+#if SDL_VERSION_ATLEAST(2, 24, 0)
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+    case SDL_CONTROLLER_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+#endif
+        return PLATFORM_GAMEPAD_NINTENDO;
+    default:
+        return PLATFORM_GAMEPAD_XBOX;
+    }
+#endif
+}
+
+static int sdl_controller_btn_to_platform(Uint8 btn)
+{
+    switch (btn) {
+    case SDL_CONTROLLER_BUTTON_A:             return PLATFORM_BTN_A;
+    case SDL_CONTROLLER_BUTTON_B:             return PLATFORM_BTN_B;
+    case SDL_CONTROLLER_BUTTON_X:             return PLATFORM_BTN_X;
+    case SDL_CONTROLLER_BUTTON_Y:             return PLATFORM_BTN_Y;
+    case SDL_CONTROLLER_BUTTON_START:         return PLATFORM_BTN_START;
+    case SDL_CONTROLLER_BUTTON_BACK:          return PLATFORM_BTN_BACK;
+    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:  return PLATFORM_BTN_LB;
+    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return PLATFORM_BTN_RB;
+    case SDL_CONTROLLER_BUTTON_DPAD_UP:       return PLATFORM_BTN_DPAD_UP;
+    case SDL_CONTROLLER_BUTTON_DPAD_DOWN:     return PLATFORM_BTN_DPAD_DOWN;
+    case SDL_CONTROLLER_BUTTON_DPAD_LEFT:     return PLATFORM_BTN_DPAD_LEFT;
+    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT:    return PLATFORM_BTN_DPAD_RIGHT;
+    default:                                  return -1;
+    }
+}
+
 static void sync_joystick_availability(void)
 {
     joystick_enabled = (g_controller != NULL || g_joystick != NULL) ? 1 : 0;
+    if (g_controller) {
+        g_gamepad_type = detect_gamepad_type(g_controller);
+    }
     if (joystick_enabled) {
         joystick_center_x = 512;
         joystick_center_y = 512;
@@ -277,6 +347,7 @@ void platform_input_handle_event(const void *sdl_event)
 
     if (ev->type == SDL_KEYDOWN) {
         unsigned char dos = sdl_scancode_to_dos(ev->key.keysym.scancode);
+        g_last_input_method = PLATFORM_INPUT_KEYBOARD;
         if (dos) {
             keyboard_state[dos] = 1;
             g_sdl_key_down[dos] = 1;
@@ -294,10 +365,38 @@ void platform_input_handle_event(const void *sdl_event)
                 pending_scan_code = 0;
             }
         }
+    } else if (ev->type == SDL_CONTROLLERBUTTONDOWN) {
+        int btn = sdl_controller_btn_to_platform(ev->cbutton.button);
+        g_last_input_method = PLATFORM_INPUT_GAMEPAD;
+        if (btn >= 0 && btn < PLATFORM_BTN_COUNT) {
+            g_btn_down[btn] = 1;
+            g_btn_pressed[btn] = 1;
+        }
+    } else if (ev->type == SDL_CONTROLLERBUTTONUP) {
+        int btn = sdl_controller_btn_to_platform(ev->cbutton.button);
+        if (btn >= 0 && btn < PLATFORM_BTN_COUNT) {
+            g_btn_down[btn] = 0;
+        }
+    } else if (ev->type == SDL_CONTROLLERAXISMOTION) {
+        if (ev->caxis.value > 16000 || ev->caxis.value < -16000) {
+            g_last_input_method = PLATFORM_INPUT_GAMEPAD;
+        }
+    } else if (ev->type == SDL_JOYBUTTONDOWN && !g_controller) {
+        g_last_input_method = PLATFORM_INPUT_GAMEPAD;
+        if (ev->jbutton.button < 4) {
+            g_btn_down[ev->jbutton.button] = 1;
+            g_btn_pressed[ev->jbutton.button] = 1;
+        }
+    } else if (ev->type == SDL_JOYBUTTONUP && !g_controller) {
+        if (ev->jbutton.button < 4) {
+            g_btn_down[ev->jbutton.button] = 0;
+        }
     } else if (ev->type == SDL_WINDOWEVENT &&
                ev->window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
         memset((void *)keyboard_state, 0, sizeof(keyboard_state));
         memset(g_sdl_key_down, 0, sizeof(g_sdl_key_down));
+        memset(g_btn_down, 0, sizeof(g_btn_down));
+        memset(g_btn_pressed, 0, sizeof(g_btn_pressed));
         key_latch_clear();
     } else if (ev->type == SDL_CONTROLLERDEVICEADDED && !g_controller) {
         g_controller = SDL_GameControllerOpen(ev->cdevice.which);
@@ -436,4 +535,57 @@ int platform_read_gameport_buttons(void)
         if (SDL_JoystickGetButton(g_joystick, 3)) bits &= ~GAMEPORT_BUTTON_4;
     }
     return bits;
+}
+
+PlatformInputMethod platform_input_get_last_method(void)
+{
+    return g_last_input_method;
+}
+
+PlatformGamepadType platform_input_get_gamepad_type(void)
+{
+    return g_gamepad_type;
+}
+
+int platform_input_has_gamepad(void)
+{
+    return (g_controller != NULL || g_joystick != NULL) ? 1 : 0;
+}
+
+int platform_input_consume_button(PlatformGamepadButton btn)
+{
+    int pressed;
+
+    platform_pump_events();
+    if (btn < 0 || btn >= PLATFORM_BTN_COUNT)
+        return 0;
+    pressed = g_btn_pressed[btn];
+    g_btn_pressed[btn] = 0;
+    return pressed;
+}
+
+int platform_input_is_button_down(PlatformGamepadButton btn)
+{
+    platform_pump_events();
+    if (btn < 0 || btn >= PLATFORM_BTN_COUNT)
+        return 0;
+    return g_btn_down[btn];
+}
+
+void platform_input_clear_buttons(void)
+{
+    memset(g_btn_pressed, 0, sizeof(g_btn_pressed));
+}
+
+int platform_prompt_text(const char *title, char *out_buf, int max_len,
+                         const unsigned char *allowed)
+{
+    (void)title;
+    (void)out_buf;
+    (void)max_len;
+    (void)allowed;
+    /* Native platform on-screen keyboards (e.g. Nintendo Switch swkbd, PS Vita
+     * SceImeDialog, or mobile/Steam Deck native IME) can be wired here and
+     * return 1 (confirmed) or 0 (cancelled). Return -1 to use the built-in OSK. */
+    return -1;
 }

@@ -46,12 +46,50 @@ void platform_audio_lock(void);
 void platform_audio_unlock(void);
 
 /* Input */
+typedef enum {
+    PLATFORM_INPUT_KEYBOARD = 0,
+    PLATFORM_INPUT_GAMEPAD
+} PlatformInputMethod;
+
+typedef enum {
+    PLATFORM_GAMEPAD_XBOX = 0,
+    PLATFORM_GAMEPAD_PLAYSTATION,
+    PLATFORM_GAMEPAD_NINTENDO
+} PlatformGamepadType;
+
+typedef enum {
+    PLATFORM_BTN_A = 0,
+    PLATFORM_BTN_B,
+    PLATFORM_BTN_X,
+    PLATFORM_BTN_Y,
+    PLATFORM_BTN_START,
+    PLATFORM_BTN_BACK,
+    PLATFORM_BTN_LB,
+    PLATFORM_BTN_RB,
+    PLATFORM_BTN_DPAD_UP,
+    PLATFORM_BTN_DPAD_DOWN,
+    PLATFORM_BTN_DPAD_LEFT,
+    PLATFORM_BTN_DPAD_RIGHT,
+    PLATFORM_BTN_COUNT
+} PlatformGamepadButton;
+
 int platform_input_init(void);
 void platform_input_shutdown(void);
 void platform_input_begin_pump(void);
 void platform_input_handle_event(const void *sdl_event);
 void platform_input_end_pump(void);
 int platform_read_gameport_buttons(void);
+PlatformInputMethod platform_input_get_last_method(void);
+PlatformGamepadType platform_input_get_gamepad_type(void);
+int platform_input_has_gamepad(void);
+int platform_input_consume_button(PlatformGamepadButton btn);
+int platform_input_is_button_down(PlatformGamepadButton btn);
+void platform_input_clear_buttons(void);
+
+/* Native platform on-screen keyboard hook.
+ * Returns 1 on confirm, 0 on cancel, -1 if no native OSK is available. */
+int platform_prompt_text(const char *title, char *out_buf, int max_len,
+                         const unsigned char *allowed);
 
 /* Timer */
 void platform_timer_init(void);

@@ -69,12 +69,6 @@ int read_key_pair(void)
             if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_2)) {
                 stick = 1;
             }
-            if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_3)) {
-                stick = 0x1c;
-            }
-            if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_4)) {
-                stick = 1;
-            }
         }
         if (now >= joystick_repeat_until) {
             if (stick) {
@@ -150,12 +144,6 @@ unsigned char read_key(void)
                 stick = 0x1c;
             }
             if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_2)) {
-                stick = 1;
-            }
-            if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_3)) {
-                stick = 0x1c;
-            }
-            if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_4)) {
                 stick = 1;
             }
         }
