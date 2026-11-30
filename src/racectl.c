@@ -32,7 +32,7 @@ extern volatile int race_control_pending;
 #define race_input_missed_ticks race_control_pending
 extern int race_network_output_active;
 extern int race_network_input_active;
-extern unsigned char joystick_state[8];
+extern unsigned char joystick_state[9];
 void read_race_joystick(void);
 
 void poll_race_controls(void)

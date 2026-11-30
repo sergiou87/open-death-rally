@@ -14,7 +14,7 @@ unsigned char key_f3_pressed = 0;
 unsigned char key_f4_pressed = 0;
 unsigned char key_f5_pressed = 0;
 unsigned char key_f12_pressed = 0;
-int joystick_state = 0;
+unsigned char joystick_state[9] = { 0 };
 
 static void sync_special_keys(void)
 {
