@@ -185,7 +185,6 @@ void leave_multiplayer_menu(int mode);
         (unsigned char)((fixed_multiply_rounded(normalized_menu_palette[i][0], gain) + 32768) >> 16), \
         (unsigned char)i)
 
-/* Zero-byte register tie-break guides for Watcom 10.6. */
 
 void show_multiplayer_results_screen(void)
 {

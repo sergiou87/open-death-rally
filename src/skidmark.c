@@ -136,7 +136,6 @@ void load_race_assets_from_disk_unused(void)
         }
         fclose(fp);
     }
-    /* Align Watcom 10.6 ConfList/ShellSort tie-breaking with the original TU. */
 
     
 

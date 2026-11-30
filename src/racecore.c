@@ -1460,7 +1460,6 @@ static int check_car_wall_mask(unsigned char *mask_ptr, unsigned char *spr_ptr)
     return 15;
 }
 
-/* Zero-byte Watcom 10.6 temp-list / SEGS / FinalSortTemps scheduling hints. */
 
 void update_car_physics(void)
 {

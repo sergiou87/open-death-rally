@@ -384,7 +384,7 @@ void toggle_network_connection(void)
 void toggle_serial_connection(void)
 {
     int y, x;
-    int hr_eax;
+
     int state, status, key, ticks;
     x = 151;
     y = 197;

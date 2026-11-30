@@ -813,7 +813,6 @@ void wipe_menu_background(void);
         (unsigned char)((fixed_multiply_rounded(normalized_menu_palette[i][0], gain) + 32768) >> 16), \
         (unsigned char)i)
 
-/* Zero-byte N_TEMP ShellSort tie-break guide for Watcom 10.6 (i @ 0x5c, volume @ 0x60). */
 
 void run_singleplayer_signup(void)
 {

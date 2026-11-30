@@ -439,7 +439,6 @@ extern int race_network_output_active;
 void draw_lamp_overlay(void)
 {
     unsigned char *destination;
-    int h_ebx, h_ecx;
     unsigned char *source;
     if (race_elapsed_ticks > 10 && race_elapsed_ticks <= 130) {
         if (start_horn_played == 0) {
@@ -522,10 +521,9 @@ int draw_hud_number(const unsigned char *glyphs, int width, int height, int valu
     int glyph_size;
     unsigned char *destination;
     const unsigned char *source;
-    int hs5;
     int tgs;
-    int r4, hs4;
-    int r7, hs7;
+    int r4;
+    int r7;
     glyph_size = (tgs = width * height);
     if (value < 0)
         value = 0;
@@ -1750,7 +1748,6 @@ static void clear_zoom_right(int row, int x)
     }
 }
 
-/* Zero-byte N_TEMP ShellSort tie-break guides for Watcom 10.6. */
 
 void play_race_intro_effect(void)
 {

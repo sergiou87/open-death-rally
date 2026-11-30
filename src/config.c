@@ -917,7 +917,6 @@ void wait_network_drain(void);
 void read_cdrom_path(void);
 int check_cd_identification(void);
 
-/* Zero-byte Watcom 10.6 register tie-breakers and N_TEMP ShellSort guides. */
 
 void run_game(void)
 {

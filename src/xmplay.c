@@ -108,7 +108,6 @@ extern unsigned char *xm_pattern_ptr;
 
 #define XM_ABS(v) ((v) > 0 ? (v) : -(v))
 
-/* Zero-byte Watcom 10.6 register/scheduling constraint annotations */
 
 void update_xm_music(void)
 {
