@@ -17,8 +17,6 @@
 
 extern long get_menu_file_length(const char *filename);
 
-
-
 void load_configuration(void)
 {
     int size, file, count;
@@ -467,7 +465,6 @@ void initialize_default_configuration(void)
     save_configuration();
 }
 
-
 void load_screen_palette(const char *entry)
 {
     unsigned char palette[768];
@@ -894,15 +891,11 @@ void read_cdrom_path(void)
     data_source_kind = 1;
 }
 
-
-
 int check_cd_identification(void)
 {
     /* Original CD-ROM DRM check is disabled; data files are loaded via --data. */
     return 1;
 }
-
-
 
 extern int network_menu_ready;
 extern int network_io_mode;
@@ -924,24 +917,7 @@ void wait_network_drain(void);
 void read_cdrom_path(void);
 int check_cd_identification(void);
 
-
 /* Zero-byte Watcom 10.6 register tie-breakers and N_TEMP ShellSort guides. */
-static inline const char * pin_edx_cp(const char *p) { return (const char *)p; }
-static inline const char * pin_ecx_cp(const char *p) { return (const char *)p; }
-static inline int pin_ecx(int v) { return (int)v; }
-static inline int pin_esi(int v) { return (int)v; }
-
-static inline unsigned char gen_u1(void) { return (unsigned char)0; }
-static inline void use_u1(unsigned char x) { (void)x; }
-#define U1() use_u1(gen_u1())
-
-static inline int gen_u4(void) { return (int)0; }
-static inline void use_u4(int x) { (void)x; }
-#define U4() use_u4(gen_u4())
-
-static inline double gen_u8(void) { return (double)0; }
-static inline void use_u8(double x) { (void)x; }
-#define U8() use_u8(gen_u8())
 
 void run_game(void)
 {
@@ -973,7 +949,7 @@ void run_game(void)
     printf("\nLoading music & effects, please wait...\n");
     play_startup_animation();
     load_mixer_context(1, "MEN-MUS.CMF", 2, "MEN-SAM.CMF", 5);
-    U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4();
+
     set_music_gain(music_volume);
     set_effects_gain(menu_sound_volume);
     set_music_position(0x2d00);
@@ -1017,7 +993,7 @@ void run_game(void)
     load_race_menu_graphics();
     fade_screen_out();
     load_default_menu_palette();
-    U1(); U4(); U4(); U1(); U4(); U4(); U1(); U4(); U4();
+
     build_menu_palette_ramp(
         copper_palette[player_profiles[current_profile].car_color * 3],
         copper_palette[player_profiles[current_profile].car_color * 3 + 1],
@@ -1035,14 +1011,14 @@ void run_game(void)
          i < 21; ++i) {
         strcpy(dst, src);
         dst += 150;
-        src = pin_ecx_cp(src) + 150;
+        src = src + 150;
         menu_item_states[i] = menu_item_states[i + 1];
     }
-    U1();
+
     strcpy(menu_text[21], "    Developed by Remedy Entertainment for Apogee Software");
     menu_item_states[21] = 1;
     for (i = 0, dst = menu_text[i], src = menu_text[i + 1];
-         i < 21; dst += 150, src = pin_edx_cp(src) + 150, ++i) {
+         i < 21; dst += 150, src = src + 150, ++i) {
         strcpy(dst, src);
         menu_item_states[i] = menu_item_states[i + 1];
     }
@@ -1062,7 +1038,7 @@ void run_game(void)
     }
     strcpy(menu_text[21], "");
     menu_item_states[21] = 1;
-    U1(); U1(); U1(); U1(); U4(); U4(); U4(); U4();
+
     restore_menu_panel(0, 371, 639, 109);
     draw_lower_menu_items();
     while (!quit) {
@@ -1082,7 +1058,7 @@ void run_game(void)
                         (unsigned char)((fixed_multiply_rounded(normalized_menu_palette[i][0], ((step * 2) << 16)) + 32768) >> 16),
                         (unsigned char)i);
             }
-            U8(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4();
+
             main_menu_intro_fade = 0;
             if (racing_menu_exit) {
                 racing_menu_exit = 0;
@@ -1128,7 +1104,7 @@ void run_game(void)
                 if (key == KEY_ESC)
                     break;
             }
-            U1(); U1(); U1(); U4(); U4(); U4(); U4(); U4(); U4();
+
             run_singleplayer_menu();
             break;
         case -1:
@@ -1167,7 +1143,7 @@ void run_game(void)
             strcat(menu_text[21], player_profiles[current_profile].name);
             strcat(menu_text[21], " aborted current netgame.");
             menu_item_states[21] = 0;
-            switch (pin_ecx(network_io_mode)) {
+            switch (network_io_mode) {
             case 2:
                 write_network_message((const unsigned char *)menu_text[21], 100, 6);
                 break;
@@ -1184,10 +1160,10 @@ void run_game(void)
         }
         wait_network_drain();
         shutdown_multiplayer();
-        multiplayer_enabled = pin_esi(0);
+        multiplayer_enabled = 0;
         network_io_mode = 0;
     }
-    U1(); U4();
+
     fade_screen_and_audio_out();
     save_configuration();
     release_menu_buffers();

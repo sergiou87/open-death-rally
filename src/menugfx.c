@@ -12,8 +12,6 @@
 #include "profile.h"
 #include "blit.h"
 
-
-
 void broadcast_network_tick(void)
 {
     if (multiplayer_enabled && network_io_mode == 2)
@@ -167,21 +165,6 @@ void wait_vga_retrace(void);
     "jnz w2" \
     "sti" \
     modify exact [eax edx];
-static inline unsigned char gen_u1(void) { return (unsigned char)0; }
-static inline void use_u1(unsigned char x) { (void)x; }
-static inline unsigned short gen_u2(void) { return (unsigned short)0; }
-static inline void use_u2(unsigned short x) { (void)x; }
-static inline unsigned gen_u4(void) { return (unsigned)0; }
-static inline void use_u4(unsigned x) { (void)x; }
-static inline float gen_f4(void) { return (float)0; }
-static inline void use_f4(float x) { (void)x; }
-static inline double gen_u8(void) { return (double)0; }
-static inline void use_u8(double x) { (void)x; }
-#define U1() use_u1(gen_u1())
-#define U2() use_u2(gen_u2())
-#define U4() use_u4(gen_u4())
-#define F4() use_f4(gen_f4())
-#define U8() use_u8(gen_u8())
 
 void play_animation(const char *filename, unsigned char mode, const char *music,
                     unsigned char channel, const char *effects, unsigned char skippable,
@@ -218,12 +201,12 @@ void play_animation(const char *filename, unsigned char mode, const char *music,
     lo = getc(file);
     hi = getc(file);
     animation_frame_count = (hi << 8) + lo;
-    U8(); U8();
+
     animation_sounds = allocate_memory(animation_frame_count);
     animation_delays = allocate_memory(animation_frame_count);
     for (i = 0; i < animation_frame_count; ++i)
         animation_sounds[i] = getc(file);
-    F4(); F4();
+
     for (i = 0; i < animation_frame_count; ++i)
         animation_delays[i] = getc(file);
     for (k = 0; k < 255; ++k) {
@@ -235,7 +218,7 @@ void play_animation(const char *filename, unsigned char mode, const char *music,
     bpa_read("MENU.BPA", animation_input, "FRAMES.BPK");
     bpk_decode_slice(768, 0, frame_palette, animation_input);
     bpk_decode_slice(SCREEN_SIZE, PALETTE_BYTES, VGA_FRAMEBUFFER, animation_input);
-    U4(); U4(); U4(); U4(); U4(); U4();
+
     for (k = 0, j = 0; k < 16; ++k, j += 3) {
         int g = frame_palette[j + 1];
         int r = frame_palette[j];
@@ -245,7 +228,7 @@ void play_animation(const char *filename, unsigned char mode, const char *music,
         outp(VGA_DAC_DATA, g);
         outp(VGA_DAC_DATA, b);
     }
-    U4(); U4(); U4(); U4(); U4(); U4(); U2(); U2(); F4(); F4();
+
     for (animation_frame_index = 0; animation_frame_index < animation_frame_count; ++animation_frame_index) {
         { unsigned char _k = read_key(); if (skippable && _k) break; }
         start_tick = timer_get_ticks();
@@ -253,7 +236,7 @@ void play_animation(const char *filename, unsigned char mode, const char *music,
         hi = getc(file);
         fread(animation_input, (hi << 8) + lo, 1, file);
         decode_animation_frame();
-        U2(); U2(); U2(); U2(); U2(); U2(); U2(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); F4();
+
         target_tick = animation_delays[animation_frame_index] + start_tick;
         if (!windows_mode && timer_get_ticks() >= target_tick)
             target_tick = timer_get_ticks() + 1;
@@ -261,7 +244,7 @@ void play_animation(const char *filename, unsigned char mode, const char *music,
             ;
         if (windows_mode)
             wait_vga_retrace();
-        F4(); F4();
+
         for (i = 16, j = 48; i < 256; ++i) {
             outp(VGA_DAC_WRITE_INDEX, i);
             outp(VGA_DAC_DATA, animation_palette[j++]);
@@ -282,7 +265,7 @@ void play_animation(const char *filename, unsigned char mode, const char *music,
                 sound_channel = 1;
         }
     }
-    U1(); U1(); F4(); F4(); F4(); F4(); F4(); U2(); U2(); U2();
+
     fclose(file);
     for (i = 0; i < 256; ++i) {
         outp(VGA_DAC_WRITE_INDEX, i);
@@ -290,7 +273,7 @@ void play_animation(const char *filename, unsigned char mode, const char *music,
         outp(VGA_DAC_DATA, 0);
         outp(VGA_DAC_DATA, 0);
     }
-    U2();
+
     for (i = 1; i <= 6; ++i)
         stop_mixer_channel((unsigned char)i);
     free_memory(animation_output);
@@ -300,9 +283,6 @@ void play_animation(const char *filename, unsigned char mode, const char *music,
 }
 
 /* log_debug_printf is defined in racemem.c */
-
-
-
 
 void fatal_multiplayer_error(void)
 {
@@ -337,8 +317,6 @@ void fatal_multiplayer_error(void)
     printf("Please consult DRHELP.EXE for more information on how to resolve this problem.\n");
     exit(0x70);
 }
-
-
 
 void detect_video_bank_kind(void)
 {
@@ -796,7 +774,6 @@ void select_video_bank(int bank)
 {
     (void)bank;
 }
-
 
 #define VGA_BYTE (*(volatile unsigned char *)VGA_FRAMEBUFFER)
 

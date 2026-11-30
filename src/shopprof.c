@@ -10,11 +10,6 @@
 int center_record_text(const char *text);
 int center_notice_text(const char *text);
 
-static inline unsigned gen_u4(void) { return (unsigned)0; }
-static inline void use_u4(unsigned x) { (void)x; }
-static inline int shopprof_id_eax(int x) { return (int)x; }
-#define U4() use_u4(gen_u4())
-
 void draw_shop_profile(void)
 {
     char text[20], num[20];
@@ -34,8 +29,8 @@ void draw_shop_profile(void)
     strcpy(text, "$");
     strcat(text, num);
     draw_bitmap_text(small_font_white, notice_font_widths, text,
-                     205 * 640 + 544 + shopprof_id_eax(shopprof_id_eax(center_notice_text(text))));
-    U4();
+                     205 * 640 + 544 + (center_notice_text(text)));
+
     itoa(car_engine_speeds_mph[player_profiles[current_profile].car_model][
              player_profiles[current_profile].engine_level], num, 10);
     strcpy(text, "");
@@ -75,13 +70,13 @@ void draw_shop_profile(void)
         destination = menu_screen_buffer + 281 * 640 + 547 + i * 23;
         copy_menu_frame_words(destination, picture, 20, 10);
     }
-    U4(); U4();
+
     for (i = 0; i < player_profiles[current_profile].engine_level; ++i) {
         destination = menu_screen_buffer + 233 * 640 + 547 + i * 23;
         picture = status_pip_graphic + i * 200;
         copy_menu_frame_words(destination, picture, 20, 10);
     }
-    U4();
+
     for (i = 0; i < player_profiles[current_profile].tire_level; ++i) {
         destination = menu_screen_buffer + 257 * 640 + 547 + i * 23;
         picture = status_pip_graphic + i * 200;

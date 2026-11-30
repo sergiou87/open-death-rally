@@ -11,9 +11,6 @@
 #include "palette.h"
 #include "soundcfg.h"
 
-static inline int _p_ecx(int x) { return (int)x; }
-
-
 char item_description_lines[5][6][40] = {
     {
         "[Mines", "",
@@ -402,7 +399,7 @@ void move_market_selection_left(void)
 {
     if (market_focus > 0)
         play_sound_effect(1, 26, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
-    switch (_p_ecx(market_focus)) {
+    switch (market_focus) {
     case 1:
         do { market_focus = 0; draw_market_left(); restore_menu_border(10, 243, 108, 114); draw_menu_border(10, 115, 108, 114); present_menu_buffer(); } while (0);
         break;
@@ -425,7 +422,7 @@ void move_market_selection_right(void)
 {
     if (market_focus < 5)
         play_sound_effect(1, 26, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
-    switch (_p_ecx(market_focus)) {
+    switch (market_focus) {
     case 1:
         do { market_focus = 2; draw_market_item_1(); restore_menu_border(10, 243, 108, 114); draw_menu_border(114, 243, 108, 114); present_menu_buffer(); } while (0);
         break;

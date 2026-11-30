@@ -87,8 +87,6 @@ int load_game_menu(void)
     return 0;
 }
 
-#define R4() do {} while (0)
-
 void save_game_menu(void)
 {
     char label[16], filename[16], number[2];
@@ -159,5 +157,5 @@ void save_game_menu(void)
         show_centered_notice("Game Saved.");
         strcpy(menu_labels[5][7], "Quicksave Slot");
     }
-    R4(); R4(); R4(); R4();
+
 }

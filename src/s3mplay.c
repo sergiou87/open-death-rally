@@ -65,7 +65,6 @@ extern unsigned char s3m_loop_row;
 extern unsigned char s3m_loop_count;
 extern unsigned char s3m_loop_active;
 
-static inline unsigned char s3m_pin_bl(unsigned char x) { return (unsigned char)x; }
 void update_s3m_music(void)
 {
     if (music_paused)
@@ -74,7 +73,7 @@ void update_s3m_music(void)
     if (s3m_start_pending) {
         s3m_current_order = 0;
         s3m_loop_jump = 0;
-        s3m_pat_end = s3m_pin_bl(1);
+        s3m_pat_end = 1;
         s3m_current_row = 0;
         s3m_tick_rem = 0;
         s3m_pat_delay = 1;

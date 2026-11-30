@@ -97,5 +97,4 @@ void run_racing_menu(void)
             break;
         }
     }
-    R4();
 }

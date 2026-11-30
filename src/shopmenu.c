@@ -18,15 +18,6 @@ extern int race_cheat_override;
 extern unsigned char key_f2_pressed;
 
 /* Zero-byte Watcom temp-sort / SEGS markers matching original TU temp layout */
-static inline int shop_temp_gen_d(void) { return (int)0; }
-static inline void shop_temp_use_d(int x) { (void)x; }
-static inline short shop_temp_gen_w(void) { return (short)0; }
-static inline void shop_temp_use_w(short x) { (void)x; }
-static inline signed char shop_temp_gen_b(void) { return (signed char)0; }
-static inline void shop_temp_use_b(signed char x) { (void)x; }
-#define SHOP_TEMP_D() { int _z = shop_temp_gen_d(); shop_temp_use_d(_z); }
-#define SHOP_TEMP_W() { short _z = shop_temp_gen_w(); shop_temp_use_w(_z); }
-#define SHOP_TEMP_B() { signed char _z = shop_temp_gen_b(); shop_temp_use_b(_z); }
 void draw_shop_screen(void);
 void draw_shop_left(void);
 void draw_shop_right(void);
@@ -88,15 +79,12 @@ void enter_shop(void)
     refund -= repair;
     if (refund < 0)
         refund = 0;
-    SHOP_TEMP_B() SHOP_TEMP_D() SHOP_TEMP_D()
-
     if (!racing_menu_exit && (!menu_selection[0] || multiplayer_enabled)) {
         memcpy(menu_transition_buffer, menu_screen_buffer, 640 * 480);
         menu_screen_buffer = menu_transition_buffer;
         memcpy(menu_screen_buffer + 96 * 640, menu_background + 96 * 640, 267 * 640);
         draw_shop_screen();
-    SHOP_TEMP_D() SHOP_TEMP_W() SHOP_TEMP_B()
-        build_menu_color_ramp(copper_palette[player_profiles[current_profile].car_color * 3],
+    build_menu_color_ramp(copper_palette[player_profiles[current_profile].car_color * 3],
                               copper_palette[player_profiles[current_profile].car_color * 3 + 1],
                               copper_palette[player_profiles[current_profile].car_color * 3 + 2]);
         menu_screen_buffer = menu_primary_buffer;
@@ -164,12 +152,10 @@ void enter_shop(void)
                 draw_bitmap_text(small_font_white, notice_font_widths, "F1", 365 * 640 + 89);
             }
             draw_lower_menu_items();
-    SHOP_TEMP_B() SHOP_TEMP_W() SHOP_TEMP_B() SHOP_TEMP_W()
-            present_title_buffer();
+    present_title_buffer();
             if (menu_music_resume_pending)
                 set_music_position(saved_menu_music_position);
-    SHOP_TEMP_D()
-            prepare_profile_menu_palette();
+    prepare_profile_menu_palette();
             for (level = 0; level < 50; ++level) {
                 wait_for_tick();
                 if (menu_music_resume_pending)
@@ -186,8 +172,7 @@ void enter_shop(void)
                                     market_continue_frame_sizes);
                     present_menu_rectangle(269 * 640 + 432,
                                            menu_screen_buffer + 269 * 640 + 432, 96, 64);
-    SHOP_TEMP_D() SHOP_TEMP_D() SHOP_TEMP_D() SHOP_TEMP_D()
-                    if (++shop_continue_frame > 22)
+    if (++shop_continue_frame > 22)
                         shop_continue_frame = 0;
                 }
                 if (level % 2 && (menu_selection[0] ||
@@ -212,8 +197,7 @@ void enter_shop(void)
                         (unsigned char)((fixed_multiply_rounded(normalized_menu_palette[color][0], ((level * 2) << 16)) + 32768) >> 16),
                         (unsigned char)color);
             }
-    SHOP_TEMP_B()
-            if (menu_selection[0] ||
+    if (menu_selection[0] ||
                 shop_action_state[0] == 3 || shop_action_state[1] == 1 ||
                 shop_action_state[2] == 1 || shop_action_state[3] != 0 ||
                 shop_action_state[4] != 0 || result_current_disqualified == 1 ||
@@ -225,8 +209,7 @@ void enter_shop(void)
                  player_profiles[current_profile].damage > 95)) {
                 if (notice_kind) {
                     wait_for_confirmation();
-    SHOP_TEMP_D()
-                    draw_shop_profile();
+    draw_shop_profile();
                     present_menu_buffer();
                 }
                 if (bankrupt_flag == 1) {
@@ -290,8 +273,7 @@ void enter_shop(void)
                         present_menu_buffer();
                     } else if (shop_action_state[1] == 1) {
                         show_clean_race_bonus();
-    SHOP_TEMP_W()
-                        present_menu_buffer();
+    present_menu_buffer();
                         wait_for_confirmation();
                         shop_action_state[1] = 0;
                         queue_done = 0;
@@ -394,8 +376,7 @@ void enter_shop(void)
                         present_menu_buffer();
                     }
                 }
-    SHOP_TEMP_W() SHOP_TEMP_B() SHOP_TEMP_B()
-                if (race_skip_count == 4) {
+    if (race_skip_count == 4) {
                     if (!multiplayer_enabled && !skip_bonus_blocked)
                         show_no_race_bonus();
                     race_skip_count = 0;
@@ -411,8 +392,7 @@ void enter_shop(void)
                     }
                     draw_lower_menu_items();
                     draw_menu_border(426, 243, 108, 114);
-    SHOP_TEMP_D() SHOP_TEMP_B()
-                    present_title_buffer();
+    present_title_buffer();
                 }
             }
             menu_music_resume_pending = 0;
@@ -431,8 +411,7 @@ void enter_shop(void)
             present_menu_rectangle(141 * 640 + 16, menu_screen_buffer + 141 * 640 + 16, 96, 64);
             if (++shop_car_frame > 63)
                 shop_car_frame = 0;
-    SHOP_TEMP_W() SHOP_TEMP_B() SHOP_TEMP_W() SHOP_TEMP_W() SHOP_TEMP_D() SHOP_TEMP_B()
-            if (shop_warning_frames == 1) {
+    if (shop_warning_frames == 1) {
                 draw_shop_left();
                 present_menu_buffer();
             }
@@ -462,8 +441,7 @@ void enter_shop(void)
                 if (++shop_tire_frame > 11)
                     shop_tire_frame = 0;
             }
-    SHOP_TEMP_D()
-            if (shop_warning_frames == 1) {
+    if (shop_warning_frames == 1) {
                 draw_shop_tire_panel();
                 present_menu_buffer();
             }
@@ -483,8 +461,7 @@ void enter_shop(void)
                         shop_armor_anim_dir = 0;
                 }
             }
-    SHOP_TEMP_B() SHOP_TEMP_W()
-            if (shop_warning_frames == 1) {
+    if (shop_warning_frames == 1) {
                 draw_shop_armor_panel();
                 present_menu_buffer();
             }
@@ -551,8 +528,7 @@ void enter_shop(void)
         case 0x48:
         case 0xc8:
             focus_shop_left();
-    SHOP_TEMP_W() SHOP_TEMP_B() SHOP_TEMP_D() SHOP_TEMP_B()
-            break;
+    break;
         case 0x50:
         case 0xd0:
             focus_shop_right();
@@ -587,8 +563,7 @@ void enter_shop(void)
                     (unsigned char)((fixed_multiply_rounded(((int *)normalized_menu_palette)[color * 3 + 0], 100 << 16) + 32768) >> 16),
                     (unsigned char)color);
             restore_menu_border(426, 243, 108, 114);
-    SHOP_TEMP_D() SHOP_TEMP_D()
-            restore_menu_border(0, 115, 128, 114);
+    restore_menu_border(0, 115, 128, 114);
             restore_menu_border(10, 243, 108, 114);
             restore_menu_border(114, 243, 108, 114);
             restore_menu_border(218, 243, 108, 114);
@@ -626,8 +601,7 @@ void enter_shop(void)
             draw_lower_menu_items();
             present_title_buffer();
             memcpy(menu_saved_screen, menu_screen_buffer, 640 * 480);
-    SHOP_TEMP_B() SHOP_TEMP_D() SHOP_TEMP_B() SHOP_TEMP_W()
-            if (result == 1)
+    if (result == 1)
                 show_centered_notice("Game Saved.");
             if (result == 2)
                 show_centered_notice("Game Loaded.");
@@ -642,7 +616,6 @@ void enter_shop(void)
 
     if (game_over == 1)
         reset_game_menu();
-    SHOP_TEMP_D()
     memcpy(menu_transition_buffer, menu_background, 640 * 480);
     menu_screen_buffer = menu_transition_buffer;
     restore_menu_panel(0, 371, 639, 109);

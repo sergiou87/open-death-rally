@@ -6,10 +6,6 @@ extern unsigned network_sync_start;
 #define PUT(value) \
     (outgoing_ring->data[outgoing_ring->write_index++ & 4095] = (value))
 
-static inline double gen_u8(void) { return (double)0; }
-static inline void use_u8(double x) { (void)x; }
-#define U8() use_u8(gen_u8())
-
 void sort_network_peers(int first, int last)
 {
     int left = first, right = last;
@@ -132,7 +128,7 @@ int poll_network_sync_ex(int mode, int players, void *data, int size)
                         ++lowest;
             if (lowest == network_peer_count - 1) {
                 wait_bios_ticks(2);
-                U8();
+
                 PUT(0xc5);
                 PUT(mode);
                 PUT(network_peer_count);
@@ -234,7 +230,7 @@ int poll_network_sync_ex(int mode, int players, void *data, int size)
     }
     if (status == -1)
         return 255;
-    U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8();
+
     return network_peer_count;
 }
 

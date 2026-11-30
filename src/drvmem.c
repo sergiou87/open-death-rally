@@ -1,4 +1,3 @@
-static inline void _dm_bar(void) {}
 #include <string.h>
 #include "drally.h"
 #include "drvpool.h"
@@ -289,14 +288,13 @@ void free_driver_block(struct DriverAllocation *block)
     int386(INT_DPMI, &driver_regs, &driver_regs);
     if (driver_regs.x.cflag)
         driver_fatal_error(9);
-    block->selector = 0; _dm_bar();
-    block->address = 0; _dm_bar();
-    block->size = 0; _dm_bar();
-    block->locked = 0; _dm_bar();
+    block->selector = 0; 
+    block->address = 0; 
+    block->size = 0; 
+    block->locked = 0; 
     block->handle = 0;
 }
 
-static inline void preserve_resize_address(unsigned address) { (void)address; }
 void resize_driver_block(struct DriverAllocation *block, unsigned size)
 {
     unsigned address, expected, high;
@@ -329,7 +327,6 @@ void resize_driver_block(struct DriverAllocation *block, unsigned size)
         if (address != expected) { p4 = p3; } else { p4 = p3; }
         if (address != expected) { p5 = p4; } else { p5 = p4; }
         block = p5;
-        preserve_resize_address(expected);
         size = high;
 bad_resize:
         driver_fatal_error(7);
@@ -402,9 +399,9 @@ void free_dos_block(struct DosAllocation *block)
     int386(INT_DPMI, &driver_regs, &driver_regs);
     if (driver_regs.x.cflag)
         driver_fatal_error(2);
-    block->address = 0; _dm_bar();
-    block->selector = 0; _dm_bar();
-    block->size = 0; _dm_bar();
+    block->address = 0; 
+    block->selector = 0; 
+    block->size = 0; 
     block->segment = 0;
 }
 

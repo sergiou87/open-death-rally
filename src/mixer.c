@@ -5,9 +5,6 @@
 #include "fixed.h"
 #include "network.h"
 
-static inline void reg_avoid_eax(void) {}
-static inline void reg_avoid_ebx(void) {}
-static inline void reg_avoid_esi(void) {}
 void update_sample_states(void)
 {
     volatile int index, order, budget;
@@ -30,7 +27,6 @@ void update_sample_states(void)
                     mixer_channel_flags[channel] = 1;
                     {
                         int off = index * sizeof(struct SampleState);
-                        reg_avoid_eax();
                         ((struct SampleState *)((unsigned char *)sample_states + off))->voice = 0;
                     }
                 }
@@ -115,7 +111,6 @@ void update_sample_states(void)
                                 if (sample != 0xffff) {
                                     mixer_channel_pitch[slot] =
                                         fixed_multiply(((int *)sample_storage_aux)[sample], second_scale);
-                                    reg_avoid_esi();
                                     mixer_channel_volume[slot] =
                                         fixed_multiply(((int *)sample_storage_values)[sample], first_scale);
                                     mixer_channel_pan[slot] = step;
@@ -137,7 +132,6 @@ void update_sample_states(void)
             } else if (sample_states[index].active) {
                 if (sample_states[index].channel) {
                     int *aux_slot = &((int *)sample_storage_aux)[sample_states[index].channel];
-                    reg_avoid_ebx();
                     sample_states[index].base_pitch = *aux_slot;
                     sample_states[index].saved_channel = sample_states[index].channel;
                     sample_states[index].position = sample_states[index].sample;

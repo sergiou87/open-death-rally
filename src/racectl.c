@@ -4,10 +4,6 @@
 #include "drally.h"
 #include "network.h"
 
-static inline void _rc_bar(void) {}
-
-
-
 void initialize_race_states(void)
 {
     int index;
@@ -19,11 +15,6 @@ void initialize_race_states(void)
         race_states[index].money_pickups = race_cars[index].money_pickups;
     }
 }
-
-
-
-static inline unsigned char to_cl0(unsigned char v) { return (unsigned char)v; }
-static inline unsigned char to_ch1(unsigned char v) { return (unsigned char)v; }
 
 #pragma pack(push, 1)
 struct RaceInputCar {
@@ -95,7 +86,7 @@ void poll_race_controls(void)
             joystick_state[joystick_actions[7]] = 0;
             joystick_state[joystick_actions[4]] =
                 joystick_state[joystick_actions[5]] =
-                joystick_state[joystick_actions[6]] = to_cl0(0);
+                joystick_state[joystick_actions[6]] = 0;
             read_race_joystick();
             if (joystick_center_x - 50 > joystick_raw_x)
                 joystick_state[joystick_actions[0]] = 1;
@@ -127,7 +118,7 @@ void poll_race_controls(void)
                 controls |= 0x20;
             if (joystick_state[joystick_mine]) {
                 controls |= 0x40;
-                { int _m = keyboard_mine; _rc_bar(); keyboard_state[_m] = to_ch1(0); }
+                { int _m = keyboard_mine;  keyboard_state[_m] = 0; }
             }
         }
         if (controls & 0x10)

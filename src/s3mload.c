@@ -6,9 +6,6 @@
 #include "fixed.h"
 #include "network.h"
 
-static inline unsigned _s3_ebx(unsigned x) { return (unsigned)x; }
-
-
 struct S3mHeader *load_s3m_header(int activate, const char *entry,
                                  unsigned *file_size, unsigned *instrument_count)
 {
@@ -51,7 +48,7 @@ void load_s3m_instrument(int activate, const unsigned char *module, unsigned off
     const unsigned char *loop_start;
     const unsigned char *end;
     unsigned char flags;
-    sample = module + (_s3_ebx(instrument->segment) << 4);
+    sample = module + ((instrument->segment) << 4);
     start = sample;
     loop_start = sample + instrument->loop_start - 1;
     end = sample + instrument->length - 1;

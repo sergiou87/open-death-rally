@@ -301,11 +301,6 @@ void set_music_position(int position);
 void set_sound_rate(unsigned short rate);
 int set_sound_toggle(unsigned char enabled);
 
-static inline int rl_gen(void) { return (int)0; }
-static inline void rl_use(int x) { (void)x; }
-#define RL_SEGS_ROLL_1() rl_use(rl_gen())
-#define RL_SEGS_ROLL_5() RL_SEGS_ROLL_1(); RL_SEGS_ROLL_1(); RL_SEGS_ROLL_1(); RL_SEGS_ROLL_1(); RL_SEGS_ROLL_1()
-#define RL_SEGS_ROLL_22() RL_SEGS_ROLL_5(); RL_SEGS_ROLL_5(); RL_SEGS_ROLL_5(); RL_SEGS_ROLL_5(); RL_SEGS_ROLL_1(); RL_SEGS_ROLL_1()
 void run_race(int player_index, int car_count)
 {
     char music_file[16];
@@ -414,7 +409,7 @@ void run_race(int player_index, int car_count)
     race_input_suspended = 0;
     if (race_cheat_override)
         player_ai_autopilot = 1;
-    RL_SEGS_ROLL_22();
+
     do {
         race_control_tick = 0;
         pending_race_ticks = race_frame_ticks;
