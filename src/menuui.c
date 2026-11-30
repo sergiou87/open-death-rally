@@ -1072,11 +1072,11 @@ static int redraw_edit_label_field(const char *buffer, int x, int y, int width)
     int i, advance = 0;
 
     for (i = 0; i < 32; ++i)
-        memset(menu_screen_buffer + (y + i) * 640 + x, 196, (size_t)(width + 16));
+        memset(menu_screen_buffer + (y + i) * 640 + x, 196, (size_t)width);
     draw_bitmap_text(big_font_yellow, help_font_widths, buffer, y * 640 + x);
     for (i = 0; i < (int)strlen(buffer); ++i)
         advance += (unsigned char)help_font_widths[(unsigned char)buffer[i] - 30];
-    present_menu_rectangle(y * 640 + x, menu_screen_buffer + y * 640 + x, width + 16, 32);
+    present_menu_rectangle(y * 640 + x, menu_screen_buffer + y * 640 + x, width, 32);
     return advance;
 }
 
@@ -1343,19 +1343,24 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
             }
             break;
         default:
-            if (allowed[text_entry_scancode_map[key]] == 1 && (int)strlen(buffer) < length && advance < width) {
+            if (allowed[text_entry_scancode_map[key]] == 1 && (int)strlen(buffer) < length) {
+                int char_w, clear_w;
                 character[0] = text_entry_scancode_map[key];
                 if (character[0] > 64 && character[0] < 91)
                     character[0] += 32;
-                strcat(buffer, character);
-                for (i = 0; i < 32; ++i)
-                    memset(menu_screen_buffer + (y + i) * 640 + x + advance, 196, 32);
-                draw_bitmap_text(big_font_yellow, help_font_widths, character,
-                                 y * 640 + x + (advance));
-                present_menu_rectangle(y * 640 + x + advance,
-                                       menu_screen_buffer + y * 640 + x + advance,
-                                       (unsigned char)help_font_widths[(unsigned char)character[0] - 30], 32);
-                advance += (unsigned char)help_font_widths[(unsigned char)character[0] - 30];
+                char_w = (unsigned char)help_font_widths[(unsigned char)character[0] - 30];
+                if (advance + char_w <= width) {
+                    strcat(buffer, character);
+                    clear_w = (advance + 32 <= width) ? 32 : (width - advance);
+                    for (i = 0; i < 32; ++i)
+                        memset(menu_screen_buffer + (y + i) * 640 + x + advance, 196, (size_t)clear_w);
+                    draw_bitmap_text(big_font_yellow, help_font_widths, character,
+                                     y * 640 + x + advance);
+                    present_menu_rectangle(y * 640 + x + advance,
+                                           menu_screen_buffer + y * 640 + x + advance,
+                                           char_w, 32);
+                    advance += char_w;
+                }
             }
             break;
         }
@@ -1378,8 +1383,8 @@ int edit_modem_string(char *text, int x, int y, const unsigned char *allowed,
     strcpy(buffer, text);
     advance = 0;
     draw_bitmap_text(big_font_yellow, help_font_widths, buffer, y * 640 + x);
-    for (i = 0; i < strlen(buffer); ++i)
-        advance += (unsigned char)help_font_widths[(unsigned char)buffer[i - 30]];
+    for (i = 0; i < (int)strlen(buffer); ++i)
+        advance += (unsigned char)help_font_widths[(unsigned char)buffer[i] - 30];
     present_menu_rectangle(y * 640 + x, menu_screen_buffer + y * 640 + x, advance, 32);
     done = 0;
     while (!done) {
@@ -1401,29 +1406,35 @@ int edit_modem_string(char *text, int x, int y, const unsigned char *allowed,
             break;
         case 14:
             if (strlen(buffer) > 0) {
-                advance -= (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1 - 30]];
+                int char_w = (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1] - 30];
+                advance -= char_w;
                 for (i = 0; i < 32; ++i)
                     memset(menu_screen_buffer + (y + i) * 640 + x + advance, 196,
-                           (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1 - 30]] + 20);
+                           (size_t)(char_w + 20));
                 present_menu_rectangle(y * 640 + x + advance,
                                        menu_screen_buffer + y * 640 + x + advance,
-                                       (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1 - 30]] + 20, 32);
+                                       char_w + 20, 32);
                 buffer[strlen(buffer) - 1] = 0;
             }
             break;
         }
-        if (allowed[key >> 8] == 1 && strlen(buffer) < length && advance < width) {
+        if (allowed[key >> 8] == 1 && (int)strlen(buffer) < length) {
+            int char_w, clear_w;
             character[0] = key >> 8;
             if (character[0] > 64 && character[0] < 91)
                 character[0] += 32;
-            strcat(buffer, character);
-            for (i = 0; i < 32; ++i)
-                memset(menu_screen_buffer + (y + i) * 640 + x + advance, 196, 32);
-            draw_bitmap_text(big_font_yellow, help_font_widths, character, y * 640 + x + advance);
-            present_menu_rectangle(y * 640 + x + advance,
-                                   menu_screen_buffer + y * 640 + x + advance,
-                                   (unsigned char)help_font_widths[(unsigned char)character[0 - 30]], 32);
-            advance += (unsigned char)help_font_widths[(unsigned char)character[0 - 30]];
+            char_w = (unsigned char)help_font_widths[(unsigned char)character[0] - 30];
+            if (advance + char_w <= width) {
+                strcat(buffer, character);
+                clear_w = (advance + 32 <= width) ? 32 : (width - advance);
+                for (i = 0; i < 32; ++i)
+                    memset(menu_screen_buffer + (y + i) * 640 + x + advance, 196, (size_t)clear_w);
+                draw_bitmap_text(big_font_yellow, help_font_widths, character, y * 640 + x + advance);
+                present_menu_rectangle(y * 640 + x + advance,
+                                       menu_screen_buffer + y * 640 + x + advance,
+                                       char_w, 32);
+                advance += char_w;
+            }
         }
     }
     if ((key & 255) != 1)
