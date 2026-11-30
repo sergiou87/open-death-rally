@@ -1,4 +1,5 @@
 #include <string.h>
+#include "platform.h"
 #include "drally.h"
 #include "soundcfg.h"
 #include "music.h"
@@ -150,6 +151,7 @@ void update_sample_states(void)
 void initialize_sample_states(unsigned short capacity)
 {
     int index;
+    platform_audio_lock();
     if (!sample_state_channels) {
         do { if (sample_states_ready) { sample_states_ready = 0; set_mixer_callback_b(sound_noop_callback); heap_free(sample_states); sample_states = 0; heap_free(sample_states_aux); sample_states_aux = 0; } } while (0);
     } else {
@@ -175,17 +177,22 @@ void initialize_sample_states(unsigned short capacity)
         sample_states_ready = 1;
         set_mixer_callback_b(update_sample_states);
     }
+    platform_audio_unlock();
 }
 
 void release_sample_states(void)
 {
+    platform_audio_lock();
     do { if (sample_states_ready) { sample_states_ready = 0; set_mixer_callback_b(sound_noop_callback); heap_free(sample_states); sample_states = 0; heap_free(sample_states_aux); sample_states_aux = 0; } } while (0);
+    platform_audio_unlock();
 }
 
 struct SampleState *queue_sound_effect(unsigned char channel, unsigned sample,
                                        int mode, int volume, int pitch, unsigned char pan)
 {
     int index;
+    struct SampleState *result = 0;
+    platform_audio_lock();
     if (sample_states_ready) {
         index = 0;
         while (index < sample_states_count && sample_states[index].active == 1)
@@ -204,21 +211,25 @@ struct SampleState *queue_sound_effect(unsigned char channel, unsigned sample,
             sample_states[index].volume = volume;
             sample_states[index].pitch = pitch;
             sample_states[index].pan = pan;
-            return &sample_states[index];
+            result = &sample_states[index];
         }
     }
-    return 0;
+    platform_audio_unlock();
+    return result;
 }
 
 void request_sample_state_stop(struct SampleState *state)
 {
+    platform_audio_lock();
     if (sample_states_ready)
         state->stop_requested = 1;
+    platform_audio_unlock();
 }
 
 void play_sound_effect(unsigned char channel, unsigned char sample,
                        int mode, int volume, int pitch, int pan)
 {
+    platform_audio_lock();
     if (sound_device && sound_output_ready && sound_sample_context && channel) {
         channel += mixer_channel_offset;
         if (channel <= mixer_channel_count) {
@@ -235,11 +246,13 @@ void play_sound_effect(unsigned char channel, unsigned char sample,
             }
         }
     }
+    platform_audio_unlock();
 }
 
 void update_mixer_channel(unsigned char channel, int first_scale, int second_scale, int step)
 {
     unsigned short sample;
+    platform_audio_lock();
     if (sound_device && sound_output_ready && sound_sample_context && channel) {
         channel += mixer_channel_offset;
         if (channel <= mixer_channel_count) {
@@ -253,10 +266,12 @@ void update_mixer_channel(unsigned char channel, int first_scale, int second_sca
             }
         }
     }
+    platform_audio_unlock();
 }
 
 void stop_mixer_channel(unsigned char channel)
 {
+    platform_audio_lock();
     if (sound_device && sound_output_ready && sound_sample_context && channel) {
         channel += mixer_channel_offset;
         if (channel <= mixer_channel_count)
@@ -264,6 +279,7 @@ void stop_mixer_channel(unsigned char channel)
     }
     mixer_backups.sample_ids[channel] = 0xffff;
     mixer_channel_flags[channel] = 1;
+    platform_audio_unlock();
 }
 
 void recompute_mixer_gains(void)
@@ -271,6 +287,7 @@ void recompute_mixer_gains(void)
     int channel;
     int byte_offset;
 
+    platform_audio_lock();
     if (!sound_sample_context) {
         for (channel = 0; channel < 32; ++channel)
             mixer_channel_gain[channel] = fixed_multiply(
@@ -285,6 +302,7 @@ void recompute_mixer_gains(void)
         for (channel = (int)(signed char)mixer_channel_offset + 1; channel < 32; ++channel)
             mixer_channel_gain[channel] = fixed_multiply(master_gain, effects_gain);
     }
+    platform_audio_unlock();
 }
 
 void set_master_gain(int gain)

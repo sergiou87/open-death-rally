@@ -23,6 +23,7 @@ extern int soft_mixer_active;
 #define DRALLY_MAX_MIX_FRAMES 512
 
 static int g_audio_opened = 0;
+static int g_audio_rate = DRALLY_AUDIO_RATE;
 static volatile int g_mixer_playing = 0;
 static volatile int g_mixer_paused = 0;
 static SDL_mutex *g_audio_mutex = NULL;
@@ -35,17 +36,16 @@ static void sdl_mixer_music_hook(void *udata, Uint8 *stream, int len)
     (void)udata;
     memset(stream, 0, (size_t)len);
 
-    if (!g_mixer_playing || g_mixer_paused || !soft_volume_table)
-        return;
-
     if (g_audio_mutex)
         SDL_LockMutex(g_audio_mutex);
 
-    while (total_frames > 0) {
-        unsigned chunk = total_frames > DRALLY_MAX_MIX_FRAMES ? DRALLY_MAX_MIX_FRAMES : total_frames;
-        render_software_mixer(chunk, dst, NULL);
-        dst += chunk * 4;
-        total_frames -= chunk;
+    if (g_mixer_playing && !g_mixer_paused && soft_volume_table) {
+        while (total_frames > 0) {
+            unsigned chunk = total_frames > DRALLY_MAX_MIX_FRAMES ? DRALLY_MAX_MIX_FRAMES : total_frames;
+            render_software_mixer(chunk, dst, NULL);
+            dst += chunk * 4;
+            total_frames -= chunk;
+        }
     }
 
     if (g_audio_mutex)
@@ -54,13 +54,27 @@ static void sdl_mixer_music_hook(void *udata, Uint8 *stream, int len)
 
 int platform_audio_init(void)
 {
+    int actual_freq = 0;
+    Uint16 actual_fmt = 0;
+    int actual_ch = 0;
+
     if (g_audio_opened)
         return 0;
 
     g_audio_mutex = SDL_CreateMutex();
     if (Mix_OpenAudio(DRALLY_AUDIO_RATE, AUDIO_S16SYS, DRALLY_AUDIO_CHANNELS, DRALLY_AUDIO_CHUNK) != 0) {
         fprintf(stderr, "Mix_OpenAudio failed: %s\n", Mix_GetError());
+        if (g_audio_mutex) {
+            SDL_DestroyMutex(g_audio_mutex);
+            g_audio_mutex = NULL;
+        }
         return -1;
+    }
+
+    if (Mix_QuerySpec(&actual_freq, &actual_fmt, &actual_ch) && actual_freq > 0) {
+        g_audio_rate = actual_freq;
+    } else {
+        g_audio_rate = DRALLY_AUDIO_RATE;
     }
 
     Mix_HookMusic(sdl_mixer_music_hook, NULL);
@@ -70,7 +84,11 @@ int platform_audio_init(void)
 
 void platform_audio_shutdown(void)
 {
+    platform_audio_lock();
     g_mixer_playing = 0;
+    g_mixer_paused = 0;
+    platform_audio_unlock();
+
     if (g_audio_opened) {
         Mix_HookMusic(NULL, NULL);
         Mix_CloseAudio();
@@ -129,7 +147,7 @@ unsigned char apply_sound_device(unsigned char device, unsigned short port,
     }
 
     sound_device = 0x13;
-    sound_rate = DRALLY_AUDIO_RATE;
+    sound_rate = (unsigned short)g_audio_rate;
     soft_mixer_16bit = 0;
     sound_output_ready = g_audio_opened ? 1 : 0;
     return sound_output_ready;
@@ -147,7 +165,7 @@ void select_sound_configuration(void)
     sound_irq = irq;
     sound_dma = dma;
 
-    set_sound_rate(DRALLY_AUDIO_RATE);
+    set_sound_rate((unsigned short)g_audio_rate);
     set_sound_option(100);
     set_sound_toggle(1);
     configure_sound(card, port, irq, dma);
@@ -159,7 +177,7 @@ static void platform_audio_start_playback(void)
         platform_audio_init();
 
     platform_audio_lock();
-    sound_rate = DRALLY_AUDIO_RATE;
+    sound_rate = (unsigned short)g_audio_rate;
     if (sound_quality_level == 0)
         sound_quality_level = 100;
     /* Original SB16 16-bit stereo gain formula from sb.c */
@@ -171,7 +189,7 @@ static void platform_audio_start_playback(void)
         reset_software_mixer();
         build_software_mixer_tables();
     }
-    soft_rate_step = 0x56220000 / sound_rate;
+    soft_rate_step = (unsigned)(0x56220000u / (unsigned)sound_rate);
     soft_mixer_16bit = 0;
     soft_mixer_active = 1;
     g_mixer_paused = 0;

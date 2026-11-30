@@ -1,3 +1,4 @@
+#include "platform.h"
 #include "drally.h"
 #include "soundcfg.h"
 #include "music.h"
@@ -158,6 +159,7 @@ void activate_mixer_device(void)
 void pause_mixer(void)
 {
     int channel;
+    platform_audio_lock();
     if (mixer_initialized && !mixer_paused) {
         for (channel = 0; channel < 32; ++channel) {
             mixer_backups.channel_pitch[channel] = mixer_channel_pitch[channel];
@@ -167,11 +169,13 @@ void pause_mixer(void)
         }
     }
     mixer_paused = 1;
+    platform_audio_unlock();
 }
 
 void resume_mixer(void)
 {
     int channel;
+    platform_audio_lock();
     if (mixer_initialized && mixer_paused) {
         for (channel = 0; channel < 32; ++channel) {
             mixer_channel_pitch[channel] = mixer_backups.channel_pitch[channel];
@@ -179,6 +183,7 @@ void resume_mixer(void)
         }
     }
     mixer_paused = 0;
+    platform_audio_unlock();
 }
 
 void stop_mixer_playback(void)

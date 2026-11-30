@@ -1,4 +1,5 @@
 #include <string.h>
+#include "platform.h"
 #include "drally.h"
 #include "soundcfg.h"
 #include "music.h"
@@ -170,7 +171,9 @@ void load_music_module(unsigned first, const char *entry, unsigned third,
 
 void release_mixer_device(void)
 {
+    platform_audio_lock();
     if (sound_output_ready) {
+        stop_mixer_playback();
         if (music_module_storage) {
             switch (music_format) {
             case 1:
@@ -195,6 +198,7 @@ void release_mixer_device(void)
     }
         sound_output_ready = 0;
     }
+    platform_audio_unlock();
 }
 
 void start_mixer_playback(void)
