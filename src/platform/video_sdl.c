@@ -266,8 +266,10 @@ void present_title_buffer(void)
 
 void present_lower_banks(void)
 {
+    /* Original VESA banks 3 and 4: offset 3 * 65536 (196608) through 307200. */
     if (menu_screen_buffer && sdl_vga_framebuffer) {
-        memcpy(sdl_vga_framebuffer + 640 * 102, menu_screen_buffer + 640 * 102, 640 * (480 - 102));
+        memcpy(sdl_vga_framebuffer + 3 * 65536, menu_screen_buffer + 3 * 65536,
+               640 * 480 - 3 * 65536);
     }
     platform_pump_events();
     platform_video_present();

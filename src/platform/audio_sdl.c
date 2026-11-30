@@ -130,7 +130,7 @@ unsigned char apply_sound_device(unsigned char device, unsigned short port,
 
     sound_device = 0x13;
     sound_rate = DRALLY_AUDIO_RATE;
-    soft_mixer_16bit = 1;
+    soft_mixer_16bit = 0;
     sound_output_ready = g_audio_opened ? 1 : 0;
     return sound_output_ready;
 }
@@ -148,7 +148,7 @@ void select_sound_configuration(void)
     sound_dma = dma;
 
     set_sound_rate(DRALLY_AUDIO_RATE);
-    set_sound_option(1);
+    set_sound_option(100);
     set_sound_toggle(1);
     configure_sound(card, port, irq, dma);
 }
@@ -160,12 +160,19 @@ static void platform_audio_start_playback(void)
 
     platform_audio_lock();
     sound_rate = DRALLY_AUDIO_RATE;
+    if (sound_quality_level == 0)
+        sound_quality_level = 100;
+    /* Original SB16 16-bit stereo gain formula from sb.c */
+    soft_gain = (int)(((unsigned)(sound_quality_level * 3 * 8192 / 100)) >> 8);
     if (!soft_volume_table) {
         /* soft_flag_a=1 (stereo), soft_flag_b=1 (16-bit), soft_flag_c=0 (interleaved) */
         initialize_software_mixer(DRALLY_MAX_MIX_FRAMES, 1, 1, 0, 0, 255);
+    } else {
+        reset_software_mixer();
+        build_software_mixer_tables();
     }
     soft_rate_step = 0x56220000 / sound_rate;
-    soft_mixer_16bit = 1;
+    soft_mixer_16bit = 0;
     soft_mixer_active = 1;
     g_mixer_paused = 0;
     g_mixer_playing = g_audio_opened ? 1 : 0;
