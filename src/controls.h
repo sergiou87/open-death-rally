@@ -27,6 +27,17 @@
 #define KEY_RIGHT        0xcd
 #define KEY_DOWN         0xd0
 
+extern unsigned char keyboard_state[256];
+#define key_esc_pressed  (keyboard_state[KEY_ESC])
+#define key_tab_pressed  (keyboard_state[KEY_TAB])
+#define key_p_pressed    (keyboard_state[KEY_P])
+#define key_f1_pressed   (keyboard_state[KEY_F1])
+#define key_f2_pressed   (keyboard_state[KEY_F2])
+#define key_f3_pressed   (keyboard_state[KEY_F3])
+#define key_f4_pressed   (keyboard_state[KEY_F4])
+#define key_f5_pressed   (keyboard_state[KEY_F5])
+#define key_f12_pressed  (keyboard_state[KEY_F12])
+
 /* PC gameport I/O address and button masks (active low) */
 #define GAMEPORT_IO         0x201
 #define GAMEPORT_BUTTON_1   0x10

@@ -1,5 +1,6 @@
 #include "drally.h"
 #include "controls.h"
+#include "platform/platform.h"
 void calibrate_joystick(void)
 {
     if (joystick_enabled > 0) {
@@ -257,6 +258,7 @@ unsigned char read_extended_key(void)
 
 void poll_joystick_keys(void)
 {
+    platform_pump_events();
     if (joystick_enabled > 0) {
         read_joystick();
         if (joystick_center_x - 50 > joystick_raw_x) {

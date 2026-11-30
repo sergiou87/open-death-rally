@@ -2,6 +2,7 @@
 #include "race.h"
 #include "racerun.h"
 #include "drally.h"
+#include "controls.h"
 #include <string.h>
 #include "raceblit.h"
 #include "fixed.h"

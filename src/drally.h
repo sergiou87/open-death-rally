@@ -212,7 +212,6 @@ void bpk_reset_codes(void);
 
 extern int *warp_sin_table;
 extern int *warp_cos_table;
-extern unsigned char key_esc_pressed;
 void release_auxiliary_buffers(void);
 
 int probe_serial_port(int port);
@@ -379,8 +378,6 @@ extern char bankruptcy_lines[10][80];
 extern char multiplayer_bankruptcy_lines[10][50];
 extern char notice_font_widths[];
 extern char record_font_widths[];
-extern unsigned char key_f2_pressed;
-extern unsigned char key_f3_pressed;
 int measure_half_text(const char *text);
 void show_centered_notice(const char *text);
 extern char race_event_messages[][5][60];

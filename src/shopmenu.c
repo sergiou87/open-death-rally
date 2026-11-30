@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "assets.h"
+#include "controls.h"
 #include "drally.h"
 #include "fixed.h"
 #include "network.h"
@@ -15,7 +16,6 @@ extern int menu_music_resume_pending;
 extern int racing_menu_exit;
 extern int starting_money;
 extern int race_cheat_override;
-extern unsigned char key_f2_pressed;
 
 /* Zero-byte Watcom temp-sort / SEGS markers matching original TU temp layout */
 void draw_shop_screen(void);

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "blit.h"
+#include "controls.h"
 #include "vga.h"
 
 struct RaceCarVisual {
@@ -141,16 +142,6 @@ extern int engine_sound_pitch;
 
 extern int menu_sound_volume;
 extern int music_volume;
-
-extern unsigned char key_esc_pressed;
-extern unsigned char key_tab_pressed;
-extern unsigned char key_p_pressed;
-extern unsigned char key_f1_pressed;
-extern unsigned char key_f2_pressed;
-extern unsigned char key_f3_pressed;
-extern unsigned char key_f4_pressed;
-extern unsigned char key_f5_pressed;
-extern unsigned char key_f12_pressed;
 
 extern void (*keyboard_abort_handler)(void);
 extern int network_race_disconnected;

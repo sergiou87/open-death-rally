@@ -5,29 +5,7 @@
 #include <string.h>
 
 unsigned char keyboard_state[256];
-unsigned char key_esc_pressed = 0;
-unsigned char key_tab_pressed = 0;
-unsigned char key_p_pressed = 0;
-unsigned char key_f1_pressed = 0;
-unsigned char key_f2_pressed = 0;
-unsigned char key_f3_pressed = 0;
-unsigned char key_f4_pressed = 0;
-unsigned char key_f5_pressed = 0;
-unsigned char key_f12_pressed = 0;
 unsigned char joystick_state[9] = { 0 };
-
-static void sync_special_keys(void)
-{
-    key_esc_pressed = keyboard_state[0x01];
-    key_tab_pressed = keyboard_state[0x0f];
-    key_p_pressed   = keyboard_state[0x19];
-    key_f1_pressed  = keyboard_state[0x3b];
-    key_f2_pressed  = keyboard_state[0x3c];
-    key_f3_pressed  = keyboard_state[0x3d];
-    key_f4_pressed  = keyboard_state[0x3e];
-    key_f5_pressed  = keyboard_state[0x3f];
-    key_f12_pressed = keyboard_state[0x58];
-}
 
 static SDL_GameController *g_controller = NULL;
 static SDL_Joystick *g_joystick = NULL;
@@ -294,18 +272,15 @@ void platform_input_handle_event(const void *sdl_event)
         if (dos) {
             keyboard_state[dos] = 1;
             key_queue_push(dos, sdl_key_to_ascii(&ev->key.keysym));
-            sync_special_keys();
         }
     } else if (ev->type == SDL_KEYUP) {
         unsigned char dos = sdl_scancode_to_dos(ev->key.keysym.scancode);
         if (dos) {
             keyboard_state[dos] = 0;
-            sync_special_keys();
         }
     } else if (ev->type == SDL_WINDOWEVENT &&
                ev->window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
         memset((void *)keyboard_state, 0, sizeof(keyboard_state));
-        sync_special_keys();
     } else if (ev->type == SDL_CONTROLLERDEVICEADDED && !g_controller) {
         g_controller = SDL_GameControllerOpen(ev->cdevice.which);
         sync_joystick_availability();
@@ -334,14 +309,12 @@ void platform_input_handle_event(const void *sdl_event)
 void install_keyboard(void)
 {
     memset((void *)keyboard_state, 0, sizeof(keyboard_state));
-    sync_special_keys();
     key_queue_clear();
 }
 
 void restore_keyboard(void)
 {
     memset((void *)keyboard_state, 0, sizeof(keyboard_state));
-    sync_special_keys();
     key_queue_clear();
 }
 
