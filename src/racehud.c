@@ -632,7 +632,7 @@ static inline int id_edx(int v) { return (int)v; }
 static inline int touch_ecx_d(int v) { return (int)v; }
 static inline int hh_esi(void) { return (int)0; }
 static inline void dd_esi(int s) { (void)s; }
-static inline int end_esi_d(int x, int s) { (void)x; (void)s; return (int)0; }
+static inline int end_esi_d(int x, int s) { (void)s; return x; }
 static inline void fence(void) {}
 int draw_hud_number(const unsigned char *glyphs, int width, int height, int value,
                     int first_glyph, int offset, int align, int adjust)

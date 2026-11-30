@@ -209,7 +209,7 @@ void update_s3m_music(void)
                 s3m_note = *s3m_pat_ptr++;
                 if (s3m_note == 0xfe)
                     mixer_sample_ids[s3m_ch] = 0xffff;
-                if ((int)(s3m_inst = *s3m_pat_ptr++) > (*(int *)&effects_sample_count >> 16))
+                if ((int)(s3m_inst = *s3m_pat_ptr++) > (int)music_sample_count)
                     s3m_inst = 0;
             }
             if (s3m_pack & 0x40)
@@ -252,7 +252,7 @@ void update_s3m_music(void)
             }
             if (s3m_pack & 0x20) {
                 if (!s3m_inst) {
-                    if ((int)(s3m_inst = s3m_ch_inst[s3m_ch]) > (*(int *)&effects_sample_count >> 16)) {
+                    if ((int)(s3m_inst = s3m_ch_inst[s3m_ch]) > (int)music_sample_count) {
                         s3m_inst = 0;
                         s3m_note = 0;
                         s3m_pack &= ~0x20;

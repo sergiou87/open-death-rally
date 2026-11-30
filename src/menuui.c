@@ -214,10 +214,10 @@ void menu_move_up(int menu)
         memset(menu_screen_buffer + (4 + row + new_y) * 640 + x + 9, 196, width - 10);
     }
     row_offset = menu_layouts[menu].row_height * 640 * menu_layouts[menu].selection;
-    x2 = sync_cb(menu_layouts[menu].x + id_edx_nm(menu_layouts[menu].y) * 640, row_offset + 5 * 640 + 32);
+    x2 = (menu_layouts[menu].x + menu_layouts[menu].y * 640) + (row_offset + 5 * 640 + 32);
     draw_bitmap_text(big_font_white, help_font_widths,
                      menu_labels[menu][menu_layouts[menu].selection],
-                     x2 + cur_ebx());
+                     x2);
     row_offset += 11 * 640 + 9;
     destination = menu_screen_buffer + menu_layouts[menu].y * 640 + menu_layouts[menu].x + row_offset;
     source = menu_cursor_graphic + menu_cursor_frame * 400;
@@ -274,10 +274,10 @@ void menu_move_down(int menu)
         memset(menu_screen_buffer + (4 + row + new_y) * 640 + x + 9, 196, width - 10);
     }
     row_offset = menu_layouts[menu].row_height * 640 * menu_layouts[menu].selection;
-    x2 = sync_cb(menu_layouts[menu].x + id_edx_nm(menu_layouts[menu].y) * 640, row_offset + 5 * 640 + 32);
+    x2 = (menu_layouts[menu].x + menu_layouts[menu].y * 640) + (row_offset + 5 * 640 + 32);
     draw_bitmap_text(big_font_white, help_font_widths,
                      menu_labels[menu][menu_layouts[menu].selection],
-                     x2 + cur_ebx());
+                     x2);
     row_offset += 11 * 640 + 9;
     destination = menu_screen_buffer + menu_layouts[menu].y * 640 + menu_layouts[menu].x + row_offset;
     source = menu_cursor_graphic + menu_cursor_frame * 400;

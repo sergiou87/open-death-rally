@@ -174,7 +174,7 @@ static inline int to_edx(int v) { return (int)v; }
 static inline int to_edx0(int v) { return (int)v; }
 static inline int to_esi(int v) { return (int)v; }
 static inline int to_esi0(int v) { return (int)v; }
-static inline int to_esi_after_edi(int s, int t) { (void)s; (void)t; return (int)0; }
+static inline int to_esi_after_edi(int s, int t) { (void)t; return s; }
 static inline int to_edi(int v) { return (int)v; }
 static inline int to_edi0(int v) { return (int)v; }
 static inline unsigned char * p_eax(unsigned char *v) { return (unsigned char *)v; }
