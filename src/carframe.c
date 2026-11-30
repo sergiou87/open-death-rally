@@ -1,11 +1,6 @@
 /* Car sprite frame coordinates extracted from MENU.BPA. */
 #include "assets.h"
 
-#ifndef FRAME_TABLE
-#define FRAME_TABLE 0
-#endif
-
-#if FRAME_TABLE == 0
 int shop_car_frame_sizes[6][64] = {
     { /* KUPLA.BPK */
         1703, 1717, 1747, 1761, 1758, 1738, 1750, 1717,
@@ -68,7 +63,7 @@ int shop_car_frame_sizes[6][64] = {
         1944, 1978, 1978, 1956, 1938, 1883, 1889, 1885,
     },
 };
-#elif FRAME_TABLE == 1
+
 int shop_engine_frame_sizes[4][24] = {
     { /* ENGI1.BPK */
         1716, 1713, 1724, 1714, 1701, 1727, 1702, 1714,
@@ -91,7 +86,7 @@ int shop_engine_frame_sizes[4][24] = {
         2262, 2252, 2264, 2281, 2312, 2314, 2334, 2345,
     },
 };
-#elif FRAME_TABLE == 2
+
 int shop_tire_frame_sizes[4][12] = {
     { /* TIRE1.BPK */
         1731, 1729, 1731, 1729, 1731, 1725, 1724, 1742,
@@ -110,7 +105,7 @@ int shop_tire_frame_sizes[4][12] = {
         2035, 2050, 2032, 2017,
     },
 };
-#elif FRAME_TABLE == 3
+
 int shop_armor_frame_sizes[4][16] = {
     { /* ARMOR1.BPK */
         1614, 1591, 1577, 1582, 1564, 1551, 1540, 1504,
@@ -129,20 +124,17 @@ int shop_armor_frame_sizes[4][16] = {
         1883, 1922, 1896, 1866, 1815, 1839, 1813, 1771,
     },
 };
-#elif FRAME_TABLE == 4
+
 int market_continue_frame_sizes[23] = {
     /* CONTANI.BPK */
     1538, 1527, 1570, 1555, 1544, 1537, 1518, 1500,
     1493, 1500, 1498, 1516, 1527, 1533, 1548, 1617,
     1593, 1582, 1566, 1584, 1575, 1577, 1563,
 };
-#elif FRAME_TABLE == 5
+
 int shop_repair_frame_sizes[24] = {
     /* REPAANI.BPK */
     1459, 1467, 1450, 1453, 1432, 1431, 1449, 1427,
     1445, 1456, 1450, 1427, 1431, 1408, 1408, 1449,
     1467, 1464, 1459, 1471, 1467, 1449, 1437, 1443,
 };
-#else
-#error Unknown Shop frame table
-#endif

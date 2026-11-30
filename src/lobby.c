@@ -1,9 +1,8 @@
 #include "network.h"
 
-#ifdef LOBBY_DATA
 int lobby_peer_ids[4];
 unsigned char lobby_peer_names[4][11];
-#else
+
 void sort_lobby_peers(int first, int last)
 {
     int left = first, right = last;
@@ -33,4 +32,3 @@ void sort_lobby_peers(int first, int last)
     if (left < last)
         sort_lobby_peers(left, last);
 }
-#endif

@@ -1,6 +1,5 @@
 #include "drally.h"
 
-#ifdef MULTIPLAYER_TEXT
 char multiplayer_bankruptcy_lines[10][50] = {
     "",
     "",
@@ -13,7 +12,7 @@ char multiplayer_bankruptcy_lines[10][50] = {
     "[there{ and let them find out to",
     "their cost. [This one's on me."
 };
-#else
+
 char bankruptcy_lines[10][80] = {
     "",
     "[End of the road, driver.",
@@ -26,4 +25,3 @@ char bankruptcy_lines[10][80] = {
     "side, at least you lived to tell the tale.",
     ""
 };
-#endif

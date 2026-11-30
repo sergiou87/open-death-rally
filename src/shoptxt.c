@@ -1,11 +1,6 @@
 #include "drally.h"
 #include "loans.h"
 
-#ifndef SHOP_TEXT
-#define SHOP_TEXT 1
-#endif
-
-#if SHOP_TEXT == 1
 char loan_result_lines[6][40] = {
     "Money talks, and [the damage is",
     "[done, ",
@@ -40,7 +35,7 @@ char hitman_offer_lines[10][80] = {
     "",
     ""
 };
-#elif SHOP_TEXT == 2
+
 #define ENTRY_NOTICE(model) { \
     "", \
     "      [Hold on to your reins{, you mad, motorized", \
@@ -173,7 +168,7 @@ char loan_offer_lines[5][6][40] = {
     LOAN_TEXT("3,000", "4,500"),
     LOAN_TEXT("1,500", "2,250")
 };
-#elif SHOP_TEXT == 3
+
 char loan_collection_lines[2][10][80] = {
     {
         "",
@@ -209,4 +204,3 @@ char loan_repayment_due_lines[6][40] = {
     "else we have nothing to discuss.",
     ""
 };
-#endif

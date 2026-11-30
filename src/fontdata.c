@@ -1,7 +1,6 @@
 #include "drally.h"
 
 /* Width, height, then character advances starting at 0x20. */
-#ifdef RECORD_FONT
 char record_font_widths[] = {
     9, 12,
     9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
@@ -9,7 +8,7 @@ char record_font_widths[] = {
     9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9,
     9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9
 };
-#elif defined(NOTICE_FONT)
+
 char notice_font_widths[] = {
     16, 16,
     10, 5, 8, 11, 11, 13, 11, 5, 6, 6, 9, 11, 5, 11, 4, 10,
@@ -19,7 +18,7 @@ char notice_font_widths[] = {
     5, 11, 10, 9, 10, 9, 9, 10, 10, 5, 8, 10, 9, 12, 10, 10,
     9, 10, 10, 9, 9, 10, 10, 14, 10, 10, 9, 7, 4, 7, 9, 11
 };
-#else
+
 char help_font_widths[] = {
     32, 32,
     20, 9, 14, 20, 21, 24, 21, 10, 12, 11, 16, 21, 9, 20, 8, 19,
@@ -29,4 +28,3 @@ char help_font_widths[] = {
     9, 20, 18, 17, 18, 16, 15, 19, 18, 8, 14, 19, 16, 22, 18, 18,
     16, 18, 18, 17, 16, 18, 19, 26, 18, 19, 16, 11, 6, 11, 15, 20
 };
-#endif

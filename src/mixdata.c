@@ -1,10 +1,5 @@
 #include "soundcfg.h"
 
-#ifndef MIXER_DATA
-#define MIXER_DATA 0
-#endif
-
-#if MIXER_DATA == 0
 unsigned short mixer_sample_ids[32] = {
     0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
     0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff, 0xffff,
@@ -29,7 +24,7 @@ struct MixerSample **mixer_samples = 0;
 unsigned mixer_channel_count = 0;
 unsigned short mixer_tick_period = 0;
 struct MixerBackups mixer_backups;
-#elif MIXER_DATA == 1
+
 #pragma pack(push, 1)
 struct SoundConfiguration {
     unsigned char device;
@@ -38,10 +33,9 @@ struct SoundConfiguration {
 };
 #pragma pack(pop)
 struct SoundConfiguration sound_configuration = {0, 0, 0, 0, 100};
-#elif MIXER_DATA == 2
+
 int soft_gain = 0;
 unsigned short sound_rate = 22050;
 unsigned char sound_initialized_flag = 0;
-#elif MIXER_DATA == 3
+
 unsigned char empty_xm_sample[4] = {0, 0, 0, 0};
-#endif
