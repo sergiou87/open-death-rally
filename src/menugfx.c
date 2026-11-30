@@ -256,7 +256,6 @@ void play_animation(const char *filename, unsigned char mode, const char *music,
         else
             memcpy(VGA_FRAMEBUFFER + 0x3200, animation_output, 38400);
         platform_video_present();
-        platform_video_present();
         if (animation_sounds[animation_frame_index] > 0) {
             play_sound_effect((unsigned char)sound_channel, animation_sounds[animation_frame_index],
                               0, MIXER_FULL_VOLUME, 0x10000, 0x8000);
