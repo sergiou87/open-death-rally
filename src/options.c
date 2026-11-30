@@ -406,7 +406,7 @@ int check_keyboard_controls(int unused)
         play_sound_effect(1, 29, 0, menu_sound_volume, gamepad_error_pitch, MIXER_PAN_CENTER);
         read_key();
         read_extended_key();
-        while (!read_key()) {
+        while (!read_continue_input()) {
         }
         read_key();
         read_extended_key();
@@ -631,7 +631,7 @@ int check_gamepad_controls(int unused)
         play_sound_effect(1, 29, 0, menu_sound_volume, gamepad_error_pitch, MIXER_PAN_CENTER);
         read_key();
         read_extended_key();
-        while (!read_key()) {
+        while (!read_continue_input()) {
         }
         read_key();
         read_extended_key();
@@ -838,7 +838,7 @@ void show_gamepad_error(void)
     present_title_buffer();
     read_key();
     read_extended_key();
-    while (!read_key()) {
+    while (!read_continue_input()) {
     }
     read_key();
     read_extended_key();

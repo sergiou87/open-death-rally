@@ -594,7 +594,7 @@ void show_race_event_message(int message)
     play_sound_effect(1, 23, 0, menu_sound_volume, message_sound_pitch - 4096, MIXER_PAN_CENTER);
     do {
         update_menu_frame();
-    } while (!read_key());
+    } while (!read_continue_input());
     memcpy(menu_screen_buffer + 170 * 640, menu_saved_screen, 200 * 640);
     present_menu_buffer();
 }
@@ -979,7 +979,7 @@ void run_singleplayer_signup(void)
             play_sound_effect(1, 23, 0, menu_sound_volume, message_sound_pitch - 0x1000, MIXER_PAN_CENTER);
             do {
                 update_menu_frame();
-            } while (!read_key());
+            } while (!read_continue_input());
             prepare_profile_menu_palette();
             volume = 65500;
             for (fade = 100 << 16; fade != -(2 << 16); fade -= 2 << 16) {

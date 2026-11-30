@@ -66,6 +66,10 @@ void format_press_action_prompt(char *dst, int dst_size, const char *prefix,
                                 InputAction action, const char *kbd_text,
                                 const char *suffix);
 
+/* Read input for "Press any key / [A] to continue" prompts: accepts any key
+ * on keyboard, or only the Confirm (A/Cross) button on a controller. */
+int read_continue_input(void);
+
 /* Dynamic gamepad button label for race F1 info screen (indices 0..7 match joystick_names). */
 const char *input_gamepad_race_label(int joy_index);
 

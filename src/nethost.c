@@ -94,7 +94,7 @@ int host_network_game(void)
         present_title_buffer();
         read_key();
         read_extended_key();
-        while (!read_key())
+        while (!read_continue_input())
             ;
         read_key();
         read_extended_key();

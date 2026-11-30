@@ -188,7 +188,7 @@ void show_connection_error(int mode)
     present_title_buffer();
     read_key();
     read_extended_key();
-    while (!read_key()) {
+    while (!read_continue_input()) {
     }
     read_key();
     read_extended_key();
@@ -218,7 +218,7 @@ int open_network_connection(void)
             present_title_buffer();
             read_key();
             read_extended_key();
-            while (!read_key()) {
+            while (!read_continue_input()) {
             }
             read_key();
             read_extended_key();
@@ -572,7 +572,7 @@ void show_modem_connection_notice(void)
     present_title_buffer();
     read_key();
     read_extended_key();
-    while (!read_key()) {}
+    while (!read_continue_input()) {}
     read_key();
     read_extended_key();
     memcpy(menu_screen_buffer, menu_saved_screen, 640 * 480);

@@ -717,8 +717,21 @@ void format_newgame_nav_hint(char *dst, int dst_size)
 
 void format_press_any_prompt(char *dst, int dst_size, const char *suffix)
 {
-    const char *what = input_glyph_label(INPUT_ACTION_ANY);
-    snprintf(dst, (size_t)dst_size, "Press %s%s", what, suffix ? suffix : "");
+    snprintf(dst, (size_t)dst_size, "Press %s%s",
+             input_inline_glyph(INPUT_ACTION_CONFIRM, "any key"),
+             suffix ? suffix : "");
+}
+
+int read_continue_input(void)
+{
+    unsigned char k = read_key();
+    if (!k)
+        return 0;
+    if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
+        /* Only A/Cross (synthesized as 0x1c / KEY_ENTER) advances continue prompts. */
+        return (k == 0x1c) ? k : 0;
+    }
+    return k;
 }
 
 void format_press_action_prompt(char *dst, int dst_size, const char *prefix,

@@ -671,7 +671,7 @@ void show_centered_notice(const char *text)
     present_menu_buffer();
     read_key();
     read_extended_key();
-    while (!read_key()) {
+    while (!read_continue_input()) {
         update_menu_frame();
     }
     key_f2_pressed = 0;

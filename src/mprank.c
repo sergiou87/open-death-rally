@@ -322,7 +322,7 @@ L2:
     do {
         update_menu_frame();
         blink_continue_prompt();
-    } while (!read_key());
+    } while (!read_continue_input());
 
     draw_race_statistics();
     draw_multiplayer_rank_rows();
@@ -343,7 +343,7 @@ L2:
     do {
         update_menu_frame();
         blink_continue_prompt();
-    } while (!read_key());
+    } while (!read_continue_input());
 
     for (i = 0; i < 4; ++i) {
         if (race_states[i].difficulty == -1 && !network_menu_ready) {

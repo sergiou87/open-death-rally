@@ -64,7 +64,7 @@ void show_statistics_screen(int mode)
         do {
             update_menu_frame();
             blink_continue_prompt();
-        } while (!read_key());
+        } while (!read_continue_input());
         prepare_profile_menu_palette();
         for (fade = 100 << 16; fade != -(2 << 16); fade -= 2 << 16) {
             wait_for_tick();
@@ -98,7 +98,7 @@ void show_statistics_screen(int mode)
         do {
             update_menu_frame();
             blink_continue_prompt();
-            key = read_key();
+            key = read_continue_input();
         } while (!key);
         if (key != KEY_ESC)
             key = 0;
@@ -107,7 +107,7 @@ void show_statistics_screen(int mode)
             do {
                 update_menu_frame();
                 blink_continue_prompt();
-                key = read_key();
+                key = read_continue_input();
             } while (!key);
             if (key != KEY_ESC)
                 key = 0;
@@ -117,7 +117,7 @@ void show_statistics_screen(int mode)
             do {
                 update_menu_frame();
                 blink_continue_prompt();
-            } while (!read_key());
+            } while (!read_continue_input());
         }
         sort_player_profiles(0, 19);
         rank_player_profiles(20);
@@ -156,7 +156,7 @@ void show_statistics_screen(int mode)
         do {
             update_menu_frame();
             blink_continue_prompt();
-        } while (!read_key());
+        } while (!read_continue_input());
     }
 
     if (mode != 2 && (!discounted_repairs || menu_selection[0] || !shop_market_available)) {
