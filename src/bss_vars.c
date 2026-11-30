@@ -423,7 +423,7 @@ unsigned char track_palette[768];
 int track_palette_count;
 int track_polygon_links[11440][100];
 char track_prefix[16];
-unsigned char track_records[4096]; /* local struct (src/raceseq.c) */
+_Alignas(8) unsigned char track_records[4096]; /* local struct (src/raceseq.c) */
 int track_render_index;
 unsigned char *track_scene_textures;
 unsigned char *track_select_header;
@@ -453,7 +453,7 @@ int xm_channel_count;
 unsigned char xm_cur_pattern_rows;
 volatile unsigned char xm_current_row;
 unsigned short xm_delay_note_inst[32];
-unsigned char xm_env[4096]; /* local struct (src/xmplay.c) */
+_Alignas(8) unsigned char xm_env[4096]; /* local struct (src/xmplay.c) */
 signed char xm_finetune_override;
 unsigned short xm_flags;
 unsigned char xm_fx_cmd[32];
