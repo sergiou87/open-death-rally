@@ -128,7 +128,11 @@ unsigned char driver_windows_mode = 0;
 
 void *initialize_driver_pool(unsigned size, unsigned char flags)
 {
-    g_drv_pool_size = size ? size : 65536;
+    unsigned base_size = size ? size : 65536u;
+    /* Scale pool on 64-bit where pointer arrays and 8-byte alignment need more room. */
+    if (sizeof(void *) > 4)
+        base_size *= 2u;
+    g_drv_pool_size = base_size;
     g_drv_pool_base = (unsigned char *)heap_allocate(g_drv_pool_size, flags);
     g_drv_pool_cursor = 0;
     return g_drv_pool_base;
