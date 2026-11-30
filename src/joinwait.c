@@ -3,6 +3,7 @@
 
 #include "assets.h"
 #include "drally.h"
+#include "glyphs.h"
 #include "controls.h"
 #include "network.h"
 #include "profile.h"
@@ -29,8 +30,12 @@ void wait_serial_game(void)
     draw_menu_box(151, 197, 334, 65, 1);
     draw_bitmap_text(small_font_white, notice_font_widths, "Waiting for remote player...",
                      210 * 640 + 191);
-    draw_bitmap_text(small_font_white, notice_font_widths, "Press ESC to abort",
-                     227 * 640 + 191);
+    {
+        char prompt[48];
+        format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, " to abort");
+        draw_bitmap_text(small_font_white, notice_font_widths, prompt,
+                         227 * 640 + 191);
+    }
     present_menu_buffer();
     clear_ring(network_receive_ring->data, 0, sizeof(network_receive_ring->data));
     connected = 1;

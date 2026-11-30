@@ -12,6 +12,7 @@
 #include "soundcfg.h"
 #include "palette.h"
 #include "controls.h"
+#include "glyphs.h"
 #include "assets.h"
 
 extern unsigned char *particle_background;
@@ -225,31 +226,31 @@ void show_race_key_definitions(void)
     draw_small_menu_text(VGA_FRAMEBUFFER + offset, "      GAMEPAD DEFINITIONS");
     offset += 12 * 320;
     strcpy(text, "   ACCELERATE...");
-    strcat(text, race_joystick_names[joystick_accelerate]);
+    strcat(text, input_gamepad_race_label(joystick_accelerate));
     draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
     offset += 6 * 320;
     strcpy(text, "   BRAKE........");
-    strcat(text, race_joystick_names[joystick_brake]);
+    strcat(text, input_gamepad_race_label(joystick_brake));
     draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
     offset += 6 * 320;
     strcpy(text, "   STEER LEFT...");
-    strcat(text, race_joystick_names[joystick_left]);
+    strcat(text, input_gamepad_race_label(joystick_left));
     draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
     offset += 6 * 320;
     strcpy(text, "   STEER RIGHT..");
-    strcat(text, race_joystick_names[joystick_right]);
+    strcat(text, input_gamepad_race_label(joystick_right));
     draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
     offset += 6 * 320;
     strcpy(text, "   TURBO BOOST..");
-    strcat(text, race_joystick_names[joystick_turbo]);
+    strcat(text, input_gamepad_race_label(joystick_turbo));
     draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
     offset += 6 * 320;
     strcpy(text, "   MACHINE GUN..");
-    strcat(text, race_joystick_names[joystick_gun]);
+    strcat(text, input_gamepad_race_label(joystick_gun));
     draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
     offset += 6 * 320;
     strcpy(text, "   DROP MINE....");
-    strcat(text, race_joystick_names[joystick_mine]);
+    strcat(text, input_gamepad_race_label(joystick_mine));
     draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
     race_palette_fade_step = 0;
     normalize_race_palette();
@@ -259,11 +260,19 @@ void show_race_key_definitions(void)
     }
     for (i = 0; i < 256; ++i)
         keyboard_state[i] = 0;
+    platform_input_clear_buttons();
     total = 0;
     do {
         poll_joystick_keys();
         for (i = 0; i < 256; ++i)
             total += keyboard_state[i];
+        if (platform_input_consume_button(PLATFORM_BTN_A) ||
+            platform_input_consume_button(PLATFORM_BTN_B) ||
+            platform_input_consume_button(PLATFORM_BTN_X) ||
+            platform_input_consume_button(PLATFORM_BTN_Y) ||
+            platform_input_consume_button(PLATFORM_BTN_START) ||
+            platform_input_consume_button(PLATFORM_BTN_BACK))
+            total = 1;
     } while (!total);
     race_palette_fade_step = 0;
     normalize_race_palette();
@@ -282,11 +291,19 @@ void show_race_key_definitions(void)
     }
     for (i = 0; i < 256; ++i)
         keyboard_state[i] = 0;
+    platform_input_clear_buttons();
     total = 0;
     do {
         poll_joystick_keys();
         for (i = 0; i < 256; ++i)
             total += keyboard_state[i];
+        if (platform_input_consume_button(PLATFORM_BTN_A) ||
+            platform_input_consume_button(PLATFORM_BTN_B) ||
+            platform_input_consume_button(PLATFORM_BTN_X) ||
+            platform_input_consume_button(PLATFORM_BTN_Y) ||
+            platform_input_consume_button(PLATFORM_BTN_START) ||
+            platform_input_consume_button(PLATFORM_BTN_BACK))
+            total = 1;
     } while (!total);
     race_palette_fade_step = 0;
     normalize_race_palette();

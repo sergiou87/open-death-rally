@@ -3,6 +3,7 @@
 #include "assets.h"
 #include "blit.h"
 #include "drally.h"
+#include "glyphs.h"
 #include "popup.h"
 #include "profile.h"
 
@@ -79,14 +80,14 @@ static char help_lines_0[2][6][40] = {
 };
 void draw_shop_continue_help(void)
 {
+    int idx;
     copy_menu_frame_words(menu_screen_buffer + 253 * 640 + 432, continue_slot_base, 96, 96);
     draw_menu_box(144, 114, 384, 119, 1);
     shop_market_available = check_shop_market_access();
-    if (discounted_repairs && shop_market_available) {
-        DRAW_SHOP_ROWS(help_lines_0[1]);
-    } else {
-        DRAW_SHOP_ROWS(help_lines_0[0]);
-    }
+    idx = (discounted_repairs && shop_market_available) ? 1 : 0;
+    format_press_action_prompt(help_lines_0[idx][5], sizeof(help_lines_0[idx][5]),
+                               "Press [", INPUT_ACTION_BACK, "{ for previous menu");
+    DRAW_SHOP_ROWS(help_lines_0[idx]);
     draw_menu_frame(432, 269, shop_continue_frame, continue_anim_graphic, market_continue_frame_sizes);
 }
 
@@ -140,6 +141,8 @@ void show_loan_granted(void)
     if (player_profiles[current_profile].car_model == 0) {
         page = 4;
     }
+    format_press_action_prompt(loan_granted_lines[page][5], sizeof(loan_granted_lines[page][5]),
+                               "Press [", INPUT_ACTION_BACK, "{ to go back to the shop.");
     draw_menu_box(144, 114, 384, 119, 1);
     DRAW_SHOP_ROWS(loan_granted_lines[page]);
 }

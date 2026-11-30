@@ -1,5 +1,7 @@
 #include <string.h>
 #include "drally.h"
+#include "glyphs.h"
+#include "platform/platform.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include "assets.h"
@@ -193,10 +195,17 @@ void initialize_control_names(void)
     strcpy(joystick_names[joystick_actions[1]], "right       ");
     strcpy(joystick_names[joystick_actions[2]], "up          ");
     strcpy(joystick_names[joystick_actions[3]], "down        ");
-    strcpy(joystick_names[joystick_actions[4]], "button 1    ");
-    strcpy(joystick_names[joystick_actions[5]], "button 2    ");
-    strcpy(joystick_names[joystick_actions[6]], "button 3    ");
-    strcpy(joystick_names[joystick_actions[7]], "button 4    ");
+    if (platform_input_get_gamepad_type() == PLATFORM_GAMEPAD_PLAYSTATION) {
+        strcpy(joystick_names[joystick_actions[4]], "cross       ");
+        strcpy(joystick_names[joystick_actions[5]], "circle      ");
+        strcpy(joystick_names[joystick_actions[6]], "square      ");
+        strcpy(joystick_names[joystick_actions[7]], "triangle    ");
+    } else {
+        strcpy(joystick_names[joystick_actions[4]], "a button    ");
+        strcpy(joystick_names[joystick_actions[5]], "b button    ");
+        strcpy(joystick_names[joystick_actions[6]], "x button    ");
+        strcpy(joystick_names[joystick_actions[7]], "y button    ");
+    }
     for (key = 0; key < 256; ++key)
         strcpy(keyboard_names[key], "UNAVAILABLE ");
     strcpy(keyboard_names[1], "esc         ");
@@ -387,8 +396,12 @@ int check_keyboard_controls(int unused)
         strcpy(text, "Invalid key configuration!");
         draw_bitmap_text(big_font_white, help_font_widths, text,
                          0x1fcc2 - measure_half_text(text));
-        draw_bitmap_text(big_font_white, help_font_widths, "Press any key to re-enter.",
-                         0x24bdf);
+        {
+            char prompt[48];
+            format_press_any_prompt(prompt, sizeof(prompt), " to re-enter.");
+            draw_bitmap_text(big_font_white, help_font_widths, prompt,
+                             0x24bdf);
+        }
         present_menu_buffer();
         play_sound_effect(1, 29, 0, menu_sound_volume, gamepad_error_pitch, MIXER_PAN_CENTER);
         read_key();
@@ -608,8 +621,12 @@ int check_gamepad_controls(int unused)
         strcpy(text, "Invalid gamepad configuration!");
         draw_bitmap_text(big_font_white, help_font_widths, text,
                          0x1fcc2 - measure_half_text(text));
-        draw_bitmap_text(big_font_white, help_font_widths, "Press any key to re-enter.",
-                         0x24bdf);
+        {
+            char prompt[48];
+            format_press_any_prompt(prompt, sizeof(prompt), " to re-enter.");
+            draw_bitmap_text(big_font_white, help_font_widths, prompt,
+                             0x24bdf);
+        }
         present_menu_buffer();
         play_sound_effect(1, 29, 0, menu_sound_volume, gamepad_error_pitch, MIXER_PAN_CENTER);
         read_key();
@@ -813,7 +830,11 @@ void show_gamepad_error(void)
     draw_menu_section(3, 0);
     draw_menu_box(28, 198, 595, 86, 1);
     draw_bitmap_text(big_font_white, help_font_widths, "Gamepad not detected!", 0x2088c);
-    draw_bitmap_text(big_font_white, help_font_widths, "Press any key to continue.", 0x25861);
+    {
+        char prompt[48];
+        format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
+        draw_bitmap_text(big_font_white, help_font_widths, prompt, 0x25861);
+    }
     present_title_buffer();
     read_key();
     read_extended_key();

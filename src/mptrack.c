@@ -1,4 +1,5 @@
 #include "drally.h"
+#include "glyphs.h"
 #include "controls.h"
 #include <stdlib.h>
 #include <string.h>
@@ -583,8 +584,12 @@ void show_race_event_message(int message)
     for (line = 0; line < 5; ++line) {
         draw_menu_text(race_event_messages[message][line], 196 * 640 + 60 + line * 16 * 640);
     }
-    draw_bitmap_text(small_font_white, notice_font_widths, "Press any key to continue.",
-                     295 * 640 + 208);
+    {
+        char prompt[48];
+        format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
+        draw_bitmap_text(small_font_white, notice_font_widths, prompt,
+                         295 * 640 + 208);
+    }
     present_menu_buffer();
     play_sound_effect(1, 23, 0, menu_sound_volume, message_sound_pitch - 4096, MIXER_PAN_CENTER);
     do {
@@ -965,7 +970,11 @@ void run_singleplayer_signup(void)
         if (!done && race_signup_counts[0] == 4 && race_signup_counts[1] == 4 && race_signup_counts[2] == 4) {
             draw_menu_box(33, 200, 580, 112, 1);
             draw_bitmap_text(big_font_white, help_font_widths, "You did not sign up in any race.", 225 * 640 + 48);
-            draw_bitmap_text(small_font_white, notice_font_widths, "Press any key to continue.", 261 * 640 + 208);
+            {
+                char prompt[48];
+                format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
+                draw_bitmap_text(small_font_white, notice_font_widths, prompt, 261 * 640 + 208);
+            }
             present_menu_buffer();
             play_sound_effect(1, 23, 0, menu_sound_volume, message_sound_pitch - 0x1000, MIXER_PAN_CENTER);
             do {

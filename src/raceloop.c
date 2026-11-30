@@ -4,6 +4,7 @@
 
 #include "blit.h"
 #include "controls.h"
+#include "glyphs.h"
 #include "vga.h"
 
 struct RaceCarVisual {
@@ -291,6 +292,21 @@ int get_music_position(void);
 void set_music_position(int position);
 void set_sound_rate(unsigned short rate);
 int set_sound_toggle(unsigned char enabled);
+
+static void draw_centered_overlay_line(int row, const char *text)
+{
+    char line[33];
+    int len = (int)strlen(text);
+    int pad;
+
+    if (len > 32)
+        len = 32;
+    pad = (32 - len) / 2;
+    memset(line, ' ', 32);
+    memcpy(line + pad, text, (size_t)len);
+    line[32] = 0;
+    draw_overlay_text(0, row, line);
+}
 
 void run_race(int player_index, int car_count)
 {
@@ -623,7 +639,7 @@ void run_race(int player_index, int car_count)
             send_race_car_state();
         if (key_f12_pressed)
             capture_race_screenshot();
-        if (key_f1_pressed && !multiplayer_enabled) {
+        if ((key_f1_pressed || platform_input_consume_button(PLATFORM_BTN_BACK)) && !multiplayer_enabled) {
             for (track_palette_count = 0; track_palette_count < 14; ++track_palette_count)
                 stop_mixer_channel((unsigned char)(track_palette_count + 1));
             saved_pos = get_music_position() & 0xff00;
@@ -682,7 +698,7 @@ void run_race(int player_index, int car_count)
             race_shadows_enabled = !race_shadows_enabled;
             key_f5_pressed = 0;
         }
-        if (key_p_pressed && !multiplayer_enabled) {
+        if ((key_p_pressed || platform_input_consume_button(PLATFORM_BTN_START)) && !multiplayer_enabled) {
             for (track_palette_count = 0; track_palette_count < 14; ++track_palette_count)
                 stop_mixer_channel((unsigned char)(track_palette_count + 1));
             saved_pos = get_music_position() & 0xff00;
@@ -706,7 +722,12 @@ void run_race(int player_index, int car_count)
             draw_overlay_text(0, 5, "                                ");
             draw_overlay_text(0, 6, "                                ");
             draw_overlay_text(0, 7, "                                ");
-            draw_overlay_text(0, 8, "    PRESS ENTER TO CONTINUE     ");
+            {
+                char prompt[40];
+                snprintf(prompt, sizeof(prompt), "PRESS %s TO CONTINUE",
+                         input_glyph_short_label(INPUT_ACTION_CONFIRM));
+                draw_centered_overlay_line(8, prompt);
+            }
             show_picture_explosion(0);
             if (horizon_view_enabled == 1)
                 clear_vga();
@@ -783,7 +804,12 @@ void run_race(int player_index, int car_count)
             draw_overlay_text(0, 5, "                                ");
             draw_overlay_text(0, 6, "                                ");
             draw_overlay_text(0, 7, "                                ");
-            draw_overlay_text(0, 8, "    PRESS ENTER TO CONTINUE     ");
+            {
+                char prompt[40];
+                snprintf(prompt, sizeof(prompt), "PRESS %s TO CONTINUE",
+                         input_glyph_short_label(INPUT_ACTION_CONFIRM));
+                draw_centered_overlay_line(8, prompt);
+            }
             if (race_cheat_override) show_picture_explosion(1); else show_picture_explosion(0);
             race_quit_state = 1;
         }
@@ -857,7 +883,15 @@ void run_race(int player_index, int car_count)
                     "      A B O R T   D E M O !     " :
                     "      A B O R T   R A C E !     ");
                 draw_overlay_text(0, 4, "                                ");
-                draw_overlay_text(0, 5, "             Y / N              ");
+                if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
+                    char yn[40];
+                    snprintf(yn, sizeof(yn), "%s:YES / %s:NO",
+                             input_glyph_short_label(INPUT_ACTION_CONFIRM),
+                             input_glyph_short_label(INPUT_ACTION_BACK));
+                    draw_centered_overlay_line(5, yn);
+                } else {
+                    draw_overlay_text(0, 5, "             Y / N              ");
+                }
                 draw_overlay_text(0, 6, "                                ");
                 draw_overlay_text(0, 7, "                                ");
                 draw_overlay_text(0, 8, "                                ");
@@ -895,7 +929,12 @@ void run_race(int player_index, int car_count)
             draw_overlay_text(0, 5, "                                ");
             draw_overlay_text(0, 6, "                                ");
             draw_overlay_text(0, 7, "                                ");
-            draw_overlay_text(0, 8, "      PRESS ENTER TO ABORT      ");
+            {
+                char prompt[40];
+                snprintf(prompt, sizeof(prompt), "PRESS %s TO ABORT",
+                         input_glyph_short_label(INPUT_ACTION_CONFIRM));
+                draw_centered_overlay_line(8, prompt);
+            }
             run_picture_explosion(0);
             race_quit_state = 1;
             race_disconnect_status = -1;
@@ -903,16 +942,30 @@ void run_race(int player_index, int car_count)
         if (++race_frame_counter == 1) {
             play_race_intro_effect();
             if (!multiplayer_enabled && game_menu_ready) {
+                char line[40];
                 copy_overlay_buffer();
                 draw_overlay_text(0, 0, "     WELCOME TO DEATH RALLY!    ");
                 draw_overlay_text(0, 1, "                                ");
                 draw_overlay_text(0, 2, " PRESS                          ");
-                draw_overlay_text(0, 3, "    F1-INFO SCREEN              ");
-                draw_overlay_text(0, 4, "     P-PAUSE                    ");
-                draw_overlay_text(0, 5, "   TAB-TOGGLE STATUS BAR        ");
-                draw_overlay_text(0, 6, "   ESC-ABORT RACE               ");
+                if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
+                    snprintf(line, sizeof(line), "%s-INFO SCREEN",
+                             input_glyph_short_label(INPUT_ACTION_INFO));
+                    draw_centered_overlay_line(3, line);
+                    snprintf(line, sizeof(line), "%s-PAUSE",
+                             input_glyph_short_label(INPUT_ACTION_PAUSE));
+                    draw_centered_overlay_line(4, line);
+                    draw_overlay_text(0, 5, "                                ");
+                    draw_overlay_text(0, 6, "                                ");
+                } else {
+                    draw_overlay_text(0, 3, "    F1-INFO SCREEN              ");
+                    draw_overlay_text(0, 4, "     P-PAUSE                    ");
+                    draw_overlay_text(0, 5, "   TAB-TOGGLE STATUS BAR        ");
+                    draw_overlay_text(0, 6, "   ESC-ABORT RACE               ");
+                }
                 draw_overlay_text(0, 7, "                                ");
-                draw_overlay_text(0, 8, "    PRESS ENTER TO CONTINUE     ");
+                snprintf(line, sizeof(line), "PRESS %s TO CONTINUE",
+                         input_glyph_short_label(INPUT_ACTION_CONFIRM));
+                draw_centered_overlay_line(8, line);
                 if (race_cheat_override) show_picture_explosion(1); else show_picture_explosion(0);
             }
         }

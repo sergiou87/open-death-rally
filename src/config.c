@@ -3,6 +3,7 @@
 #include <string.h>
 #include <fcntl.h>
 #include "drally.h"
+#include "glyphs.h"
 #include "controls.h"
 #include "network.h"
 #include "profile.h"
@@ -1032,7 +1033,9 @@ void run_game(void)
         strcpy(dst, src);
         menu_item_states[i] = menu_item_states[i + 1];
     }
-    strcpy(menu_text[21], "Use arrow keys to change selection and press enter to confirm.");
+    snprintf(menu_text[21], 150, "Use %s to change selection and press %s to confirm.",
+             input_glyph_label(INPUT_ACTION_NAV),
+             input_glyph_label(INPUT_ACTION_CONFIRM));
     menu_item_states[21] = 1;
     for (i = 0, dst = menu_text[i], src = menu_text[i + 1];
          i < 21; dst += 150, src += 150, ++i) {

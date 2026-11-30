@@ -3,6 +3,7 @@
 #include "assets.h"
 #include "blit.h"
 #include "drally.h"
+#include "glyphs.h"
 #include "profile.h"
 #include "fixed.h"
 #include "network.h"
@@ -305,7 +306,11 @@ L2:
     }
     draw_race_result_rows(signup_player_count, places);
     restore_menu_footer();
-    draw_bitmap_text(small_font_white, notice_font_widths, "Press any key to continue...", 452 * 640 + 366);
+    {
+        char prompt[48];
+        format_press_any_prompt(prompt, sizeof(prompt), " to continue...");
+        draw_bitmap_text(small_font_white, notice_font_widths, prompt, 452 * 640 + 366);
+    }
     present_title_buffer();
 
     for (fade = 0; fade != (100 << 16); fade += 2 << 16) {
@@ -329,7 +334,11 @@ L2:
     load_race_menu_graphics();
     restore_menu_footer();
     play_sound_effect(1, 28, 0, menu_sound_volume, market_purchase_pitch, MIXER_PAN_CENTER);
-    draw_bitmap_text(small_font_white, notice_font_widths, "Press any key to continue...", 452 * 640 + 366);
+    {
+        char prompt[48];
+        format_press_any_prompt(prompt, sizeof(prompt), " to continue...");
+        draw_bitmap_text(small_font_white, notice_font_widths, prompt, 452 * 640 + 366);
+    }
     present_title_buffer();
     do {
         update_menu_frame();

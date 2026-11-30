@@ -2,6 +2,7 @@
 #include <string.h>
 #include "assets.h"
 #include "drally.h"
+#include "glyphs.h"
 #include "controls.h"
 #include "network.h"
 #include "profile.h"
@@ -179,7 +180,11 @@ void show_connection_error(int mode)
     draw_bitmap_text(big_font_white, help_font_widths, "COM-port not found", 0x20851);
     draw_bitmap_text(small_font_white, notice_font_widths,
                      "Please select a COM-port from Serial/COM Options", 0x25851);
-    draw_bitmap_text(big_font_white, help_font_widths, "Press any key to continue.", 0x2a851);
+    {
+        char prompt[48];
+        format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
+        draw_bitmap_text(big_font_white, help_font_widths, prompt, 0x2a851);
+    }
     present_title_buffer();
     read_key();
     read_extended_key();
@@ -205,8 +210,11 @@ int open_network_connection(void)
             draw_menu_box(28, 198, 595, 86, 1);
             draw_bitmap_text(big_font_white, help_font_widths,
                              "Netware IPX-protocol not loaded!", 0x20825);
-            draw_bitmap_text(big_font_white, help_font_widths,
-                             "Press any key to continue.", 0x25861);
+            {
+                char prompt[48];
+                format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
+                draw_bitmap_text(big_font_white, help_font_widths, prompt, 0x25861);
+            }
             present_title_buffer();
             read_key();
             read_extended_key();
@@ -414,8 +422,12 @@ void toggle_serial_connection(void)
     draw_menu_box(x, y, 334, 65, 1);
     draw_bitmap_text(small_font_white, notice_font_widths, "Waiting for remote player...",
                      (y + 13) * 640 + x + 40);
-    draw_bitmap_text(small_font_white, notice_font_widths, "Press ESC to abort",
-                     (y + 30) * 640 + x + 40);
+    {
+        char prompt[48];
+        format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, " to abort");
+        draw_bitmap_text(small_font_white, notice_font_widths, prompt,
+                         (y + 30) * 640 + x + 40);
+    }
     present_menu_buffer();
     reset_network_buffers();
     status = 0;
@@ -552,7 +564,11 @@ void show_modem_connection_notice(void)
                      "a custom modem string that seems to work with another game", 281 * 640 + 27);
     draw_bitmap_text(small_font_white, notice_font_widths,
                      "you've played via modem, such as Duke Nukem 3D or DOOM.", 297 * 640 + 27);
-    draw_bitmap_text(big_font_white, help_font_widths, "Press any key to continue.", 323 * 640 + 97);
+    {
+        char prompt[48];
+        format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
+        draw_bitmap_text(big_font_white, help_font_widths, prompt, 323 * 640 + 97);
+    }
     present_title_buffer();
     read_key();
     read_extended_key();
@@ -623,8 +639,12 @@ void dial_modem(void)
                          (y + 13) * 640 + x + 40);
         draw_bitmap_text(small_font_white, notice_font_widths, "Waiting for answer...",
                          (y + 30) * 640 + x + 40);
-        draw_bitmap_text(small_font_white, notice_font_widths, "Press ESC to abort",
-                         (y + 47) * 640 + x + 40);
+        {
+            char prompt[48];
+            format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, " to abort");
+            draw_bitmap_text(small_font_white, notice_font_widths, prompt,
+                             (y + 47) * 640 + x + 40);
+        }
         draw_confirmation_marker(x + 15, y + 26);
         present_menu_buffer();
         strcpy(command, "ATE1X1V1D");
@@ -759,8 +779,12 @@ void answer_modem(void)
         draw_menu_box(x, y, 275, 65, 1);
         draw_bitmap_text(small_font_white, notice_font_widths, "Waiting for call...",
                          (y + 13) * 640 + x + 40);
-        draw_bitmap_text(small_font_white, notice_font_widths, "Press ESC to abort",
-                         (y + 30) * 640 + x + 40);
+        {
+            char prompt[48];
+            format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, " to abort");
+            draw_bitmap_text(small_font_white, notice_font_widths, prompt,
+                             (y + 30) * 640 + x + 40);
+        }
         draw_confirmation_marker(x + 15, y + 19);
         present_menu_buffer();
         send_modem_command(command);

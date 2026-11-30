@@ -13,6 +13,7 @@
 #include "palette.h"
 #include "controls.h"
 #include "assets.h"
+#include "platform/platform.h"
 
 extern unsigned char *particle_background;
 void show_picture_explosion(int auto_exit)
@@ -50,6 +51,7 @@ void show_picture_explosion(int auto_exit)
     play_sound_effect(5, 17, 0, MIXER_FULL_VOLUME, 0x28000, MIXER_PAN_CENTER);
     for (i = 0; i < 256; ++i)
         keyboard_state[i] = 0;
+    platform_input_clear_buttons();
     pressed = 0;
     done = 0;
     particle_settled_count = 0;
@@ -62,7 +64,17 @@ void show_picture_explosion(int auto_exit)
         if (keyboard_state[KEY_ENTER] || keyboard_state[KEY_KP_ENTER] ||
             keyboard_state[KEY_Y] || keyboard_state[KEY_N])
             pressed = 1;
-        if (keyboard_state[KEY_F1]) {
+        if (platform_input_consume_button(PLATFORM_BTN_A) ||
+            platform_input_consume_button(PLATFORM_BTN_START)) {
+            pressed = 1;
+            if (race_quit_state == -1)
+                race_quit_state = 1;
+        }
+        if (platform_input_consume_button(PLATFORM_BTN_B)) {
+            if (race_quit_state == -1)
+                pressed = 1;
+        }
+        if (keyboard_state[KEY_F1] || platform_input_consume_button(PLATFORM_BTN_BACK)) {
             pressed = 1;
             saved_f1 = 1;
         }

@@ -4,6 +4,7 @@
 #include "blit.h"
 #include "cfgdefs.h"
 #include "drally.h"
+#include "glyphs.h"
 #include "controls.h"
 #include "fixed.h"
 #include "network.h"
@@ -42,7 +43,11 @@ void show_statistics_screen(int mode)
         int fade;
         draw_statistics_background();
         draw_statistics_rows(20);
-        draw_bitmap_text(small_font_white, notice_font_widths, "Press any key to continue...", 452 * 640 + 366);
+        {
+            char prompt[48];
+            format_press_any_prompt(prompt, sizeof(prompt), " to continue...");
+            draw_bitmap_text(small_font_white, notice_font_widths, prompt, 452 * 640 + 366);
+        }
         present_title_buffer();
         prepare_profile_menu_palette();
         for (fade = 0; fade != (100 << 16); fade += 2 << 16) {
@@ -135,11 +140,17 @@ void show_statistics_screen(int mode)
             load_race_menu_graphics();
             restore_menu_footer();
             play_sound_effect(1, 28, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
-            draw_bitmap_text(small_font_white, notice_font_widths, "Press any key to continue...", 452 * 640 + 366);
+            {
+                char prompt[48];
+                format_press_any_prompt(prompt, sizeof(prompt), " to continue...");
+                draw_bitmap_text(small_font_white, notice_font_widths, prompt, 452 * 640 + 366);
+            }
             present_title_buffer();
         }
         if (mode == 1) {
-            draw_bitmap_text(small_font_white, notice_font_widths, "Press any key to continue...", 452 * 640 + 366);
+            char prompt[48];
+            format_press_any_prompt(prompt, sizeof(prompt), " to continue...");
+            draw_bitmap_text(small_font_white, notice_font_widths, prompt, 452 * 640 + 366);
             present_title_buffer();
         }
         do {

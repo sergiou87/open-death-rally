@@ -3,6 +3,7 @@
 #include "assets.h"
 #include "blit.h"
 #include "drally.h"
+#include "glyphs.h"
 #include "controls.h"
 #include "network.h"
 #include "profile.h"
@@ -85,7 +86,11 @@ int host_network_game(void)
 
         draw_menu_box(70, 198, 482, 88, 1);
         draw_bitmap_text(big_font_white, help_font_widths, "All netgames are reserved!", 0x20851);
-        draw_bitmap_text(big_font_white, help_font_widths, "Press any key to continue.", 0x25851);
+        {
+            char prompt[48];
+            format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
+            draw_bitmap_text(big_font_white, help_font_widths, prompt, 0x25851);
+        }
         present_title_buffer();
         read_key();
         read_extended_key();
@@ -159,9 +164,9 @@ int host_network_game(void)
     *(menu_screen_buffer + (y + 104) * 640 + x + 87) = 15;
     strcpy(text, "Initializing a new netgame");
     draw_bitmap_text(small_font_white, notice_font_widths, text, (y + 10) * 640 + x + 100);
-    strcpy(text, "Press ENTER when all players have arrived");
+    format_press_action_prompt(text, sizeof(text), "Press ", INPUT_ACTION_CONFIRM, " when all players have arrived");
     draw_bitmap_text(small_font_white, notice_font_widths, text, (y + 218) * 640 + x + 20);
-    strcpy(text, "or press ESC to close your game.");
+    format_press_action_prompt(text, sizeof(text), "or press ", INPUT_ACTION_BACK, " to close your game.");
     draw_bitmap_text(small_font_white, notice_font_widths, text, (y + 234) * 640 + x + 20);
     strcpy(text, "1.");
     draw_bitmap_text(small_font_white, notice_font_widths, text,
@@ -338,8 +343,12 @@ int wait_network_game(int x, int y, int game)
     draw_menu_box(x, y, 334, 81, 1);
     draw_bitmap_text(small_font_white, notice_font_widths, "Waiting for other players...",
                      (y + 13) * 640 + x + 40);
-    draw_bitmap_text(small_font_white, notice_font_widths, "Press ESC to leave netgame",
-                     (y + 30) * 640 + x + 40);
+    {
+        char prompt[48];
+        format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, " to leave netgame");
+        draw_bitmap_text(small_font_white, notice_font_widths, prompt,
+                         (y + 30) * 640 + x + 40);
+    }
     present_menu_buffer();
     checksum = (int)platform_bios_ticks();
     /* Original DOS code summed low real-mode memory 0..30000 for randomness. */
@@ -745,8 +754,12 @@ int host_serial_game(void)
     draw_menu_box(x, y, 334, 65, 1);
     draw_bitmap_text(small_font_white, notice_font_widths, "Waiting for remote player...",
                      (y + 13) * 640 + x + 40);
-    draw_bitmap_text(small_font_white, notice_font_widths, "Press ESC to abort",
-                     (y + 30) * 640 + x + 40);
+    {
+        char prompt[48];
+        format_press_action_prompt(prompt, sizeof(prompt), "Press ", INPUT_ACTION_BACK, " to abort");
+        draw_bitmap_text(small_font_white, notice_font_widths, prompt,
+                         (y + 30) * 640 + x + 40);
+    }
     present_menu_buffer();
     cursor = settings;
     for (item = 0; item < 7; ++item)

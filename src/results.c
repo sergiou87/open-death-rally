@@ -2,6 +2,7 @@
 #include "assets.h"
 #include "blit.h"
 #include "drally.h"
+#include "glyphs.h"
 #include "fixed.h"
 #include "palette.h"
 #include "race.h"
@@ -118,7 +119,9 @@ void award_easy_race_points(int mode)
     }
 
     if (mode == 0) {
-        draw_bitmap_text(small_font_white, notice_font_widths, "Press any key to continue...",
+        char prompt[48];
+        format_press_any_prompt(prompt, sizeof(prompt), " to continue...");
+        draw_bitmap_text(small_font_white, notice_font_widths, prompt,
                          452 * 640 + 366);
         present_title_buffer();
     }
@@ -587,16 +590,19 @@ void restore_menu_footer(void)
 
 void blink_continue_prompt(void)
 {
+    char prompt[48];
     ++continue_prompt_frame;
     if (continue_prompt_frame == 30) {
+        format_press_any_prompt(prompt, sizeof(prompt), " to continue...");
         restore_menu_footer();
-        draw_bitmap_text(small_font_yellow, notice_font_widths, "Press any key to continue...", 289646);
+        draw_bitmap_text(small_font_yellow, notice_font_widths, prompt, 289646);
         present_menu_rectangle(289634, menu_screen_buffer + 289634,
                                270, 16);
     }
     if (continue_prompt_frame == 30 * 2) {
+        format_press_any_prompt(prompt, sizeof(prompt), " to continue...");
         restore_menu_footer();
-        draw_bitmap_text(small_font_white, notice_font_widths, "Press any key to continue...", 289646);
+        draw_bitmap_text(small_font_white, notice_font_widths, prompt, 289646);
         present_menu_rectangle(289634, menu_screen_buffer + 289634,
                                270, 16);
         continue_prompt_frame = 0;

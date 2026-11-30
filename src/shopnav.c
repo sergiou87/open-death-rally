@@ -1,6 +1,7 @@
 #include <string.h>
 #include "assets.h"
 #include "drally.h"
+#include "glyphs.h"
 #include "controls.h"
 #include "blit.h"
 #include <stdlib.h>
@@ -404,9 +405,11 @@ void handle_shop_action(void)
             draw_shop_left();
             draw_menu_box(144, 114, 384, 119, 1);
             copy_menu_frame_pixels_sd(color_slider_graphic, menu_screen_buffer + 0x1e83c, 294, 16);
-            strcpy(text, "Use arrows to change the color");
+            snprintf(text, sizeof(text), "Use %s to change the color",
+                     input_glyph_label(INPUT_ACTION_NAV_LR));
             draw_bitmap_text(small_font_gray, notice_font_widths, text, 0x136aa);
-            strcpy(text, "of your car and press Enter");
+            snprintf(text, sizeof(text), "of your car and press %s",
+                     input_glyph_label(INPUT_ACTION_CONFIRM));
             draw_bitmap_text(small_font_gray, notice_font_widths, text, 0x15eaa);
             strcpy(text, "when finished.");
             draw_bitmap_text(small_font_gray, notice_font_widths, text, 0x186aa);
@@ -658,10 +661,12 @@ void log_available_memory(void)
 
 void show_centered_notice(const char *text)
 {
+    char prompt[48];
+    format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
     draw_menu_box(110, 210, 428, 90, 1);
     draw_bitmap_text(big_font_white, help_font_widths, text,
                      230 * 640 + 324 - measure_half_text(text));
-    draw_bitmap_text(small_font_white, notice_font_widths, "Press any key to continue.",
+    draw_bitmap_text(small_font_white, notice_font_widths, prompt,
                      271 * 640 + 208);
     present_menu_buffer();
     read_key();
