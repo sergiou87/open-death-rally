@@ -33,50 +33,167 @@ static void put_px(int x, int y, unsigned char c)
         menu_screen_buffer[y * 640 + x] = c;
 }
 
-static void draw_circle_badge(int x, int y, unsigned char fill, unsigned char border)
+/* 15x15 beveled circular button badge. */
+static void draw_circle_badge(int x, int y, unsigned char fill,
+                              unsigned char hi, unsigned char lo,
+                              unsigned char rim)
 {
-    /* 13x13 circular badge mask */
-    static const unsigned short mask[13] = {
-        0x03E0, 0x0FF8, 0x1FFC, 0x3FFE, 0x7FFF, 0x7FFF,
-        0x7FFF, 0x7FFF, 0x7FFF, 0x3FFE, 0x1FFC, 0x0FF8, 0x03E0
+    /* 15x15 circle layers (bit 14 = leftmost pixel). */
+    static const unsigned short outer[15] = {
+        0x07C0, 0x1FF0, 0x3FF8, 0x7FFC, 0x7FFC, 0xFFFE, 0xFFFE,
+        0xFFFE, 0xFFFE, 0xFFFE, 0x7FFC, 0x7FFC, 0x3FF8, 0x1FF0, 0x07C0
     };
-    static const unsigned short inner[13] = {
-        0x0000, 0x03E0, 0x0FF8, 0x1FFC, 0x3FFE, 0x3FFE,
-        0x3FFE, 0x3FFE, 0x3FFE, 0x1FFC, 0x0FF8, 0x03E0, 0x0000
+    static const unsigned short ring[15] = {
+        0x0000, 0x07C0, 0x1FF0, 0x3FF8, 0x3FF8, 0x7FFC, 0x7FFC,
+        0x7FFC, 0x7FFC, 0x7FFC, 0x3FF8, 0x3FF8, 0x1FF0, 0x07C0, 0x0000
+    };
+    static const unsigned short inner[15] = {
+        0x0000, 0x0000, 0x07C0, 0x1FF0, 0x1FF0, 0x3FF8, 0x3FF8,
+        0x3FF8, 0x3FF8, 0x3FF8, 0x1FF0, 0x1FF0, 0x07C0, 0x0000, 0x0000
     };
     int row, col;
 
-    for (row = 0; row < 13; ++row) {
-        for (col = 0; col < 13; ++col) {
-            unsigned short bit = (unsigned short)(1u << (12 - col));
-            if (inner[row] & bit)
+    for (row = 0; row < 15; ++row) {
+        for (col = 0; col < 15; ++col) {
+            unsigned short bit = (unsigned short)(1u << (14 - col));
+            if (inner[row] & bit) {
                 put_px(x + col, y + row, fill);
-            else if (mask[row] & bit)
-                put_px(x + col, y + row, border);
+            } else if (ring[row] & bit) {
+                /* Top-left highlight, bottom-right shadow */
+                put_px(x + col, y + row, (row + col < 14) ? hi : lo);
+            } else if (outer[row] & bit) {
+                put_px(x + col, y + row, rim);
+            }
         }
     }
 }
 
-static void draw_pill_badge(int x, int y, int w, unsigned char fill, unsigned char border)
+/* 15px-tall beveled keycap pill badge. */
+static void draw_pill_badge(int x, int y, int w, unsigned char fill,
+                            unsigned char hi, unsigned char lo,
+                            unsigned char rim)
 {
     int row, col;
 
-    for (row = 0; row < 13; ++row) {
+    for (row = 0; row < 15; ++row) {
         for (col = 0; col < w; ++col) {
-            int corner = (row == 0 || row == 12) && (col == 0 || col == w - 1);
-            int edge = (row == 0 || row == 12 || col == 0 || col == w - 1 ||
-                        ((row == 1 || row == 11) && (col == 1 || col == w - 2)));
-            if (corner)
+            /* 2px rounded corner cutouts */
+            int dy = (row < 7) ? row : (14 - row);
+            int dx = (col < w / 2) ? col : (w - 1 - col);
+            if ((dy == 0 && dx < 2) || (dy == 1 && dx < 1))
                 continue;
-            put_px(x + col, y + row, edge ? border : fill);
+
+            /* Outer 1px dark rim */
+            if (dy == 0 || dx == 0 || (dy == 1 && dx == 1)) {
+                put_px(x + col, y + row, rim);
+            } else if (row == 1 || col == 1 || (row == 2 && col == 2)) {
+                /* Top-left inner bevel highlight */
+                put_px(x + col, y + row, hi);
+            } else if (row == 13 || col == w - 2 || (row == 12 && col == w - 3)) {
+                /* Bottom-right inner bevel shadow */
+                put_px(x + col, y + row, lo);
+            } else {
+                put_px(x + col, y + row, fill);
+            }
         }
     }
 }
 
-/* 7x7 monochrome symbol bitmaps (bit 6 = leftmost pixel). */
-static void draw_icon_7x7(int x, int y, const unsigned char rows[7], unsigned char color)
+/* 15x15 pixel-art D-Pad cross with active direction highlights. */
+static void draw_dpad_badge(int x, int y, int active_ud, int active_lr,
+                            unsigned char fill, unsigned char hi,
+                            unsigned char lo, unsigned char rim,
+                            unsigned char active_col, unsigned char dim_col)
+{
+    int row, col;
+
+    for (row = 0; row < 15; ++row) {
+        for (col = 0; col < 15; ++col) {
+            int in_v = (col >= 4 && col <= 10);
+            int in_h = (row >= 4 && row <= 10);
+            if (!in_v && !in_h)
+                continue;
+            /* Outer dark rim */
+            if (row == 0 || row == 14 || col == 0 || col == 14 ||
+                (col == 4 && !in_h) || (col == 10 && !in_h) ||
+                (row == 4 && !in_v) || (row == 10 && !in_v)) {
+                put_px(x + col, y + row, rim);
+            } else if (row == 1 || col == 1 ||
+                       (row == 5 && (col < 5 || col > 9)) ||
+                       (col == 5 && (row < 5 || row > 9))) {
+                put_px(x + col, y + row, hi);
+            } else if (row == 13 || col == 13 ||
+                       (row == 9 && (col < 5 || col > 9)) ||
+                       (col == 9 && (row < 5 || row > 9))) {
+                put_px(x + col, y + row, lo);
+            } else {
+                put_px(x + col, y + row, fill);
+            }
+        }
+    }
+
+    /* Up arrow (centered at x+7, y+2..3) */
+    {
+        unsigned char c = active_ud ? active_col : dim_col;
+        put_px(x + 7, y + 2, c);
+        put_px(x + 6, y + 3, c); put_px(x + 7, y + 3, c); put_px(x + 8, y + 3, c);
+    }
+    /* Down arrow (centered at x+7, y+11..12) */
+    {
+        unsigned char c = active_ud ? active_col : dim_col;
+        put_px(x + 6, y + 11, c); put_px(x + 7, y + 11, c); put_px(x + 8, y + 11, c);
+        put_px(x + 7, y + 12, c);
+    }
+    /* Left arrow (centered at x+2..3, y+7) */
+    {
+        unsigned char c = active_lr ? active_col : dim_col;
+        put_px(x + 2, y + 7, c);
+        put_px(x + 3, y + 6, c); put_px(x + 3, y + 7, c); put_px(x + 3, y + 8, c);
+    }
+    /* Right arrow (centered at x+11..12, y+7) */
+    {
+        unsigned char c = active_lr ? active_col : dim_col;
+        put_px(x + 11, y + 6, c); put_px(x + 11, y + 7, c); put_px(x + 11, y + 8, c);
+        put_px(x + 12, y + 7, c);
+    }
+    /* Center dimple */
+    put_px(x + 7, y + 7, lo);
+}
+
+/* 9x9 monochrome symbol bitmap (bit 8 = leftmost pixel), with optional 1px shadow. */
+static void draw_icon_9x9(int x, int y, const unsigned short rows[9],
+                          unsigned char color, unsigned char shadow, int use_shadow)
 {
     int r, c;
+    if (use_shadow) {
+        for (r = 0; r < 9; ++r) {
+            for (c = 0; c < 9; ++c) {
+                if (rows[r] & (1u << (8 - c)))
+                    put_px(x + c + 1, y + r + 1, shadow);
+            }
+        }
+    }
+    for (r = 0; r < 9; ++r) {
+        for (c = 0; c < 9; ++c) {
+            if (rows[r] & (1u << (8 - c)))
+                put_px(x + c, y + r, color);
+        }
+    }
+}
+
+/* 7x7 monochrome symbol bitmap (bit 6 = leftmost pixel), with optional 1px shadow. */
+static void draw_icon_7x7(int x, int y, const unsigned char rows[7],
+                          unsigned char color, unsigned char shadow, int use_shadow)
+{
+    int r, c;
+    if (use_shadow) {
+        for (r = 0; r < 7; ++r) {
+            for (c = 0; c < 7; ++c) {
+                if (rows[r] & (1u << (6 - c)))
+                    put_px(x + c + 1, y + r + 1, shadow);
+            }
+        }
+    }
     for (r = 0; r < 7; ++r) {
         for (c = 0; c < 7; ++c) {
             if (rows[r] & (1u << (6 - c)))
@@ -85,19 +202,158 @@ static void draw_icon_7x7(int x, int y, const unsigned char rows[7], unsigned ch
     }
 }
 
-static const unsigned char ICON_A[7] = { 0x1C, 0x22, 0x41, 0x7F, 0x41, 0x41, 0x41 };
-static const unsigned char ICON_B[7] = { 0x7C, 0x42, 0x42, 0x7C, 0x42, 0x42, 0x7C };
-static const unsigned char ICON_X[7] = { 0x41, 0x22, 0x14, 0x08, 0x14, 0x22, 0x41 };
-static const unsigned char ICON_Y[7] = { 0x41, 0x22, 0x14, 0x08, 0x08, 0x08, 0x08 };
-static const unsigned char ICON_CROSS[7]    = { 0x41, 0x22, 0x14, 0x08, 0x14, 0x22, 0x41 };
-static const unsigned char ICON_CIRCLE[7]   = { 0x1C, 0x22, 0x41, 0x41, 0x41, 0x22, 0x1C };
-static const unsigned char ICON_SQUARE[7]   = { 0x7F, 0x41, 0x41, 0x41, 0x41, 0x41, 0x7F };
-static const unsigned char ICON_TRIANGLE[7] = { 0x08, 0x14, 0x14, 0x22, 0x22, 0x41, 0x7F };
-static const unsigned char ICON_PLUS[7]     = { 0x08, 0x08, 0x08, 0x7F, 0x08, 0x08, 0x08 };
-static const unsigned char ICON_MINUS[7]    = { 0x00, 0x00, 0x00, 0x7F, 0x00, 0x00, 0x00 };
-static const unsigned char ICON_DPAD[7]     = { 0x1C, 0x14, 0x7F, 0x41, 0x7F, 0x14, 0x1C };
-static const unsigned char ICON_DPAD_UD[7]  = { 0x08, 0x1C, 0x3E, 0x00, 0x3E, 0x1C, 0x08 };
-static const unsigned char ICON_DPAD_LR[7]  = { 0x00, 0x22, 0x63, 0x77, 0x63, 0x22, 0x00 };
+/* Bold 9x9 PlayStation face symbols (2px strokes, padded cleanly inside 15x15 circle). */
+static const unsigned short ICON_PS_CROSS[9] = {
+    0x000, /* ......... */
+    0x0C6, /* .##...##. */
+    0x0EE, /* .###.###. */
+    0x07C, /* ..#####.. */
+    0x038, /* ...###... */
+    0x07C, /* ..#####.. */
+    0x0EE, /* .###.###. */
+    0x0C6, /* .##...##. */
+    0x000  /* ......... */
+};
+static const unsigned short ICON_PS_CIRCLE[9] = {
+    0x000, /* ......... */
+    0x07C, /* ..#####.. */
+    0x0FE, /* .#######. */
+    0x0C6, /* .##...##. */
+    0x0C6, /* .##...##. */
+    0x0C6, /* .##...##. */
+    0x0FE, /* .#######. */
+    0x07C, /* ..#####.. */
+    0x000  /* ......... */
+};
+static const unsigned short ICON_PS_SQUARE[9] = {
+    0x000, /* ......... */
+    0x0FE, /* .#######. */
+    0x0FE, /* .#######. */
+    0x0C6, /* .##...##. */
+    0x0C6, /* .##...##. */
+    0x0C6, /* .##...##. */
+    0x0FE, /* .#######. */
+    0x0FE, /* .#######. */
+    0x000  /* ......... */
+};
+static const unsigned short ICON_PS_TRIANGLE[9] = {
+    0x000, /* ......... */
+    0x010, /* ....#.... */
+    0x038, /* ...###... */
+    0x06C, /* ..##.##.. */
+    0x044, /* ..#...#.. */
+    0x0C6, /* .##...##. */
+    0x0C6, /* .##...##. */
+    0x0FE, /* .#######. */
+    0x000  /* ......... */
+};
+
+/* Bold 7x7 face button letters & +/- symbols (centered in 15x15 at +4, +4). */
+static const unsigned char ICON_A[7] = { 0x1C, 0x36, 0x63, 0x7F, 0x7F, 0x63, 0x63 };
+static const unsigned char ICON_B[7] = { 0x7E, 0x63, 0x63, 0x7E, 0x63, 0x63, 0x7E };
+static const unsigned char ICON_X[7] = { 0x63, 0x77, 0x3E, 0x1C, 0x3E, 0x77, 0x63 };
+static const unsigned char ICON_Y[7] = { 0x63, 0x63, 0x36, 0x1C, 0x1C, 0x1C, 0x1C };
+static const unsigned char ICON_PLUS[7]  = { 0x1C, 0x1C, 0x7F, 0x7F, 0x7F, 0x1C, 0x1C };
+static const unsigned char ICON_MINUS[7] = { 0x00, 0x00, 0x7F, 0x7F, 0x7F, 0x00, 0x00 };
+
+/* Compact 5x7 uppercase pixel font for keycap pills (fits cleanly inside 15px height). */
+static int get_keycap_glyph(char ch, unsigned char out[7])
+{
+    static const unsigned char g_empty[7] = { 0, 0, 0, 0, 0, 0, 0 };
+    static const unsigned char g_A[7] = { 0x0E, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11 };
+    static const unsigned char g_B[7] = { 0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E };
+    static const unsigned char g_C[7] = { 0x0E, 0x11, 0x10, 0x10, 0x10, 0x11, 0x0E };
+    static const unsigned char g_D[7] = { 0x1C, 0x12, 0x11, 0x11, 0x11, 0x12, 0x1C };
+    static const unsigned char g_E[7] = { 0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x1F };
+    static const unsigned char g_F[7] = { 0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10 };
+    static const unsigned char g_G[7] = { 0x0E, 0x11, 0x10, 0x17, 0x11, 0x11, 0x0F };
+    static const unsigned char g_H[7] = { 0x11, 0x11, 0x11, 0x1F, 0x11, 0x11, 0x11 };
+    static const unsigned char g_I[7] = { 0x0E, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E };
+    static const unsigned char g_J[7] = { 0x07, 0x02, 0x02, 0x02, 0x12, 0x12, 0x0C };
+    static const unsigned char g_K[7] = { 0x11, 0x12, 0x14, 0x18, 0x14, 0x12, 0x11 };
+    static const unsigned char g_L[7] = { 0x10, 0x10, 0x10, 0x10, 0x10, 0x10, 0x1F };
+    static const unsigned char g_M[7] = { 0x11, 0x1B, 0x15, 0x15, 0x11, 0x11, 0x11 };
+    static const unsigned char g_N[7] = { 0x11, 0x19, 0x15, 0x13, 0x11, 0x11, 0x11 };
+    static const unsigned char g_O[7] = { 0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E };
+    static const unsigned char g_P[7] = { 0x1E, 0x11, 0x11, 0x1E, 0x10, 0x10, 0x10 };
+    static const unsigned char g_Q[7] = { 0x0E, 0x11, 0x11, 0x11, 0x15, 0x12, 0x0D };
+    static const unsigned char g_R[7] = { 0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11 };
+    static const unsigned char g_S[7] = { 0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E };
+    static const unsigned char g_T[7] = { 0x1F, 0x04, 0x04, 0x04, 0x04, 0x04, 0x04 };
+    static const unsigned char g_U[7] = { 0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E };
+    static const unsigned char g_V[7] = { 0x11, 0x11, 0x11, 0x11, 0x11, 0x0A, 0x04 };
+    static const unsigned char g_W[7] = { 0x11, 0x11, 0x11, 0x15, 0x15, 0x1B, 0x11 };
+    static const unsigned char g_X[7] = { 0x11, 0x11, 0x0A, 0x04, 0x0A, 0x11, 0x11 };
+    static const unsigned char g_Y[7] = { 0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04 };
+    static const unsigned char g_Z[7] = { 0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F };
+    static const unsigned char g_1[7] = { 0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E };
+    static const unsigned char g_slash[7] = { 0x01, 0x02, 0x02, 0x04, 0x08, 0x08, 0x10 };
+    static const unsigned char g_dash[7]  = { 0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00 };
+    static const unsigned char g_plus[7]  = { 0x00, 0x04, 0x04, 0x1F, 0x04, 0x04, 0x00 };
+    const unsigned char *src = g_empty;
+
+    if (ch >= 'a' && ch <= 'z')
+        ch = (char)(ch - 'a' + 'A');
+
+    switch (ch) {
+    case 'A': src = g_A; break; case 'B': src = g_B; break;
+    case 'C': src = g_C; break; case 'D': src = g_D; break;
+    case 'E': src = g_E; break; case 'F': src = g_F; break;
+    case 'G': src = g_G; break; case 'H': src = g_H; break;
+    case 'I': src = g_I; break; case 'J': src = g_J; break;
+    case 'K': src = g_K; break; case 'L': src = g_L; break;
+    case 'M': src = g_M; break; case 'N': src = g_N; break;
+    case 'O': src = g_O; break; case 'P': src = g_P; break;
+    case 'Q': src = g_Q; break; case 'R': src = g_R; break;
+    case 'S': src = g_S; break; case 'T': src = g_T; break;
+    case 'U': src = g_U; break; case 'V': src = g_V; break;
+    case 'W': src = g_W; break; case 'X': src = g_X; break;
+    case 'Y': src = g_Y; break; case 'Z': src = g_Z; break;
+    case '1': src = g_1; break; case '/': src = g_slash; break;
+    case '-': src = g_dash; break; case '+': src = g_plus; break;
+    case ' ': memcpy(out, g_empty, 7); return 3;
+    default:  memcpy(out, g_empty, 7); return 4;
+    }
+    memcpy(out, src, 7);
+    return (ch == 'I' || ch == '1') ? 4 : 5;
+}
+
+static int measure_keycap_text(const char *s)
+{
+    unsigned char tmp[7];
+    int w = 0;
+    while (*s) {
+        w += get_keycap_glyph(*s++, tmp);
+        if (*s)
+            w += 1;
+    }
+    return w;
+}
+
+static void draw_keycap_text(int x, int y, const char *s,
+                             unsigned char color, unsigned char shadow)
+{
+    int cx = x;
+    while (*s) {
+        unsigned char rows[7];
+        int gw = get_keycap_glyph(*s++, rows);
+        int shift = (gw == 4) ? 1 : 0;
+        int r, c;
+        for (r = 0; r < 7; ++r) {
+            for (c = 0; c < gw; ++c) {
+                if (rows[r] & (1u << (4 - (c + shift))))
+                    put_px(cx + c + 1, y + r + 1, shadow);
+            }
+        }
+        for (r = 0; r < 7; ++r) {
+            for (c = 0; c < gw; ++c) {
+                if (rows[r] & (1u << (4 - (c + shift))))
+                    put_px(cx + c, y + r, color);
+            }
+        }
+        cx += gw + 1;
+    }
+}
 
 static int measure_small_text(const char *s)
 {
@@ -247,73 +503,75 @@ int draw_input_glyph(int x, int y, InputAction action)
 {
     PlatformInputMethod method = platform_input_get_last_method();
     PlatformGamepadType pad = platform_input_get_gamepad_type();
-    unsigned char col_bg = find_menu_color(10, 10, 12);
-    unsigned char col_border = find_menu_color(44, 44, 48);
-    unsigned char col_white = find_menu_color(63, 63, 63);
-    unsigned char col_green = find_menu_color(14, 54, 18);
-    unsigned char col_red = find_menu_color(58, 16, 16);
-    unsigned char col_blue = find_menu_color(18, 36, 62);
-    unsigned char col_yellow = find_menu_color(60, 52, 14);
-    unsigned char col_pink = find_menu_color(58, 28, 48);
+    unsigned char col_rim    = find_menu_color(3, 3, 4);
+    unsigned char col_bg     = find_menu_color(13, 13, 16);
+    unsigned char col_hi     = find_menu_color(44, 44, 48);
+    unsigned char col_lo     = find_menu_color(20, 20, 24);
+    unsigned char col_dim    = find_menu_color(26, 26, 30);
+    unsigned char col_white  = find_menu_color(63, 63, 63);
+    unsigned char col_green  = find_menu_color(0, 58, 0);
+    unsigned char col_red    = find_menu_color(60, 20, 18);
+    unsigned char col_blue   = find_menu_color(34, 54, 63);
+    unsigned char col_xb_blu = find_menu_color(12, 40, 62);
+    unsigned char col_yellow = find_menu_color(60, 50, 12);
+    unsigned char col_pink   = find_menu_color(62, 32, 46);
 
     if (method == PLATFORM_INPUT_GAMEPAD) {
         if (action == INPUT_ACTION_NAV || action == INPUT_ACTION_NAV_UD || action == INPUT_ACTION_NAV_LR) {
-            const unsigned char *ico = ICON_DPAD;
-            if (action == INPUT_ACTION_NAV_UD) ico = ICON_DPAD_UD;
-            else if (action == INPUT_ACTION_NAV_LR) ico = ICON_DPAD_LR;
-            draw_circle_badge(x, y, col_bg, col_border);
-            draw_icon_7x7(x + 3, y + 3, ico, col_white);
-            return 16;
+            int ud = (action == INPUT_ACTION_NAV || action == INPUT_ACTION_NAV_UD);
+            int lr = (action == INPUT_ACTION_NAV || action == INPUT_ACTION_NAV_LR);
+            draw_dpad_badge(x, y, ud, lr, col_bg, col_hi, col_lo, col_rim, col_white, col_dim);
+            return 19;
         }
 
         if (pad == PLATFORM_GAMEPAD_PLAYSTATION) {
             switch (action) {
             case INPUT_ACTION_CONFIRM:
-                draw_circle_badge(x, y, col_bg, col_border);
-                draw_icon_7x7(x + 3, y + 3, ICON_CROSS, col_blue);
-                return 16;
+                draw_circle_badge(x, y, col_bg, col_hi, col_lo, col_rim);
+                draw_icon_9x9(x + 3, y + 3, ICON_PS_CROSS, col_blue, col_rim, 0);
+                return 19;
             case INPUT_ACTION_BACK:
-                draw_circle_badge(x, y, col_bg, col_border);
-                draw_icon_7x7(x + 3, y + 3, ICON_CIRCLE, col_red);
-                return 16;
+                draw_circle_badge(x, y, col_bg, col_hi, col_lo, col_rim);
+                draw_icon_9x9(x + 3, y + 3, ICON_PS_CIRCLE, col_red, col_rim, 0);
+                return 19;
             case INPUT_ACTION_EDIT:
-                draw_circle_badge(x, y, col_bg, col_border);
-                draw_icon_7x7(x + 3, y + 3, ICON_SQUARE, col_pink);
-                return 16;
+                draw_circle_badge(x, y, col_bg, col_hi, col_lo, col_rim);
+                draw_icon_9x9(x + 3, y + 3, ICON_PS_SQUARE, col_pink, col_rim, 0);
+                return 19;
             case INPUT_ACTION_ALT:
-                draw_circle_badge(x, y, col_bg, col_border);
-                draw_icon_7x7(x + 3, y + 3, ICON_TRIANGLE, col_green);
-                return 16;
+                draw_circle_badge(x, y, col_bg, col_hi, col_lo, col_rim);
+                draw_icon_9x9(x + 3, y + 3, ICON_PS_TRIANGLE, col_green, col_rim, 0);
+                return 19;
             default:
                 break;
             }
         } else if (pad == PLATFORM_GAMEPAD_NINTENDO) {
             switch (action) {
             case INPUT_ACTION_CONFIRM:
-                draw_circle_badge(x, y, col_bg, col_white);
-                draw_icon_7x7(x + 3, y + 3, ICON_A, col_white);
-                return 16;
+                draw_circle_badge(x, y, col_bg, col_white, col_hi, col_rim);
+                draw_icon_7x7(x + 4, y + 4, ICON_A, col_white, col_rim, 1);
+                return 19;
             case INPUT_ACTION_BACK:
-                draw_circle_badge(x, y, col_bg, col_white);
-                draw_icon_7x7(x + 3, y + 3, ICON_B, col_white);
-                return 16;
+                draw_circle_badge(x, y, col_bg, col_white, col_hi, col_rim);
+                draw_icon_7x7(x + 4, y + 4, ICON_B, col_white, col_rim, 1);
+                return 19;
             case INPUT_ACTION_EDIT:
-                draw_circle_badge(x, y, col_bg, col_white);
-                draw_icon_7x7(x + 3, y + 3, ICON_X, col_white);
-                return 16;
+                draw_circle_badge(x, y, col_bg, col_white, col_hi, col_rim);
+                draw_icon_7x7(x + 4, y + 4, ICON_X, col_white, col_rim, 1);
+                return 19;
             case INPUT_ACTION_ALT:
-                draw_circle_badge(x, y, col_bg, col_white);
-                draw_icon_7x7(x + 3, y + 3, ICON_Y, col_white);
-                return 16;
+                draw_circle_badge(x, y, col_bg, col_white, col_hi, col_rim);
+                draw_icon_7x7(x + 4, y + 4, ICON_Y, col_white, col_rim, 1);
+                return 19;
             case INPUT_ACTION_START:
             case INPUT_ACTION_PAUSE:
-                draw_circle_badge(x, y, col_bg, col_border);
-                draw_icon_7x7(x + 3, y + 3, ICON_PLUS, col_white);
-                return 16;
+                draw_circle_badge(x, y, col_bg, col_hi, col_lo, col_rim);
+                draw_icon_7x7(x + 4, y + 4, ICON_PLUS, col_white, col_rim, 0);
+                return 19;
             case INPUT_ACTION_INFO:
-                draw_circle_badge(x, y, col_bg, col_border);
-                draw_icon_7x7(x + 3, y + 3, ICON_MINUS, col_white);
-                return 16;
+                draw_circle_badge(x, y, col_bg, col_hi, col_lo, col_rim);
+                draw_icon_7x7(x + 4, y + 4, ICON_MINUS, col_white, col_rim, 0);
+                return 19;
             default:
                 break;
             }
@@ -321,21 +579,21 @@ int draw_input_glyph(int x, int y, InputAction action)
             /* Xbox / generic */
             switch (action) {
             case INPUT_ACTION_CONFIRM:
-                draw_circle_badge(x, y, col_green, col_white);
-                draw_icon_7x7(x + 3, y + 3, ICON_A, col_white);
-                return 16;
+                draw_circle_badge(x, y, col_green, col_white, col_lo, col_rim);
+                draw_icon_7x7(x + 4, y + 4, ICON_A, col_white, col_rim, 1);
+                return 19;
             case INPUT_ACTION_BACK:
-                draw_circle_badge(x, y, col_red, col_white);
-                draw_icon_7x7(x + 3, y + 3, ICON_B, col_white);
-                return 16;
+                draw_circle_badge(x, y, col_red, col_white, col_lo, col_rim);
+                draw_icon_7x7(x + 4, y + 4, ICON_B, col_white, col_rim, 1);
+                return 19;
             case INPUT_ACTION_EDIT:
-                draw_circle_badge(x, y, col_blue, col_white);
-                draw_icon_7x7(x + 3, y + 3, ICON_X, col_white);
-                return 16;
+                draw_circle_badge(x, y, col_xb_blu, col_white, col_lo, col_rim);
+                draw_icon_7x7(x + 4, y + 4, ICON_X, col_white, col_rim, 1);
+                return 19;
             case INPUT_ACTION_ALT:
-                draw_circle_badge(x, y, col_yellow, col_white);
-                draw_icon_7x7(x + 3, y + 3, ICON_Y, col_bg);
-                return 16;
+                draw_circle_badge(x, y, col_yellow, col_white, col_lo, col_rim);
+                draw_icon_7x7(x + 4, y + 4, ICON_Y, col_rim, col_rim, 0);
+                return 19;
             default:
                 break;
             }
@@ -345,14 +603,13 @@ int draw_input_glyph(int x, int y, InputAction action)
     /* Pill keycap fallback (keyboard keys, Start/Options/Back/Share). */
     {
         const char *lbl = input_glyph_label(action);
-        int tw = measure_small_text(lbl);
-        int pw = tw + 10;
-        if (pw < 18)
-            pw = 18;
-        draw_pill_badge(x, y, pw, col_bg, col_border);
-        draw_bitmap_text(small_font_white, notice_font_widths, lbl,
-                         (y + 1) * 640 + x + (pw - tw) / 2);
-        return pw + 4;
+        int tw = measure_keycap_text(lbl);
+        int pw = tw + 12;
+        if (pw < 20)
+            pw = 20;
+        draw_pill_badge(x, y, pw, col_bg, col_hi, col_lo, col_rim);
+        draw_keycap_text(x + (pw - tw) / 2, y + 4, lbl, col_white, col_rim);
+        return pw + 5;
     }
 }
 
@@ -369,11 +626,11 @@ void draw_input_hint_bar(int x, int y, int clear_w, const InputHintItem *items, 
     }
 
     for (i = 0; i < count; ++i) {
-        cur_x += draw_input_glyph(cur_x, y + 1, items[i].action);
+        cur_x += draw_input_glyph(cur_x, y, items[i].action);
         if (items[i].label && items[i].label[0]) {
             draw_bitmap_text(small_font_yellow, notice_font_widths, items[i].label,
-                             (y + 2) * 640 + cur_x);
-            cur_x += measure_small_text(items[i].label) + 12;
+                             (y + 1) * 640 + cur_x);
+            cur_x += measure_small_text(items[i].label) + 14;
         }
     }
 }
