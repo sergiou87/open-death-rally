@@ -1,0 +1,83 @@
+#include "platform.h"
+#include "vga.h"
+#include <SDL.h>
+#include <stdlib.h>
+
+static int g_platform_initialized = 0;
+static int g_should_quit = 0;
+
+int platform_init(void)
+{
+    if (g_platform_initialized)
+        return 0;
+
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK | SDL_INIT_TIMER) != 0) {
+        fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
+        return -1;
+    }
+
+    platform_timer_init();
+    if (platform_video_init() != 0) {
+        SDL_Quit();
+        return -1;
+    }
+    platform_input_init();
+    platform_audio_init();
+
+    g_platform_initialized = 1;
+    g_should_quit = 0;
+    return 0;
+}
+
+void platform_shutdown(void)
+{
+    if (!g_platform_initialized)
+        return;
+
+    platform_audio_shutdown();
+    platform_input_shutdown();
+    platform_video_shutdown();
+    platform_timer_shutdown();
+    SDL_Quit();
+    g_platform_initialized = 0;
+}
+
+void platform_pump_events(void)
+{
+    SDL_Event ev;
+
+    platform_timer_update();
+
+    while (SDL_PollEvent(&ev)) {
+        if (ev.type == SDL_QUIT) {
+            g_should_quit = 1;
+            platform_shutdown();
+            exit(0);
+        }
+        platform_input_handle_event(&ev);
+    }
+}
+
+int platform_should_quit(void)
+{
+    return g_should_quit;
+}
+
+int platform_inp(unsigned port)
+{
+    if (port == VGA_DAC_DATA || port == VGA_DAC_READ_INDEX || port == VGA_DAC_WRITE_INDEX)
+        return platform_video_dac_inp(port);
+    if (port == 0x201)
+        return platform_read_gameport_buttons();
+    if (port == 0x3da)
+        return 0x08;
+    return 0;
+}
+
+void platform_outp(unsigned port, int value)
+{
+    if (port == VGA_DAC_DATA || port == VGA_DAC_READ_INDEX || port == VGA_DAC_WRITE_INDEX) {
+        platform_video_dac_outp(port, value);
+        return;
+    }
+}

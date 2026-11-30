@@ -1,0 +1,175 @@
+cmake_minimum_required(VERSION 3.16)
+project(open-death-rally C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
+find_package(PkgConfig QUIET)
+
+# Prefer CMake config packages (vcpkg, Switch/Vita toolchains, Linux/Windows),
+# falling back to pkg-config (Homebrew on macOS, Linux).
+find_package(SDL2 QUIET CONFIG)
+if(NOT SDL2_FOUND AND PkgConfig_FOUND)
+    pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
+    add_library(SDL2::SDL2 ALIAS PkgConfig::SDL2)
+endif()
+
+find_package(SDL2_mixer QUIET CONFIG)
+if(NOT SDL2_mixer_FOUND AND PkgConfig_FOUND)
+    pkg_check_modules(SDL2_MIXER REQUIRED IMPORTED_TARGET SDL2_mixer)
+    add_library(SDL2_mixer::SDL2_mixer ALIAS PkgConfig::SDL2_MIXER)
+endif()
+
+# Standalone translation units in src/.
+# Excluded because they are #included directly by src/menuui.c:
+#   src/savename.c, src/loadsave.c, src/stats.c, src/racing.c, src/lobby.c
+# Excluded because replaced by src/platform/:
+#   src/drvmem.c, src/sndsel.c
+set(DRALLY_SOURCES
+    src/amigatab.c
+    src/banktext.c
+    src/bonustxt.c
+    src/boxedge.c
+    src/bpk_c.c
+    src/bpkdata.c
+    src/bpkreset.c
+    src/carframe.c
+    src/carname.c
+    src/carspec.c
+    src/catchup.c
+    src/codedata.c
+    src/config.c
+    src/ctrldata.c
+    src/digidata.c
+    src/drvclean_c.c
+    src/filechk.c
+    src/fontdata.c
+    src/gamevars.c
+    src/globals.c
+    src/input.c
+    src/joinwait.c
+    src/keymaps.c
+    src/keyres.c
+    src/keyvars.c
+    src/main.c
+    src/market.c
+    src/menubox.c
+    src/menudata.c
+    src/menugfx.c
+    src/menulabs.c
+    src/menuui.c
+    src/misdata.c
+    src/mixcb.c
+    src/mixctl.c
+    src/mixdata.c
+    src/mixer.c
+    src/mixreset_c.c
+    src/mixsetup.c
+    src/mpmodem.c
+    src/mprank.c
+    src/mptrack.c
+    src/musfreq.c
+    src/musicmod.c
+    src/musload.c
+    src/musnotes.c
+    src/netgames.c
+    src/nethost.c
+    src/netpump.c
+    src/netstart.c
+    src/nettimer.c
+    src/newgame.c
+    src/objdraw.c
+    src/options.c
+    src/ovltext.c
+    src/paldata.c
+    src/partdata.c
+    src/pcxhead.c
+    src/picexp.c
+    src/picktext.c
+    src/playdata.c
+    src/profsort.c
+    src/quotetxt.c
+    src/racecars.c
+    src/racecore.c
+    src/racectl.c
+    src/racedef.c
+    src/racefees.c
+    src/racehud.c
+    src/raceloop.c
+    src/racemem.c
+    src/raceseq.c
+    src/resramp.c
+    src/results.c
+    src/rstmenu.c
+    src/s3mload.c
+    src/s3mplay.c
+    src/s3mstate.c
+    src/shopcar.c
+    src/shopgfx.c
+    src/shopinst.c
+    src/shopmenu.c
+    src/shopnav.c
+    src/shopprof.c
+    src/shoptxt.c
+    src/signup.c
+    src/skidmark.c
+    src/smpinit.c
+    src/smppad.c
+    src/smpstore.c
+    src/smpxor_c.c
+    src/sndcfg.c
+    src/snddebug.c
+    src/sndplay.c
+    src/softmix_c.c
+    src/softpos.c
+    src/statscr.c
+    src/tickstep.c
+    src/triangle_c.c
+    src/tridata.c
+    src/uidata.c
+    src/upgoffer.c
+    src/xmload.c
+    src/xmplay.c
+)
+
+set(PLATFORM_SOURCES
+    src/platform/audio_sdl.c
+    src/platform/fs.c
+    src/platform/input_sdl.c
+    src/platform/memory.c
+    src/platform/net_stub.c
+    src/platform/platform_sdl.c
+    src/platform/timer_sdl.c
+    src/platform/video_sdl.c
+)
+
+add_executable(open-death-rally
+    ${DRALLY_SOURCES}
+    ${PLATFORM_SOURCES}
+)
+
+target_include_directories(open-death-rally PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/platform
+)
+
+target_link_libraries(open-death-rally PRIVATE
+    SDL2::SDL2
+    SDL2_mixer::SDL2_mixer
+)
+
+find_library(MATH_LIBRARY m)
+if(MATH_LIBRARY)
+    target_link_libraries(open-death-rally PRIVATE ${MATH_LIBRARY})
+endif()
+
+if(MSVC)
+    target_compile_options(open-death-rally PRIVATE /FI"${CMAKE_CURRENT_SOURCE_DIR}/src/platform/compat.h")
+else()
+    target_compile_options(open-death-rally PRIVATE
+        -include "${CMAKE_CURRENT_SOURCE_DIR}/src/platform/compat.h"
+        -Wno-pointer-sign
+        -Wno-unused-value
+        -Wno-parentheses
+    )
+endif()
