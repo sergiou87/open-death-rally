@@ -48,6 +48,7 @@ void platform_audio_unlock(void);
 /* Input */
 int platform_input_init(void);
 void platform_input_shutdown(void);
+void platform_input_begin_pump(void);
 void platform_input_handle_event(const void *sdl_event);
 int platform_read_gameport_buttons(void);
 

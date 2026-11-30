@@ -60,6 +60,7 @@ void platform_pump_events(void)
     SDL_Event ev;
 
     platform_timer_update();
+    platform_input_begin_pump();
 
     while (SDL_PollEvent(&ev)) {
         if (ev.type == SDL_QUIT) {

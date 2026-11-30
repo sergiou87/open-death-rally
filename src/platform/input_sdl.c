@@ -10,48 +10,21 @@ unsigned char joystick_state[9] = { 0 };
 static SDL_GameController *g_controller = NULL;
 static SDL_Joystick *g_joystick = NULL;
 
-#define KEY_QUEUE_SIZE 32
-struct KeyEventPair {
-    unsigned char scan;
-    unsigned char ascii;
-};
-static struct KeyEventPair g_key_queue[KEY_QUEUE_SIZE];
-static int g_key_head = 0;
-static int g_key_tail = 0;
-static int g_key_count = 0;
+/* Single-byte latches matching the original DOS keyboard ISR (kbdirq.s / kbdlow.s). */
+static unsigned char pending_scan_code = 0;
 static unsigned char pending_ascii_code = 0;
+static int g_scan_pressed_this_pump = 0;
 
-static void key_queue_clear(void)
+static void key_latch_clear(void)
 {
-    g_key_head = 0;
-    g_key_tail = 0;
-    g_key_count = 0;
+    pending_scan_code = 0;
     pending_ascii_code = 0;
+    g_scan_pressed_this_pump = 0;
 }
 
-static void key_queue_push(unsigned char scan, unsigned char ascii)
+void platform_input_begin_pump(void)
 {
-    if (g_key_count == KEY_QUEUE_SIZE) {
-        g_key_head = (g_key_head + 1) % KEY_QUEUE_SIZE;
-        --g_key_count;
-    }
-    g_key_queue[g_key_tail].scan = scan;
-    g_key_queue[g_key_tail].ascii = ascii;
-    g_key_tail = (g_key_tail + 1) % KEY_QUEUE_SIZE;
-    ++g_key_count;
-}
-
-static int key_queue_pop(unsigned char *scan, unsigned char *ascii)
-{
-    if (g_key_count == 0)
-        return 0;
-    if (scan)
-        *scan = g_key_queue[g_key_head].scan;
-    if (ascii)
-        *ascii = g_key_queue[g_key_head].ascii;
-    g_key_head = (g_key_head + 1) % KEY_QUEUE_SIZE;
-    --g_key_count;
-    return 1;
+    g_scan_pressed_this_pump = 0;
 }
 
 static unsigned char sdl_scancode_to_dos(SDL_Scancode sc)
@@ -271,16 +244,23 @@ void platform_input_handle_event(const void *sdl_event)
         unsigned char dos = sdl_scancode_to_dos(ev->key.keysym.scancode);
         if (dos) {
             keyboard_state[dos] = 1;
-            key_queue_push(dos, sdl_key_to_ascii(&ev->key.keysym));
+            pending_scan_code = dos;
+            pending_ascii_code = sdl_key_to_ascii(&ev->key.keysym);
+            g_scan_pressed_this_pump = 1;
         }
     } else if (ev->type == SDL_KEYUP) {
         unsigned char dos = sdl_scancode_to_dos(ev->key.keysym.scancode);
         if (dos) {
             keyboard_state[dos] = 0;
+            /* Match DOS kbdirq.s .Lbreak: release clears the scan latch but leaves ASCII intact. */
+            if (!g_scan_pressed_this_pump) {
+                pending_scan_code = 0;
+            }
         }
     } else if (ev->type == SDL_WINDOWEVENT &&
                ev->window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
         memset((void *)keyboard_state, 0, sizeof(keyboard_state));
+        key_latch_clear();
     } else if (ev->type == SDL_CONTROLLERDEVICEADDED && !g_controller) {
         g_controller = SDL_GameControllerOpen(ev->cdevice.which);
         sync_joystick_availability();
@@ -309,27 +289,23 @@ void platform_input_handle_event(const void *sdl_event)
 void install_keyboard(void)
 {
     memset((void *)keyboard_state, 0, sizeof(keyboard_state));
-    key_queue_clear();
+    key_latch_clear();
 }
 
 void restore_keyboard(void)
 {
     memset((void *)keyboard_state, 0, sizeof(keyboard_state));
-    key_queue_clear();
+    key_latch_clear();
 }
 
 unsigned char get_buffered_scan_code(void)
 {
-    unsigned char scan = 0;
-    unsigned char ascii = 0;
+    unsigned char scan;
 
     platform_pump_events();
-    if (key_queue_pop(&scan, &ascii)) {
-        pending_ascii_code = ascii;
-        return scan;
-    }
-    pending_ascii_code = 0;
-    return 0;
+    scan = pending_scan_code;
+    pending_scan_code = 0;
+    return scan;
 }
 
 unsigned char get_buffered_ascii_code(void)
@@ -345,23 +321,21 @@ unsigned char get_buffered_ascii_code(void)
 int platform_kbhit(void)
 {
     platform_pump_events();
-    return g_key_count > 0;
+    return pending_scan_code != 0 || pending_ascii_code != 0;
 }
 
 int platform_getch(void)
 {
-    unsigned char scan = 0;
-    unsigned char ch = 0;
+    unsigned char ch;
 
-    while (g_key_count == 0 && !platform_should_quit()) {
+    while (pending_scan_code == 0 && pending_ascii_code == 0 && !platform_should_quit()) {
         platform_pump_events();
         SDL_Delay(5);
     }
-    if (key_queue_pop(&scan, &ch)) {
-        pending_ascii_code = 0;
-        return ch ? (int)ch : 0x0d;
-    }
-    return 0x0d;
+    ch = pending_ascii_code;
+    pending_scan_code = 0;
+    pending_ascii_code = 0;
+    return ch ? (int)ch : 0x0d;
 }
 
 void read_joystick(void)
