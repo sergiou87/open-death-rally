@@ -31,8 +31,50 @@ static void sync_special_keys(void)
 
 static SDL_GameController *g_controller = NULL;
 static SDL_Joystick *g_joystick = NULL;
-static unsigned char pending_scan_code = 0;
+
+#define KEY_QUEUE_SIZE 32
+struct KeyEventPair {
+    unsigned char scan;
+    unsigned char ascii;
+};
+static struct KeyEventPair g_key_queue[KEY_QUEUE_SIZE];
+static int g_key_head = 0;
+static int g_key_tail = 0;
+static int g_key_count = 0;
 static unsigned char pending_ascii_code = 0;
+
+static void key_queue_clear(void)
+{
+    g_key_head = 0;
+    g_key_tail = 0;
+    g_key_count = 0;
+    pending_ascii_code = 0;
+}
+
+static void key_queue_push(unsigned char scan, unsigned char ascii)
+{
+    if (g_key_count == KEY_QUEUE_SIZE) {
+        g_key_head = (g_key_head + 1) % KEY_QUEUE_SIZE;
+        --g_key_count;
+    }
+    g_key_queue[g_key_tail].scan = scan;
+    g_key_queue[g_key_tail].ascii = ascii;
+    g_key_tail = (g_key_tail + 1) % KEY_QUEUE_SIZE;
+    ++g_key_count;
+}
+
+static int key_queue_pop(unsigned char *scan, unsigned char *ascii)
+{
+    if (g_key_count == 0)
+        return 0;
+    if (scan)
+        *scan = g_key_queue[g_key_head].scan;
+    if (ascii)
+        *ascii = g_key_queue[g_key_head].ascii;
+    g_key_head = (g_key_head + 1) % KEY_QUEUE_SIZE;
+    --g_key_count;
+    return 1;
+}
 
 static unsigned char sdl_scancode_to_dos(SDL_Scancode sc)
 {
@@ -147,16 +189,60 @@ static unsigned char sdl_key_to_ascii(const SDL_Keysym *ks)
 {
     SDL_Keycode sym = ks->sym;
     int shift = (ks->mod & KMOD_SHIFT) != 0;
+    int caps = (ks->mod & KMOD_CAPS) != 0;
 
     if (sym == SDLK_RETURN || sym == SDLK_KP_ENTER) return 0x0d;
     if (sym == SDLK_BACKSPACE) return 0x08;
     if (sym == SDLK_TAB) return 0x09;
     if (sym == SDLK_ESCAPE) return 0x1b;
     if (sym >= 'a' && sym <= 'z')
-        return (unsigned char)(shift ? (sym - 'a' + 'A') : sym);
+        return (unsigned char)((shift ^ caps) ? (sym - 'a' + 'A') : sym);
+    if (shift) {
+        switch (sym) {
+        case '1':  return '!';
+        case '2':  return '@';
+        case '3':  return '#';
+        case '4':  return '$';
+        case '5':  return '%';
+        case '6':  return '^';
+        case '7':  return '&';
+        case '8':  return '*';
+        case '9':  return '(';
+        case '0':  return ')';
+        case '-':  return '_';
+        case '=':  return '+';
+        case '[':  return '{';
+        case ']':  return '}';
+        case '\\': return '|';
+        case ';':  return ':';
+        case '\'': return '"';
+        case ',':  return '<';
+        case '.':  return '>';
+        case '/':  return '?';
+        case '`':  return '~';
+        default:   break;
+        }
+    }
     if (sym >= 0x20 && sym <= 0x7e)
         return (unsigned char)sym;
-    return 0;
+    switch (sym) {
+    case SDLK_KP_0:        return '0';
+    case SDLK_KP_1:        return '1';
+    case SDLK_KP_2:        return '2';
+    case SDLK_KP_3:        return '3';
+    case SDLK_KP_4:        return '4';
+    case SDLK_KP_5:        return '5';
+    case SDLK_KP_6:        return '6';
+    case SDLK_KP_7:        return '7';
+    case SDLK_KP_8:        return '8';
+    case SDLK_KP_9:        return '9';
+    case SDLK_KP_PERIOD:   return '.';
+    case SDLK_KP_PLUS:     return '+';
+    case SDLK_KP_MINUS:    return '-';
+    case SDLK_KP_MULTIPLY: return '*';
+    case SDLK_KP_DIVIDE:   return '/';
+    default:               return 0;
+    }
 }
 
 int platform_input_init(void)
@@ -196,8 +282,7 @@ void platform_input_handle_event(const void *sdl_event)
         unsigned char dos = sdl_scancode_to_dos(ev->key.keysym.scancode);
         if (dos) {
             keyboard_state[dos] = 1;
-            pending_scan_code = dos;
-            pending_ascii_code = sdl_key_to_ascii(&ev->key.keysym);
+            key_queue_push(dos, sdl_key_to_ascii(&ev->key.keysym));
             sync_special_keys();
         }
     } else if (ev->type == SDL_KEYUP) {
@@ -206,12 +291,25 @@ void platform_input_handle_event(const void *sdl_event)
             keyboard_state[dos] = 0;
             sync_special_keys();
         }
+    } else if (ev->type == SDL_WINDOWEVENT &&
+               ev->window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+        memset((void *)keyboard_state, 0, sizeof(keyboard_state));
+        sync_special_keys();
     } else if (ev->type == SDL_CONTROLLERDEVICEADDED && !g_controller) {
         g_controller = SDL_GameControllerOpen(ev->cdevice.which);
     } else if (ev->type == SDL_CONTROLLERDEVICEREMOVED && g_controller) {
         if (SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(g_controller)) == ev->cdevice.which) {
             SDL_GameControllerClose(g_controller);
             g_controller = NULL;
+        }
+    } else if (ev->type == SDL_JOYDEVICEADDED && !g_controller && !g_joystick) {
+        if (!SDL_IsGameController(ev->jdevice.which)) {
+            g_joystick = SDL_JoystickOpen(ev->jdevice.which);
+        }
+    } else if (ev->type == SDL_JOYDEVICEREMOVED && g_joystick) {
+        if (SDL_JoystickInstanceID(g_joystick) == ev->jdevice.which) {
+            SDL_JoystickClose(g_joystick);
+            g_joystick = NULL;
         }
     }
 }
@@ -222,24 +320,28 @@ void install_keyboard(void)
 {
     memset((void *)keyboard_state, 0, sizeof(keyboard_state));
     sync_special_keys();
-    pending_scan_code = 0;
-    pending_ascii_code = 0;
+    key_queue_clear();
 }
 
 void restore_keyboard(void)
 {
     memset((void *)keyboard_state, 0, sizeof(keyboard_state));
     sync_special_keys();
+    key_queue_clear();
 }
 
 unsigned char get_buffered_scan_code(void)
 {
-    unsigned char code;
+    unsigned char scan = 0;
+    unsigned char ascii = 0;
 
     platform_pump_events();
-    code = pending_scan_code;
-    pending_scan_code = 0;
-    return code;
+    if (key_queue_pop(&scan, &ascii)) {
+        pending_ascii_code = ascii;
+        return scan;
+    }
+    pending_ascii_code = 0;
+    return 0;
 }
 
 unsigned char get_buffered_ascii_code(void)
@@ -255,21 +357,23 @@ unsigned char get_buffered_ascii_code(void)
 int platform_kbhit(void)
 {
     platform_pump_events();
-    return pending_scan_code != 0;
+    return g_key_count > 0;
 }
 
 int platform_getch(void)
 {
-    while (!pending_scan_code && !platform_should_quit()) {
+    unsigned char scan = 0;
+    unsigned char ch = 0;
+
+    while (g_key_count == 0 && !platform_should_quit()) {
         platform_pump_events();
         SDL_Delay(5);
     }
-    pending_scan_code = 0;
-    {
-        unsigned char ch = pending_ascii_code;
+    if (key_queue_pop(&scan, &ch)) {
         pending_ascii_code = 0;
         return ch ? (int)ch : 0x0d;
     }
+    return 0x0d;
 }
 
 void read_joystick(void)
@@ -280,11 +384,23 @@ void read_joystick(void)
     if (g_controller) {
         int lx = SDL_GameControllerGetAxis(g_controller, SDL_CONTROLLER_AXIS_LEFTX);
         int ly = SDL_GameControllerGetAxis(g_controller, SDL_CONTROLLER_AXIS_LEFTY);
+        if (lx > -4096 && lx < 4096) lx = 0;
+        if (ly > -4096 && ly < 4096) ly = 0;
         x = 512 + (lx * 512) / 32768;
         y = 512 + (ly * 512) / 32768;
+        if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_DPAD_LEFT))
+            x = 0;
+        else if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_DPAD_RIGHT))
+            x = 1024;
+        if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_DPAD_UP))
+            y = 0;
+        else if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_DPAD_DOWN))
+            y = 1024;
     } else if (g_joystick) {
         int lx = SDL_JoystickGetAxis(g_joystick, 0);
         int ly = SDL_JoystickGetAxis(g_joystick, 1);
+        if (lx > -4096 && lx < 4096) lx = 0;
+        if (ly > -4096 && ly < 4096) ly = 0;
         x = 512 + (lx * 512) / 32768;
         y = 512 + (ly * 512) / 32768;
     }
