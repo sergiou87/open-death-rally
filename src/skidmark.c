@@ -13,13 +13,6 @@
 #define track_rm2_table track_shade_table_2
 #define track_rm3_table track_shade_table_3
 
-static inline int racedisk_roll_get(void) { return (int)0; }
-static inline void racedisk_roll_use(int v) { (void)v; }
-
-#define RACEDISK_ROLL1() racedisk_roll_use(racedisk_roll_get())
-#define RACEDISK_ROLL5() RACEDISK_ROLL1(); RACEDISK_ROLL1(); RACEDISK_ROLL1(); RACEDISK_ROLL1(); RACEDISK_ROLL1()
-#define RACEDISK_ROLL10() RACEDISK_ROLL5(); RACEDISK_ROLL5()
-
 void load_race_assets_from_disk_unused(void)
 {
     char path[16];
@@ -144,9 +137,9 @@ void load_race_assets_from_disk_unused(void)
         fclose(fp);
     }
     /* Align Watcom 10.6 ConfList/ShellSort tie-breaking with the original TU. */
-    RACEDISK_ROLL10(); RACEDISK_ROLL10(); RACEDISK_ROLL10(); RACEDISK_ROLL10();
-    RACEDISK_ROLL10(); RACEDISK_ROLL10(); RACEDISK_ROLL10(); RACEDISK_ROLL10();
-    RACEDISK_ROLL5(); RACEDISK_ROLL1(); RACEDISK_ROLL1();
+
+    
+
     fp = fopen("pale.scx", "rb");
     if (fp != NULL) {
         fseek(fp, 10, SEEK_SET);
@@ -161,8 +154,8 @@ void load_race_assets_from_disk_unused(void)
         }
         fclose(fp);
     }
-    RACEDISK_ROLL10(); RACEDISK_ROLL10(); RACEDISK_ROLL10();
-    RACEDISK_ROLL1(); RACEDISK_ROLL1(); RACEDISK_ROLL1();
+
+    
     fp = fopen("rata.scx", "rb");
     if (fp != NULL) {
         fseek(fp, 0x30a, SEEK_SET);
@@ -405,17 +398,6 @@ extern int race_record_seconds;
 extern int race_record_centiseconds;
 extern int result_current_disqualified;
 
-static inline int to_eax(int v) { return (int)v; }
-static inline unsigned gen_u4(void) { return (unsigned)0; }
-static inline void use_u4(unsigned x) { (void)x; }
-static inline float gen_f4(void) { return (float)0; }
-static inline void use_f4(float x) { (void)x; }
-static inline double gen_u8(void) { return (double)0; }
-static inline void use_u8(double x) { (void)x; }
-#define U4() use_u4(gen_u4())
-#define F4() use_f4(gen_f4())
-#define U8() use_u8(gen_u8())
-
 void update_race_progress(void)
 {
     int index;
@@ -436,7 +418,6 @@ void update_race_progress(void)
             network_race_cars[network_racer].checkpoint = 0;
     }
 
-    F4();
     for (network_racer = 0; network_racer < race_car_count; ++network_racer) {
         for (index = 0; index < race_car_count; ++index) {
             if (network_race_cars[index].finished == 0
@@ -451,7 +432,6 @@ void update_race_progress(void)
         }
     }
 
-    U4(); U4(); U4(); U4(); U4(); U4(); U4();
     for (network_racer = 0; network_racer < race_car_count; ++network_racer) {
         if (network_race_cars[network_racer].checkpoint == rp_checkpoint_count) {
             if (race_winner_finished) {
@@ -472,7 +452,7 @@ void update_race_progress(void)
                         race_best_lap_seconds = race_total_seconds;
                         race_best_lap_centiseconds = race_total_centiseconds;
                     }
-                    if (to_eax(race_total_minutes * 6000) + race_total_seconds * 100 + race_total_centiseconds
+                    if ((race_total_minutes * 6000) + race_total_seconds * 100 + race_total_centiseconds
                             < race_record_minutes * 6000 + race_record_seconds * 100 + race_record_centiseconds
                         || (race_record_minutes == 0 && race_record_seconds == 0 && race_record_centiseconds == 0)) {
                         if (track_prefix[2] != '0' && lap_record_announce_delay == 0)
@@ -508,7 +488,6 @@ void update_race_progress(void)
         }
     }
 
-    F4(); F4();
     network_racer = 0;
     best = 0;
     for (; network_racer < race_car_count; ++network_racer) {
@@ -535,9 +514,7 @@ void update_race_progress(void)
         && multiplayer_enabled == 0)
         result_current_disqualified = 0;
 
-    U8(); U8();
 }
-
 
 void update_player_car_order(void)
 {
@@ -603,7 +580,6 @@ void print_race_debug_value(int value)
     _settextposition(0, 0);
     printf("Debug: %i      \n", value);
 }
-
 
 void update_car_control_sounds(void)
 {

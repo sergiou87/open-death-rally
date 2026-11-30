@@ -58,13 +58,6 @@ struct XmHeader *load_xm_header(int activate, const char *entry,
     return header;
 }
 
-static inline void touch_mode(int x) { (void)x; }
-static inline void touch_ptr_edx(unsigned char *p) { (void)p; }
-static inline int as_edx(int x) { return (int)x; }
-static inline unsigned char id_bh(unsigned char x) { return (unsigned char)x; }
-static inline unsigned char id_cl(unsigned char x) { return (unsigned char)x; }
-static inline unsigned id_eax(unsigned x) { return (unsigned)x; }
-static inline void sink_eax(unsigned x) { (void)x; }
 void decode_delta_samples(void *buffer, int length, unsigned char wide)
 {
     int i;
@@ -123,12 +116,10 @@ void load_xm_sample(int mode, unsigned char *data, const struct XmSampleHeader *
         }
         return;
     }
-    touch_mode(mode);
     flags = ((header->type & 0x10) >> 2) | (header->type & 3);
-    adj = as_edx((flags & 4) != 0) + 1;
+    adj = ((flags & 4) != 0) + 1;
     end = data + header->length - adj;
     loop_start = data + header->loop_start - (((flags & 4) != 0) + 1);
-    touch_ptr_edx(loop_start);
     loop_end = loop_start + header->loop_length;
     if (!header->loop_length)
         flags &= ~3;
@@ -136,41 +127,33 @@ void load_xm_sample(int mode, unsigned char *data, const struct XmSampleHeader *
     if (flags & 3)
         end = loop_end = end < loop_end ? end : loop_end;
     if (!mode) {
-        b_one = id_bh(1);
-        saved_mode = id_cl(music_linear_slides);
+        b_one = 1;
+        saved_mode = music_linear_slides;
         music_linear_slides = b_one;
         ((int *)sample_storage_values)[index + 1] = header->volume << 10;
         rate = tracker_period_to_rate(
             tracker_note_to_period((unsigned char)(header->relative_note + 49), header->fine));
         s0 = saved_mode; saved_mode = (unsigned char)s0;
-        b0 = id_cl(saved_mode); saved_mode = b0;
-        b1 = id_cl(saved_mode); saved_mode = b1;
+        b0 = saved_mode; saved_mode = b0;
+        b1 = saved_mode; saved_mode = b1;
         s1 = saved_mode; saved_mode = (unsigned char)s1;
-        b2 = id_cl(saved_mode); saved_mode = b2;
-        b3 = id_cl(saved_mode); saved_mode = b3;
+        b2 = saved_mode; saved_mode = b2;
+        b3 = saved_mode; saved_mode = b3;
         s2 = saved_mode; saved_mode = (unsigned char)s2;
-        b4 = id_cl(saved_mode); saved_mode = b4;
+        b4 = saved_mode; saved_mode = b4;
         s3 = saved_mode; saved_mode = (unsigned char)s3;
         s4 = saved_mode; saved_mode = (unsigned char)s4;
         s5 = saved_mode; saved_mode = (unsigned char)s5;
-        b5 = id_cl(saved_mode); saved_mode = b5;
-        b6 = id_cl(saved_mode); saved_mode = b6;
+        b5 = saved_mode; saved_mode = b5;
+        b6 = saved_mode; saved_mode = b6;
         s6 = saved_mode; saved_mode = (unsigned char)s6;
         s7 = saved_mode; saved_mode = (unsigned char)s7;
         music_linear_slides = saved_mode;
         ((unsigned *)sample_storage_aux)[index + 1] = rate;
     }
     ret = append_sample_storage(data, end, loop_start, loop_end, flags);
-    sink_eax(ret);
 }
 
-static inline int to_eax_i0(int v) { return (int)v; }
-static inline unsigned to_edi_u0(unsigned v) { return (unsigned)v; }
-static inline unsigned short * p_u16_eax_noall(unsigned short *v) { return (unsigned short *)v; }
-static inline unsigned short * p_u16_ecx1(unsigned short *v) { return (unsigned short *)v; }
-static inline unsigned short to_si1(unsigned short v) { return (unsigned short)v; }
-static inline unsigned to_esi(unsigned v) { return (unsigned)v; }
-static inline int gen_eax(void) { return (int)0; }
 extern unsigned short xm_order_count, xm_restart_position, xm_flags;
 extern int xm_channel_count, xm_pattern_count, xm_instrument_count;
 extern unsigned char *xm_orders;
@@ -199,9 +182,6 @@ int load_xm_instruments(int activate, struct XmHeader *header, unsigned file_siz
     limit = (unsigned char *)header + file_size - 1;
     cursor = (unsigned char *)&header->header_size;
     if (activate) {
-        sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax());
-        sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax());
-        sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax());
         xm_music_data = initialize_driver_pool(0x10000, 1);
         xm_order_count = header->order_count;
         xm_restart_position = header->restart_position;
@@ -213,21 +193,21 @@ int load_xm_instruments(int activate, struct XmHeader *header, unsigned file_siz
         xm_initial_speed = header->initial_speed;
         xm_initial_tempo = header->initial_tempo;
         xm_orders = header->orders;
-        pattern = to_eax_i0(xm_pattern_count * 4);
-        size = to_edi_u0(header->header_size);
+        pattern = xm_pattern_count * 4;
+        size = header->header_size;
         xm_patterns = allocate_driver_pool(pattern);
         cursor += size;
         {
             unsigned short *rtmp = allocate_driver_pool(xm_pattern_count * 2);
             int pcnt = xm_pattern_count;
-            xm_pattern_rows = p_u16_eax_noall(rtmp);
+            xm_pattern_rows = rtmp;
             pattern = 0;
             if (pcnt > 0) {
                 do {
-                    unsigned short *rows = p_u16_ecx1(xm_pattern_rows);
+                    unsigned short *rows = xm_pattern_rows;
                     unsigned char **pats;
                     unsigned pk;
-                    rows[pattern] = to_si1(((struct XmPatternHeader *)cursor)->row_count);
+                    rows[pattern] = ((struct XmPatternHeader *)cursor)->row_count;
                     pats = xm_patterns;
                     pk = ((struct XmPatternHeader *)cursor)->packed_size;
                     size = ((struct XmPatternHeader *)cursor)->header_size;
@@ -238,7 +218,6 @@ int load_xm_instruments(int activate, struct XmHeader *header, unsigned file_siz
                 } while (pattern < xm_pattern_count);
             }
         }
-        sink_eax(gen_eax()); sink_eax(gen_eax());
         sample_total = 0;
     } else {
         cursor += header->header_size;
@@ -249,7 +228,6 @@ int load_xm_instruments(int activate, struct XmHeader *header, unsigned file_siz
             cursor += packed;
         }
         sample_total = header->instrument_count;
-        sink_eax(gen_eax()); sink_eax(gen_eax());
     }
     data = cursor;
     for (index = 0; index < header->instrument_count; ++index) {
@@ -263,7 +241,7 @@ int load_xm_instruments(int activate, struct XmHeader *header, unsigned file_siz
         if (limit > end)
             limit = end;
         while (samples--) {
-            unsigned l = to_esi(((struct XmSampleHeader *)data)->length);
+            unsigned l = ((struct XmSampleHeader *)data)->length;
             data += stride;
             bytes += l;
         }
@@ -314,7 +292,6 @@ int load_xm_instruments(int activate, struct XmHeader *header, unsigned file_siz
         }
         current += bytes;
     }
-    sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax());
     heap_resize(header, limit - (unsigned char *)header);
     if (activate) {
         finish_driver_pool();

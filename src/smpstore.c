@@ -2,13 +2,6 @@
 
 #include "soundcfg.h"
 
-static inline struct MixerSample * gen_esi_ms(void) { return (struct MixerSample *)0; }
-static inline void preserve_esi_ms(struct MixerSample *p) { (void)p; }
-static inline unsigned gen_eax_u(void) { return (unsigned)0; }
-static inline void use_eax_u(unsigned x) { (void)x; }
-static inline unsigned gen_ecx(void) { return (unsigned)0; }
-static inline void use_ecx(unsigned x) { (void)x; }
-
 static unsigned get_sample_bank_size_local(void)
 {
     switch (sound_device) {
@@ -42,15 +35,12 @@ static unsigned copy_sample_padding_local(void *unused, unsigned unused_size,
         source = mixer_samples[sample_decode_slot]->end;
     } else if ((flags & 3) == 1) {
         source = mixer_samples[sample_decode_slot]->loop_start;
-        p2_0 = gen_ecx();
-        use_ecx(p2_0);
+
     } else {
         table = mixer_samples;
         source = table[sample_decode_slot]->loop_end - width;
-        p3_0 = gen_ecx();
-        use_ecx(p3_0);
-        p3_1 = gen_ecx();
-        use_ecx(p3_1);
+
+        
     }
     memcpy(sample_storage_cursor, source, width);
     return width;
@@ -81,14 +71,12 @@ unsigned append_sample_storage(const unsigned char *start, const unsigned char *
                 loop_end = end;
             if (loop_end - loop_start <= (bank_size >> 6)) {
                 if (loop_end - loop_start <= (bank_size >> 6)) {
-                    ms_ptr = gen_esi_ms();
+
                 } else {
-                    ms_ptr = gen_esi_ms();
+
                 }
-                eax_hold = gen_eax_u();
+
                 flags &= ~3;
-                use_eax_u(eax_hold);
-                preserve_esi_ms(ms_ptr);
             }
         }
     }

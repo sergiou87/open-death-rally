@@ -109,42 +109,6 @@ extern unsigned char *xm_pattern_ptr;
 #define XM_ABS(v) ((v) > 0 ? (v) : -(v))
 
 /* Zero-byte Watcom 10.6 register/scheduling constraint annotations */
-static inline void _ca(void) {}
-static inline void _cb(void) {}
-static inline void _cbs(void) {}
-static inline void _cc(void) {}
-static inline void _cd(void) {}
-static inline void _cp(void) {}
-static inline void _cs(void) {}
-static inline int _g0c(void) { return (int)0; }
-static inline void _g1c(int _x) { (void)_x; }
-static inline void _k_adi(void) {}
-static inline void _k_b(void) {}
-static inline void _m_c(void) {}
-static inline void _m_d(void) {}
-static inline void _nop(void) {}
-static inline struct XmInstrumentData ** _pa_in(struct XmInstrumentData **x) { return (struct XmInstrumentData **)x; }
-static inline unsigned char _pal(unsigned char _x) { return (unsigned char)_x; }
-static inline unsigned short _pax(unsigned short _x) { return (unsigned short)_x; }
-static inline unsigned char _pbl(unsigned char _x) { return (unsigned char)_x; }
-static inline unsigned char _pbl_u8(unsigned char x) { return (unsigned char)x; }
-static inline void * _pd_ip(void *x) { return (void *)x; }
-static inline void _u_fs_d(unsigned short * _x) { (void)_x; }
-static inline void _u_in_d(struct XmInstrumentData ** _x) { (void)_x; }
-static inline void _u_ip_a(struct XmInstrumentData * _x) { (void)_x; }
-static inline void _u_pp_d(unsigned char ** _x) { (void)_x; }
-static inline void _u_pr_b(unsigned short * _x) { (void)_x; }
-static inline void _u_sp_d(struct XmSampleHeader ** _x) { (void)_x; }
-static inline void _ua(int _x) { (void)_x; }
-static inline void _ua_i(int _x) { (void)_x; }
-static inline void _ua_nm(int _x) { (void)_x; }
-static inline void _ual(unsigned char _x) { (void)_x; }
-static inline void _uax_w(unsigned short _x) { (void)_x; }
-static inline void _ub_i(int _x) { (void)_x; }
-static inline void _uc_i(int _x) { (void)_x; }
-static inline void _ud_i_nm(int x) { (void)x; }
-static inline void _udl(unsigned char _x) { (void)_x; }
-static inline void _usi_i_nm(int x) { (void)x; }
 
 void update_xm_music(void)
 {
@@ -169,7 +133,7 @@ void update_xm_music(void)
     if (xm_start_pending) {
         xm_current_order = 0;
         xm_pattern_loop_jump = 0;
-        xm_pattern_break = _pbl(1);
+        xm_pattern_break = 1;
         xm_current_row = 0;
         xm_break_row = 0;
         xm_cur_pattern_rows = 0;
@@ -270,8 +234,8 @@ void update_xm_music(void)
                     xm_pattern_loop_jump = 0;
                 }
             }
-            xm_cur_pattern_rows = (unsigned char)xm_pattern_rows[xm_orders[xm_current_order]]; _u_pr_b(xm_pattern_rows);
-            xm_pattern_ptr = *(xm_patterns + xm_orders[xm_current_order] + (_u_pp_d(xm_patterns), 0));
+            xm_cur_pattern_rows = (unsigned char)xm_pattern_rows[xm_orders[xm_current_order]]; 
+            xm_pattern_ptr = *(xm_patterns + xm_orders[xm_current_order] + (0));
             ++xm_current_order;
             xm_current_row = 0;
             xm_pattern_break = 0;
@@ -342,13 +306,13 @@ void update_xm_music(void)
                 } else if (note != 0) {
                     if (inst != 0 && (int)inst - 1 != xm_inst[ch]) {
                         xm_inst[ch] = inst - 1;
-                        xm_sample[ch] = xm_instrument_first_sample[xm_inst[ch]] + (_ca(), xm_instruments)[xm_inst[ch]]->sample_map[note - 1];
+                        xm_sample[ch] = xm_instrument_first_sample[xm_inst[ch]] + (xm_instruments)[xm_inst[ch]]->sample_map[note - 1];
                         mixer_sample_ids[ch] = xm_sample[ch] + 1;
                     }
                     if (inst != 0) {
                         memset(&xm_env[ch], 0, sizeof(struct XmEnvState));
                         xm_vol[ch] = xm_samples[xm_sample[ch]]->volume;
-                        xm_pan[ch] = _pal(xm_samples[xm_sample[ch]]->pan);
+                        xm_pan[ch] = xm_samples[xm_sample[ch]]->pan;
                     }
                     xm_porta_target[ch] = tracker_note_to_period(
                         (unsigned char)(note + xm_samples[xm_sample[ch]]->relative_note),
@@ -372,7 +336,7 @@ void update_xm_music(void)
                 } else if (note != 0) {
                     if (inst != 0 && (int)inst - 1 != xm_inst[ch]) {
                         xm_inst[ch] = inst - 1;
-                        xm_sample[ch] = ((xm_instruments[xm_inst[ch]]->sample_map[note - 1] + (_u_in_d(xm_instruments), 0)) + (int)(*(xm_instrument_first_sample + xm_inst[ch] + (_u_fs_d(xm_instrument_first_sample), 0)))) | (_cb(), 0);
+                        xm_sample[ch] = ((xm_instruments[xm_inst[ch]]->sample_map[note - 1] + (0)) + (int)(*(xm_instrument_first_sample + xm_inst[ch] + (0))));
                         mixer_sample_ids[ch] = xm_sample[ch] + 1;
                     }
                     if (inst != 0) {
@@ -413,9 +377,9 @@ void update_xm_music(void)
 
             if (note == 0 && inst != 0) {
                 xm_inst[ch] = inst - 1;
-                xm_sample[ch] = xm_instruments[xm_inst[ch]]->sample_map[note - 1] + xm_instrument_first_sample[xm_inst[ch]]; _u_fs_d(xm_instrument_first_sample);
+                xm_sample[ch] = xm_instruments[xm_inst[ch]]->sample_map[note - 1] + xm_instrument_first_sample[xm_inst[ch]]; 
                 mixer_sample_ids[ch] = xm_sample[ch] + 1;
-                xm_vol[ch] = xm_samples[(xm_sample[ch] | (_cd(), 0))]->volume;
+                xm_vol[ch] = xm_samples[(xm_sample[ch])]->volume;
                 xm_pan[ch] = xm_samples[xm_sample[ch]]->pan;
                 memset(&xm_env[ch], 0, sizeof(struct XmEnvState));
             }
@@ -435,7 +399,7 @@ void update_xm_music(void)
                 note += xm_samples[xm_sample[ch]]->relative_note;
                 if (note < 1) note = 1;
                 if (note > 0x76) note = 0x76;
-                xm_vol[ch] = _pbl_u8(xm_samples[xm_sample[ch]]->volume);
+                xm_vol[ch] = xm_samples[xm_sample[ch]]->volume;
                 xm_pan[ch] = xm_samples[xm_sample[ch]]->pan;
                 xm_period[ch] = tracker_note_to_period((unsigned char)note,
                                                        xm_samples[xm_sample[ch]]->fine);
@@ -451,10 +415,10 @@ void update_xm_music(void)
             switch (vol_col >> 4) {
             case 8:
                 if (xm_vol[ch] >= (vol_col & 0x0f))
-                    { _ca(); xm_vol[ch] -= vol_col & 0x0f; }
+                    {  xm_vol[ch] -= vol_col & 0x0f; }
                 else
                     xm_vol[ch] = 0;
-                mixer_channel_volume[ch] = (xm_global_volume * xm_vol[ch]) << 4; _ua((xm_vol[ch] * xm_global_volume) << 4);
+                mixer_channel_volume[ch] = (xm_global_volume * xm_vol[ch]) << 4; 
                 xm_vol_col[ch] = 0;
                 break;
             case 9:
@@ -483,7 +447,7 @@ void update_xm_music(void)
                 xm_vol_col[ch] = vol_col;
                 break;
             case 12:
-                xm_pan[ch] = _pal((unsigned char)((vol_col & 0x0f) * 0x11));
+                xm_pan[ch] = (unsigned char)((vol_col & 0x0f) * 0x11);
                 xm_vol_col[ch] = 0;
                 break;
             }
@@ -726,7 +690,7 @@ void update_xm_music(void)
                     tracker_note_to_period((unsigned char)note, xm_finetune_override));
                 xm_finetune_override = 0;
             }
-            mixer_channel_volume[(_ca(), ch)] = (xm_vol[ch] * xm_global_volume) << 4;
+            mixer_channel_volume[(ch)] = (xm_vol[ch] * xm_global_volume) << 4;
             mixer_channel_pan[ch] = xm_pan[ch] << 8;
         }
 
@@ -746,7 +710,7 @@ void update_xm_music(void)
             switch (xm_vol_col[ch] >> 4) {
             case 6:
                 if (xm_vol[ch] >= (xm_vol_col[ch] & 0x0f)) {
-                    xm_vol[ch] -= xm_vol_col[ch] & 0x0f; _ual(xm_vol_col[ch] & 0x0f); }
+                    xm_vol[ch] -= xm_vol_col[ch] & 0x0f;  }
                 else
                     xm_vol[ch] = 0;
                 mixer_channel_volume[ch] = (xm_vol[ch] * xm_global_volume) << 4;
@@ -781,7 +745,7 @@ void update_xm_music(void)
                 break;
             case 13:
                 if (xm_pan[ch] >= (xm_vol_col[ch] & 0x0f)) {
-                    xm_pan[ch] -= xm_vol_col[ch] & 0x0f; _udl(xm_vol_col[ch] & 0x0f); }
+                    xm_pan[ch] -= xm_vol_col[ch] & 0x0f;  }
                 else
                     xm_pan[ch] = 0;
                 mixer_channel_pan[ch] = xm_pan[ch] << 8;
@@ -833,7 +797,7 @@ void update_xm_music(void)
                     break;
                 }
                 mixer_channel_pitch[ch] = tracker_period_to_rate(
-                    tracker_note_to_period((unsigned char)note, (*(xm_samples + xm_sample[ch] + (_u_sp_d(xm_samples), 0)))->fine));
+                    tracker_note_to_period((unsigned char)note, (*(xm_samples + xm_sample[ch] + (0)))->fine));
                 xm_temp_period[ch] = tracker_note_to_period((unsigned char)note, xm_samples[xm_sample[ch]]->fine);
                 break;
             case 1:
@@ -875,7 +839,7 @@ void update_xm_music(void)
                 switch (xm_vib_ctrl[ch] & 3) {
                 case 0:
                 case 3:
-                    delta = (tracker_vibrato_table[xm_vib_pos[ch]] * (xm_vib_param[ch] & 0x0f)) >> (_ua(xm_vib_param[ch] & 0x0f), 6);
+                    delta = (tracker_vibrato_table[xm_vib_pos[ch]] * (xm_vib_param[ch] & 0x0f)) >> (6);
                     break;
                 case 1:
                     delta = ((32 - xm_vib_pos[ch]) * (xm_vib_param[ch] & 0x0f)) >> 3;
@@ -885,11 +849,11 @@ void update_xm_music(void)
                              ? (xm_vib_param[ch] & 0x0f) : -(xm_vib_param[ch] & 0x0f)) << 2;
                     break;
                 }
-                xm_vib_pos[ch] += xm_vib_param[ch] >> (_ca(), 4);
+                xm_vib_pos[ch] += xm_vib_param[ch] >> (4);
                 if (xm_vib_pos[ch] >= 0x40)
                     xm_vib_pos[ch] -= 0x40;
                 mixer_channel_pitch[ch] = tracker_period_to_rate(xm_period[ch] + delta);
-                xm_temp_period[(_ca(), ch)] = xm_period[ch] + delta;
+                xm_temp_period[(ch)] = xm_period[ch] + delta;
                 break;
             case 5:
                 if (xm_porta_target[ch] != xm_period[ch]) {
@@ -911,10 +875,10 @@ void update_xm_music(void)
                 xm_vol[ch] += param >> 4;
                 if (xm_vol[ch] > 0x40) xm_vol[ch] = 0x40;
                 if (xm_vol[ch] >= (param & 0x0f))
-                    { _ca(); xm_vol[ch] -= param & 0x0f; }
+                    {  xm_vol[ch] -= param & 0x0f; }
                 else
                     xm_vol[ch] = 0;
-                mixer_channel_volume[ch] = ((xm_vol[ch] * xm_global_volume) << 4) | (_ca(), 0);
+                mixer_channel_volume[ch] = ((xm_vol[ch] * xm_global_volume) << 4);
                 break;
             case 6:
                 switch (xm_vib_ctrl[ch] & 3) {
@@ -934,14 +898,14 @@ void update_xm_music(void)
                 if (xm_vib_pos[ch] >= 0x40)
                     xm_vib_pos[ch] -= 0x40;
                 mixer_channel_pitch[ch] = tracker_period_to_rate(xm_period[ch] + delta);
-                xm_temp_period[(_ca(), ch)] = xm_period[ch] + delta;
-                xm_vol[ch] += (_nop(), param) >> (_ca(), 4);
+                xm_temp_period[(ch)] = xm_period[ch] + delta;
+                xm_vol[ch] += (param) >> (4);
                 if (xm_vol[ch] > 0x40) xm_vol[ch] = 0x40;
                 if (xm_vol[ch] >= (param & 0x0f))
                     xm_vol[ch] -= param & 0x0f;
                 else
                     xm_vol[ch] = 0;
-                { int _v = xm_vol[ch]; mixer_channel_volume[ch] = ((_v * xm_global_volume) + (_ud_i_nm(_v), 0)) << 4; _ua_nm((_v * xm_global_volume) << 4); }
+                { int _v = xm_vol[ch]; mixer_channel_volume[ch] = ((_v * xm_global_volume) + (0)) << 4;  }
                 break;
             case 7:
                 switch (xm_tremolo_ctrl[ch] & 3) {
@@ -968,7 +932,7 @@ void update_xm_music(void)
                 xm_temp_vol[ch] = (signed char)((delta * xm_global_volume) << 4);
                 break;
             case 10:
-                xm_vol[ch] += ((_nop(), param) | (_cd(), 0)) >> 4;
+                xm_vol[ch] += ((param)) >> 4;
                 if (xm_vol[ch] > 0x40) xm_vol[ch] = 0x40;
                 if (xm_vol[ch] >= (param & 0x0f))
                     xm_vol[ch] -= param & 0x0f;
@@ -996,13 +960,13 @@ void update_xm_music(void)
                         inst = xm_delay_note_inst[ch] & 0xff;
                         if (note == 0 && inst != 0) {
                             xm_inst[ch] = inst - 1;
-                            { unsigned short _b = ((struct XmInstrumentData **)_pa_in(xm_instruments))[xm_inst[ch] | (_cd(), 0)]->sample_map[-1]; _k_adi(); _b += xm_instrument_first_sample[xm_inst[ch]]; xm_sample[ch] = _b; }
+                            { unsigned short _b = ((struct XmInstrumentData **)xm_instruments)[xm_inst[ch]]->sample_map[-1];  _b += xm_instrument_first_sample[xm_inst[ch]]; xm_sample[ch] = _b; }
                             mixer_sample_ids[ch] = xm_sample[ch] + 1;
                             xm_vol[ch] = xm_samples[xm_sample[ch]]->volume;
                             xm_pan[ch] = xm_samples[xm_sample[ch]]->pan;
                             memset(&xm_env[ch], 0, sizeof(struct XmEnvState));
                         }
-                        if (note != 0 && inst == 0) { _cp();
+                        if (note != 0 && inst == 0) { 
                             mixer_sample_ids[ch] = xm_sample[ch] + 1;
                             note += xm_samples[xm_sample[ch]]->relative_note;
                             if (note < 1) note = 1;
@@ -1013,12 +977,12 @@ void update_xm_music(void)
                         }
                         if (note != 0 && inst != 0) {
                             xm_inst[ch] = inst - 1;
-                            xm_sample[ch] = _pax((_usi_i_nm(note), xm_instrument_first_sample[xm_inst[ch]])) + (_ca(), xm_instruments)[xm_inst[ch] | (_cd(), 0)]->sample_map[note - 1];
-                            { unsigned short _s = xm_sample[ch] + 1; mixer_sample_ids[ch] = _s; _uax_w(_s); }
-                            { int _o = (xm_sample[ch] + (_cd(), 0)) * 4; note += (*(struct XmSampleHeader **)((char *)xm_samples + _o))->relative_note; _ud_i_nm(_o); }
+                            xm_sample[ch] = (xm_instrument_first_sample[xm_inst[ch]]) + (xm_instruments)[xm_inst[ch]]->sample_map[note - 1];
+                            { unsigned short _s = xm_sample[ch] + 1; mixer_sample_ids[ch] = _s;  }
+                            { int _o = (xm_sample[ch] + (0)) * 4; note += (*(struct XmSampleHeader **)((char *)xm_samples + _o))->relative_note;  }
                             if (note < 1) note = 1;
                             if (note > 0x76) note = 0x76;
-                            xm_vol[ch] = xm_samples[xm_sample[ch] + (_ca(), 0)]->volume;
+                            xm_vol[ch] = xm_samples[xm_sample[ch] + (0)]->volume;
                             xm_pan[ch] = xm_samples[xm_sample[ch]]->pan;
                             xm_period[ch] = tracker_note_to_period((unsigned char)note,
                                                                    xm_samples[xm_sample[ch]]->fine);
@@ -1047,7 +1011,7 @@ void update_xm_music(void)
                     xm_pan[ch] += (param & 0xf0) >> 4;
                 else
                     xm_pan[ch] = 0xff;
-                if ((_nop(), xm_pan[ch]) >= (_cd(), param & 0x0f))
+                if ((xm_pan[ch]) >= (param & 0x0f))
                     xm_pan[ch] -= param & 0x0f;
                 else
                     xm_pan[ch] = 0;
@@ -1112,7 +1076,7 @@ void update_xm_music(void)
                 break;
             }
             case 29: {
-                if (xm_tremor_on[ch] < (param >> 4) + 1) { _ub_i(param >> 4);
+                if (xm_tremor_on[ch] < (param >> 4) + 1) { 
                     xm_tremor_on[ch]++;
                     mixer_channel_volume[ch] = (xm_vol[ch] * xm_global_volume) << 4;
                 } else if (xm_tremor_off[ch] < (param >> 4) + 1) {
@@ -1130,7 +1094,6 @@ void update_xm_music(void)
         }
     }
 
-    _g1c(_g0c()); _g1c(_g0c()); _g1c(_g0c());
     for (ch = 0; ch < xm_channel_count; ++ch) {
         if (xm_inst[ch] != 0xffff) {
             if (!(xm_instruments[xm_inst[ch]]->vol_type & 1)) {
@@ -1140,13 +1103,13 @@ void update_xm_music(void)
                 }
             } else {
                 int x0, y0, x1, y1;
-                if (xm_env[ch].key_off) { _ca();
+                if (xm_env[ch].key_off) { 
                     xm_env[ch].fadeout += xm_instruments[xm_inst[ch]]->vol_fadeout;
                     if (xm_env[ch].fadeout >= 0x8000)
                         xm_env[ch].fadeout = 0x8000;
                 }
                 { int _tv = xm_temp_vol[ch]; vol_tmp = (unsigned char)(_tv == -1 ? xm_vol[ch] : _tv); }
-                x0 = ((struct XmInstrumentData **)(_cb(), xm_instruments))[(_nop(), xm_inst[ch])]->vol_points[(_cd(), xm_env[ch].vol_point)].x;
+                x0 = ((struct XmInstrumentData **)(xm_instruments))[(xm_inst[ch])]->vol_points[(xm_env[ch].vol_point)].x;
                 y0 = xm_instruments[xm_inst[ch]]->vol_points[xm_env[ch].vol_point].y;
                 x1 = xm_instruments[xm_inst[ch]]->vol_points[xm_env[ch].vol_point + 1].x;
                 y1 = xm_instruments[xm_inst[ch]]->vol_points[xm_env[ch].vol_point + 1].y;
@@ -1174,14 +1137,14 @@ void update_xm_music(void)
                         xm_env[ch].vol_skip -= 1;
                 } while (xm_env[ch].vol_skip);
                 mixer_channel_volume[ch] = fixed_multiply(0x8000 - xm_env[ch].fadeout,
-                    (((vol_tmp * y0) | (_cs(), 0)) * xm_global_volume) / 2);
+                    (((vol_tmp * y0)) * xm_global_volume) / 2);
             }
 
             if (xm_instruments[xm_inst[ch]]->pan_type & 1) {
                 int x0, y0, x1, y1, val;
                 pan_tmp = xm_pan[ch];
-                x0 = xm_instruments[(xm_inst[ch] | (_cb(), 0))]->pan_points[xm_env[ch].pan_point].x;
-                { struct XmInstrumentData *_in = (struct XmInstrumentData *)_pd_ip(xm_instruments[xm_inst[ch]]); _k_b(); y0 = _in->pan_points[x1 = xm_env[ch].pan_point].y; _ub_i(x1); _cbs(); }
+                x0 = xm_instruments[(xm_inst[ch])]->pan_points[xm_env[ch].pan_point].x;
+                { struct XmInstrumentData *_in = (struct XmInstrumentData *)(xm_instruments[xm_inst[ch]]);  y0 = _in->pan_points[x1 = xm_env[ch].pan_point].y;   }
                 x1 = xm_instruments[xm_inst[ch]]->pan_points[xm_env[ch].pan_point + 1].x;
                 y1 = xm_instruments[xm_inst[ch]]->pan_points[xm_env[ch].pan_point + 1].y;
                 if (x1 != x0)
@@ -1189,7 +1152,7 @@ void update_xm_music(void)
                 else
                     val = y0;
                 do {
-                    if (!(((_cd(), xm_instruments)[xm_inst[ch]]->pan_type & 2) && !xm_env[ch].key_off
+                    if (!(((xm_instruments)[xm_inst[ch]]->pan_type & 2) && !xm_env[ch].key_off
                           && xm_env[ch].pan_point == xm_instruments[xm_inst[ch]]->pan_sustain_point)) {
                         if (++xm_env[ch].pan_tick >= x1 - x0) {
                             if (xm_instruments[xm_inst[ch]]->pan_type & 4) {
@@ -1229,7 +1192,7 @@ void update_xm_music(void)
                     delta = (tracker_vibrato_table[xm_env[ch].vib_pos] * xm_instruments[xm_inst[ch]]->vib_depth) >> 8;
                     break;
                 case 1:
-                    delta = (tracker_vibrato_table[xm_env[ch].vib_pos + (_cc(), 0)] >= 0)
+                    delta = (tracker_vibrato_table[xm_env[ch].vib_pos + (0)] >= 0)
                             ? xm_instruments[xm_inst[ch]]->vib_depth
                             : -xm_instruments[xm_inst[ch]]->vib_depth;
                     break;
@@ -1237,17 +1200,16 @@ void update_xm_music(void)
                     delta = (xm_instruments[xm_inst[ch]]->vib_depth * (32 - xm_env[ch].vib_pos)) >> 5;
                     break;
                 case 3:
-                    { struct XmInstrumentData *_in = xm_instruments[xm_inst[ch]]; int _d = _in->vib_depth; _u_ip_a(_in); delta = ((xm_env[ch].vib_pos - 32) * _d) >> 5; }
+                    { struct XmInstrumentData *_in = xm_instruments[xm_inst[ch]]; int _d = _in->vib_depth;  delta = ((xm_env[ch].vib_pos - 32) * _d) >> 5; }
                     break;
                 }
-                xm_env[ch].vib_pos += xm_instruments[(xm_inst[ch] | (_cc(), 0))]->vib_rate >> 2;
+                xm_env[ch].vib_pos += xm_instruments[(xm_inst[ch])]->vib_rate >> 2;
                 if (xm_env[ch].vib_pos >= 0x40)
                     xm_env[ch].vib_pos -= 0x40;
                 mixer_channel_pitch[ch] = tracker_period_to_rate(
                     base_period + (xm_instruments[xm_inst[ch]]->vib_sweep > 0
                         ? (delta * xm_env[ch].vib_sweep_pos) / xm_instruments[xm_inst[ch]]->vib_sweep
                         : delta));
-                _g1c(_g0c());
             }
         }
     }

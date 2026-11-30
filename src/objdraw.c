@@ -6,16 +6,6 @@
 #include "racerun.h"
 #include "raceblit.h"
 
-static inline unsigned objdraw_gen_u4(void) { return (unsigned)0; }
-static inline void objdraw_use_u4(unsigned x) { (void)x; }
-static inline int objdraw_to_eax(int v) { return (int)v; }
-static inline int objdraw_to_edx(int v) { return (int)v; }
-static inline int objdraw_to_ecx(int v) { return (int)v; }
-static inline int objdraw_to_ecx_c3(int v) { return (int)v; }
-static inline void objdraw_clob_ecx(void) {}
-#define U4() objdraw_use_u4(objdraw_gen_u4())
-
-
 void draw_track_objects(void)
 {
     int c1, c2, c3;
@@ -51,8 +41,8 @@ void draw_track_objects(void)
             shadow_y[0] = track_objects[track_object_index].projected_y[
                 track_objects[track_object_index].poly_v2[track_vertex_index]];
             if ((shadow_x[1] - shadow_x[2]) * (shadow_y[0] - shadow_y[2])
-                - objdraw_to_edx(shadow_x[0] - shadow_x[2])
-                    * objdraw_to_eax(shadow_y[1] - shadow_y[2]) <= 0
+                - (shadow_x[0] - shadow_x[2])
+                    * (shadow_y[1] - shadow_y[2]) <= 0
                 && (abs(shadow_x[2] - viewport_half_width) < viewport_half_width
                     || abs(shadow_x[1] - viewport_half_width) < viewport_half_width
                     || abs(shadow_x[0] - viewport_half_width) < viewport_half_width)
@@ -67,11 +57,11 @@ void draw_track_objects(void)
                               track_objects[track_object_index].poly_v0[track_vertex_index]]) >> 8) * 54 + 8)); c1 = (_t < 0 ? -_t : _t) & 7; }
                     { int _t = ((track_objects[track_object_index].vertex_y[
                               track_objects[track_object_index].poly_v1[track_vertex_index]] * 75)
-                         >> (((objdraw_to_ecx(100) - track_objects[track_object_index].vertex_x[
+                         >> (((100 - track_objects[track_object_index].vertex_x[
                               track_objects[track_object_index].poly_v1[track_vertex_index]]) >> 8) * 54 + 8)); c2 = (_t < 0 ? -_t : _t) & 7; }
                     { int _t = ((track_objects[track_object_index].vertex_y[
                               track_objects[track_object_index].poly_v2[track_vertex_index]] * 75)
-                         >> ((((objdraw_clob_ecx(), objdraw_to_ecx_c3(100)) - track_objects[track_object_index].vertex_x[
+                         >> ((((100) - track_objects[track_object_index].vertex_x[
                               track_objects[track_object_index].poly_v2[track_vertex_index]]) >> 8) * 54 + 8)); c3 = (_t < 0 ? -_t : _t) & 7; }
                     c3 += 109;
                     draw_shaded_triangle(
@@ -118,13 +108,13 @@ void draw_track_objects(void)
                     break;
                 }
             }
-            U4(); U4(); U4();
+
             if (track_decorations_enabled != 0) {
-                track_decoration_index = track_polygon_links[track_object_index][objdraw_to_eax(track_vertex_index)];
+                track_decoration_index = track_polygon_links[track_object_index][track_vertex_index];
                 if (track_decoration_index != -1) {
                     track_decorations[track_decoration_index].screen_x =
                         track_decorations[track_decoration_index].x
-                        - (objdraw_to_eax(camera_x) << 8) - objdraw_to_eax(viewport_half_width << 8);
+                        - (camera_x << 8) - (viewport_half_width << 8);
                     track_decorations[track_decoration_index].screen_y =
                         track_decorations[track_decoration_index].y
                         - (camera_y << 8) - (viewport_half_height << 8);
@@ -149,6 +139,6 @@ void draw_track_objects(void)
             }
         }
     }
-    U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4();
-    U4(); U4(); U4();
+
+    
 }

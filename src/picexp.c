@@ -14,12 +14,7 @@
 #include "controls.h"
 #include "assets.h"
 
-
 extern unsigned char *particle_background;
-static inline unsigned char gen_u1(void) { return (unsigned char)0; }
-static inline void use_u1(unsigned char x) { (void)x; }
-static inline int hold_ebx(void) { return (int)0; }
-static inline void drop_ebx(int v) { (void)v; }
 void show_picture_explosion(int auto_exit)
 {
     int done;
@@ -30,7 +25,6 @@ void show_picture_explosion(int auto_exit)
     int pressed;
     int saved_f1;
     int heights[204];
-    use_u1(gen_u1()); use_u1(gen_u1()); use_u1(gen_u1()); use_u1(gen_u1()); use_u1(gen_u1()); use_u1(gen_u1());
     saved_f1 = 0;
     particle_source_x = 0;
     particle_source_y = 0;
@@ -95,11 +89,10 @@ void show_picture_explosion(int auto_exit)
     for (i = 102; i < 204; ++i)
         heights[i] = heights[204 - i];
     {
-        int h = hold_ebx();
+
         particle_source_y = 0;
         count = 0;
         particle_gravity = 0x3333;
-        drop_ebx(h);
         particle_source_x = 0;
     }
     for (i = 0; i < 969; ++i) {
@@ -177,14 +170,6 @@ void repeat_network_byte(unsigned char value)
 }
 extern volatile int race_network_output_active;
 #define race_network_sync_active race_network_output_active
-static inline int to_ecx(int v) { return (int)v; }
-static inline int to_esi(int v) { return (int)v; }
-static inline int to_ebx(int v) { return (int)v; }
-static inline void clob_3(void) {}
-static inline double gen_u8(void) { return (double)0; }
-static inline void use_u8(double x) { (void)x; }
-static inline int to_edi(int v) { return (int)v; }
-static inline void bar0(void) {}
 void run_picture_explosion(int mode)
 {
     int done;
@@ -212,7 +197,7 @@ void run_picture_explosion(int mode)
         sprite_particles[i].x_velocity = 0;
         sprite_particles[i].phase = 100;
     }
-    { int m316 = to_esi(316); for (i = 0; i < 100; ++i) particle_launch_x[i] = rand() % m316; }
+    { int m316 = 316; for (i = 0; i < 100; ++i) particle_launch_x[i] = rand() % m316; }
     copy_dwords(particle_frame_buffer, particle_background, 16000);
     copy_dwords(VGA_FRAMEBUFFER, particle_frame_buffer, SCREEN_DWORDS);
     stop_mixer_channel(5);
@@ -245,7 +230,7 @@ void run_picture_explosion(int mode)
         j = (race_quit_state != 1) + 98;
         if (mode == 0 && pressed)
             repeat_network_byte(j);
-        race_frame_ticks = to_edi(0);
+        race_frame_ticks = 0;
         pending_race_ticks = race_frame_ticks;
         wait_for_tick();
         copy_dwords(VGA_FRAMEBUFFER + 0x5000, particle_frame_buffer + 0x5000, 0x2a80);
@@ -259,25 +244,22 @@ void run_picture_explosion(int mode)
     for (i = 0; i < 256; ++i)
         keyboard_state[i] = 0;
     stop_mixer_channel(5);
-    use_u1(gen_u1());
-    { int d25 = to_esi(25); for (i = 0; i < 102; ++i) heights[i] = -(i / d25); }
+    { int d25 = 25; for (i = 0; i < 102; ++i) heights[i] = -(i / d25); }
     for (i = 102; i < 204; ++i)
         heights[i] = heights[204 - i];
     {
-        int z = to_ecx(0);
+        int z = 0;
         int g = 0x3333;
-        clob_3();
         particle_source_y = z;
         count = z;
         particle_gravity = g;
-        bar0();
         particle_source_x = z;
     }
     for (i = 0; i < 969; ++i) {
         if (sprite_particles[i].phase != 100)
             ++count;
-        { int sx = to_ebx(particle_source_x); sprite_particles[i].y_velocity = (heights[sx] + rand() % to_esi(3)) << 16; }
-        sprite_particles[i].x_velocity = (rand() % to_esi(4) - 2) << 16;
+        { int sx = particle_source_x; sprite_particles[i].y_velocity = (heights[sx] + rand() % 3) << 16; }
+        sprite_particles[i].x_velocity = (rand() % 4 - 2) << 16;
         copy_particle_rows(&sprite_particles[i].pixels[0][0],
                            message_overlay_buffer + particle_source_y * 204 + particle_source_x, 4, 204);
         particle_source_y += 4;
@@ -311,5 +293,4 @@ void run_picture_explosion(int mode)
     race_frame_ticks = 0;
     clear_race_network_buffers();
     race_network_sync_active = 1;
-    use_u8(gen_u8());
 }

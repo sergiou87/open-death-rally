@@ -16,89 +16,17 @@
 
 int measure_text_rank(const char *text);
 
-static inline unsigned char gen_u1(void) { return (unsigned char)0; }
-static inline void use_u1(unsigned char x) { (void)x; }
-static inline unsigned short gen_u2(void) { return (unsigned short)0; }
-static inline void use_u2(unsigned short x) { (void)x; }
-static inline unsigned hh_edx(void) { return (unsigned)0; }
-static inline void dd_edx(unsigned x) { (void)x; }
-static inline unsigned hh_ebx(void) { return (unsigned)0; }
-static inline void dd_ebx(unsigned x) { (void)x; }
-static inline unsigned hh_edi(void) { return (unsigned)0; }
-static inline void dd_edi(unsigned x) { (void)x; }
-
-static inline int hold_eax(void) { return (int)0; }
-static inline int hold_edx(void) { return (int)0; }
-static inline int hold_ebx(void) { return (int)0; }
-static inline int hold_ecx(void) { return (int)0; }
-static inline int hold_esi(void) { return (int)0; }
-static inline int hold_edi(void) { return (int)0; }
-static inline void drop6(int a, int d, int b, int c, int s, int di) { (void)a; (void)d; (void)b; (void)c; (void)s; (void)di; }
-static inline void bump_edx(int x) { (void)x; }
-static inline unsigned gen_u4(void) { return (unsigned)0; }
-static inline void use_u4(unsigned x) { (void)x; }
-
 void draw_multiplayer_rank_rows(void)
 {
     char text[20];
-    unsigned hr_edx, hr_ebx, hr_edi;
-    unsigned z0, z1, z2, z3, z4, z5, z6, z7, z8, z9, z10, z11;
-    unsigned z12, z13, z14, z15, z16, z17, z18, z19, z20, z21, z22, z23;
-    unsigned z24, z25, z26, z27, z28, z29, z30, z31, z32, z33, z34, z35;
-    unsigned z36, z37, z38, z39, z40, z41, z42, z43, z44;
-    unsigned short w0;
-    unsigned z45, z46, z47, z48, z49, z50, z51, z52, z53, z54, z55, z56;
-    unsigned z57, z58, z59, z60, z61, z62, z63, z64, z65, z66, z67, z68;
-    unsigned z69, z70, z71, z72, z73, z74, z75, z76, z77, z78, z79, z80;
-    unsigned z81, z82, z83, z84, z85, z86, z87, z88, z89, z90, z91, z92;
-    unsigned z93, z94, z95, z96, z97;
-    unsigned short w1;
-    unsigned z98, z99, z100, z101, z102, z103, z104, z105, z106, z107, z108, z109;
-    unsigned z110, z111, z112, z113, z114, z115, z116, z117, z118, z119, z120, z121;
-    unsigned z122, z123, z124, z125, z126, z127, z128, z129, z130, z131, z132, z133;
-    unsigned z134, z135, z136, z137, z138, z139, z140, z141, z142, z143, z144, z145;
-    unsigned z146, z147, z148, z149, z150, z151, z152, z153, z154, z155, z156, z157;
-    unsigned z158, z159, z160, z161, z162, z163;
-    unsigned short w2;
-    unsigned z164, z165, z166, z167;
-    unsigned char b0;
-    unsigned z168, z169, z170, z171, z172, z173, z174, z175, z176, z177, z178, z179;
-    unsigned z180, z181, z182, z183, z184, z185, z186, z187;
-    unsigned char b1;
-    unsigned z188, z189, z190, z191, z192, z193;
-    unsigned char b2;
-    unsigned z194, z195, z196, z197, z198, z199, z200, z201, z202, z203, z204, z205;
-    unsigned z206, z207, z208, z209, z210, z211, z212, z213, z214, z215, z216, z217;
-    unsigned z218, z219, z220;
-    unsigned char b3;
-    unsigned z221, z222, z223, z224, z225, z226, z227, z228, z229, z230, z231, z232;
-    unsigned z233, z234, z235, z236, z237, z238, z239, z240, z241, z242, z243, z244;
-    unsigned z245, z246, z247, z248, z249, z250, z251, z252, z253, z254, z255, z256;
-    unsigned z257, z258, z259;
-    unsigned short w3;
-    unsigned z260, z261, z262, z263, z264, z265, z266, z267, z268, z269, z270, z271;
-    unsigned z272, z273, z274;
-    unsigned char b4;
-    unsigned z275, z276;
-    unsigned char b5;
-    unsigned z277, z278, z279, z280, z281, z282, z283, z284, z285, z286, z287, z288;
-    unsigned z289, z290, z291, z292, z293, z294, z295, z296, z297;
-    unsigned char b6;
-    unsigned z298, z299, z300, z301, z302, z303, z304, z305, z306, z307, z308, z309;
-    unsigned z310, z311, z312, z313, z314, z315, z316;
-    unsigned char b7;
-    unsigned z317, z318, z319, z320, z321, z322;
-    int gap, first_row, row_step, row, h, r0, r1, r2, r3, r4, r5;
-    r0 = hold_eax(); r1 = hold_edx(); r2 = hold_ebx();
-    r3 = hold_ecx(); r4 = hold_esi(); r5 = hold_edi();
+    int gap, first_row, row_step, row, h;
+
     h = signup_player_count * 64;
-    drop6(r0, r1, r2, r3, r4, r5);
     gap = (350 - h) / (signup_player_count + 1);
     first_row = 108 + gap;
     row_step = 64 + gap;
     row = 0;
     if (signup_player_count <= 0) {
-        bump_edx(first_row);
         return;
     }
     {
@@ -109,11 +37,11 @@ void draw_multiplayer_rank_rows(void)
             source = multiplayer_banner_bg;
             copy_menu_frame_words(destination, source, 184, 64);
             itoa(player_profiles[signup_player_count - row - 1].rank, text, 10);
-            hr_edx = hh_edx(); hr_ebx = hh_ebx(); hr_edi = hh_edi();
-            if (player_profiles[signup_player_count - row - 1].rank == 1) { dd_edx(hr_edx); dd_ebx(hr_ebx); dd_edi(hr_edi);
+
+            if (player_profiles[signup_player_count - row - 1].rank == 1) {   
                 draw_bitmap_text(big_font_white, help_font_widths, text,
                                  (first_row + 16 + row_step * row) * 640 + 70);
-            } else { dd_edx(hr_edx); dd_ebx(hr_ebx); dd_edi(hr_edi);
+            } else {   
                 draw_bitmap_text(big_font_white, help_font_widths, text,
                                  (first_row + 16 + row_step * row) * 640 + 66);
             }
@@ -128,118 +56,118 @@ void draw_multiplayer_rank_rows(void)
             ++row;
         } while (row < signup_player_count);
     }
-    z0 = gen_u4(); use_u4(z0); z1 = gen_u4(); use_u4(z1); z2 = gen_u4(); use_u4(z2);
-    z3 = gen_u4(); use_u4(z3); z4 = gen_u4(); use_u4(z4); z5 = gen_u4(); use_u4(z5);
-    z6 = gen_u4(); use_u4(z6); z7 = gen_u4(); use_u4(z7); z8 = gen_u4(); use_u4(z8);
-    z9 = gen_u4(); use_u4(z9); z10 = gen_u4(); use_u4(z10); z11 = gen_u4(); use_u4(z11);
-    z12 = gen_u4(); use_u4(z12); z13 = gen_u4(); use_u4(z13); z14 = gen_u4(); use_u4(z14);
-    z15 = gen_u4(); use_u4(z15); z16 = gen_u4(); use_u4(z16); z17 = gen_u4(); use_u4(z17);
-    z18 = gen_u4(); use_u4(z18); z19 = gen_u4(); use_u4(z19); z20 = gen_u4(); use_u4(z20);
-    z21 = gen_u4(); use_u4(z21); z22 = gen_u4(); use_u4(z22); z23 = gen_u4(); use_u4(z23);
-    z24 = gen_u4(); use_u4(z24); z25 = gen_u4(); use_u4(z25); z26 = gen_u4(); use_u4(z26);
-    z27 = gen_u4(); use_u4(z27); z28 = gen_u4(); use_u4(z28); z29 = gen_u4(); use_u4(z29);
-    z30 = gen_u4(); use_u4(z30); z31 = gen_u4(); use_u4(z31); z32 = gen_u4(); use_u4(z32);
-    z33 = gen_u4(); use_u4(z33); z34 = gen_u4(); use_u4(z34); z35 = gen_u4(); use_u4(z35);
-    z36 = gen_u4(); use_u4(z36); z37 = gen_u4(); use_u4(z37); z38 = gen_u4(); use_u4(z38);
-    z39 = gen_u4(); use_u4(z39); z40 = gen_u4(); use_u4(z40); z41 = gen_u4(); use_u4(z41);
-    z42 = gen_u4(); use_u4(z42); z43 = gen_u4(); use_u4(z43); z44 = gen_u4(); use_u4(z44);
-    w0 = gen_u2(); use_u2(w0); z45 = gen_u4(); use_u4(z45); z46 = gen_u4(); use_u4(z46);
-    z47 = gen_u4(); use_u4(z47); z48 = gen_u4(); use_u4(z48); z49 = gen_u4(); use_u4(z49);
-    z50 = gen_u4(); use_u4(z50); z51 = gen_u4(); use_u4(z51); z52 = gen_u4(); use_u4(z52);
-    z53 = gen_u4(); use_u4(z53); z54 = gen_u4(); use_u4(z54); z55 = gen_u4(); use_u4(z55);
-    z56 = gen_u4(); use_u4(z56); z57 = gen_u4(); use_u4(z57); z58 = gen_u4(); use_u4(z58);
-    z59 = gen_u4(); use_u4(z59); z60 = gen_u4(); use_u4(z60); z61 = gen_u4(); use_u4(z61);
-    z62 = gen_u4(); use_u4(z62); z63 = gen_u4(); use_u4(z63); z64 = gen_u4(); use_u4(z64);
-    z65 = gen_u4(); use_u4(z65); z66 = gen_u4(); use_u4(z66); z67 = gen_u4(); use_u4(z67);
-    z68 = gen_u4(); use_u4(z68); z69 = gen_u4(); use_u4(z69); z70 = gen_u4(); use_u4(z70);
-    z71 = gen_u4(); use_u4(z71); z72 = gen_u4(); use_u4(z72); z73 = gen_u4(); use_u4(z73);
-    z74 = gen_u4(); use_u4(z74); z75 = gen_u4(); use_u4(z75); z76 = gen_u4(); use_u4(z76);
-    z77 = gen_u4(); use_u4(z77); z78 = gen_u4(); use_u4(z78); z79 = gen_u4(); use_u4(z79);
-    z80 = gen_u4(); use_u4(z80); z81 = gen_u4(); use_u4(z81); z82 = gen_u4(); use_u4(z82);
-    z83 = gen_u4(); use_u4(z83); z84 = gen_u4(); use_u4(z84); z85 = gen_u4(); use_u4(z85);
-    z86 = gen_u4(); use_u4(z86); z87 = gen_u4(); use_u4(z87); z88 = gen_u4(); use_u4(z88);
-    z89 = gen_u4(); use_u4(z89); z90 = gen_u4(); use_u4(z90); z91 = gen_u4(); use_u4(z91);
-    z92 = gen_u4(); use_u4(z92); z93 = gen_u4(); use_u4(z93); z94 = gen_u4(); use_u4(z94);
-    z95 = gen_u4(); use_u4(z95); z96 = gen_u4(); use_u4(z96); z97 = gen_u4(); use_u4(z97);
-    w1 = gen_u2(); use_u2(w1); z98 = gen_u4(); use_u4(z98); z99 = gen_u4(); use_u4(z99);
-    z100 = gen_u4(); use_u4(z100); z101 = gen_u4(); use_u4(z101); z102 = gen_u4(); use_u4(z102);
-    z103 = gen_u4(); use_u4(z103); z104 = gen_u4(); use_u4(z104); z105 = gen_u4(); use_u4(z105);
-    z106 = gen_u4(); use_u4(z106); z107 = gen_u4(); use_u4(z107); z108 = gen_u4(); use_u4(z108);
-    z109 = gen_u4(); use_u4(z109); z110 = gen_u4(); use_u4(z110); z111 = gen_u4(); use_u4(z111);
-    z112 = gen_u4(); use_u4(z112); z113 = gen_u4(); use_u4(z113); z114 = gen_u4(); use_u4(z114);
-    z115 = gen_u4(); use_u4(z115); z116 = gen_u4(); use_u4(z116); z117 = gen_u4(); use_u4(z117);
-    z118 = gen_u4(); use_u4(z118); z119 = gen_u4(); use_u4(z119); z120 = gen_u4(); use_u4(z120);
-    z121 = gen_u4(); use_u4(z121); z122 = gen_u4(); use_u4(z122); z123 = gen_u4(); use_u4(z123);
-    z124 = gen_u4(); use_u4(z124); z125 = gen_u4(); use_u4(z125); z126 = gen_u4(); use_u4(z126);
-    z127 = gen_u4(); use_u4(z127); z128 = gen_u4(); use_u4(z128); z129 = gen_u4(); use_u4(z129);
-    z130 = gen_u4(); use_u4(z130); z131 = gen_u4(); use_u4(z131); z132 = gen_u4(); use_u4(z132);
-    z133 = gen_u4(); use_u4(z133); z134 = gen_u4(); use_u4(z134); z135 = gen_u4(); use_u4(z135);
-    z136 = gen_u4(); use_u4(z136); z137 = gen_u4(); use_u4(z137); z138 = gen_u4(); use_u4(z138);
-    z139 = gen_u4(); use_u4(z139); z140 = gen_u4(); use_u4(z140); z141 = gen_u4(); use_u4(z141);
-    z142 = gen_u4(); use_u4(z142); z143 = gen_u4(); use_u4(z143); z144 = gen_u4(); use_u4(z144);
-    z145 = gen_u4(); use_u4(z145); z146 = gen_u4(); use_u4(z146); z147 = gen_u4(); use_u4(z147);
-    z148 = gen_u4(); use_u4(z148); z149 = gen_u4(); use_u4(z149); z150 = gen_u4(); use_u4(z150);
-    z151 = gen_u4(); use_u4(z151); z152 = gen_u4(); use_u4(z152); z153 = gen_u4(); use_u4(z153);
-    z154 = gen_u4(); use_u4(z154); z155 = gen_u4(); use_u4(z155); z156 = gen_u4(); use_u4(z156);
-    z157 = gen_u4(); use_u4(z157); z158 = gen_u4(); use_u4(z158); z159 = gen_u4(); use_u4(z159);
-    z160 = gen_u4(); use_u4(z160); z161 = gen_u4(); use_u4(z161); z162 = gen_u4(); use_u4(z162);
-    z163 = gen_u4(); use_u4(z163); w2 = gen_u2(); use_u2(w2); z164 = gen_u4(); use_u4(z164);
-    z165 = gen_u4(); use_u4(z165); z166 = gen_u4(); use_u4(z166); z167 = gen_u4(); use_u4(z167);
-    b0 = gen_u1(); use_u1(b0); z168 = gen_u4(); use_u4(z168); z169 = gen_u4(); use_u4(z169);
-    z170 = gen_u4(); use_u4(z170); z171 = gen_u4(); use_u4(z171); z172 = gen_u4(); use_u4(z172);
-    z173 = gen_u4(); use_u4(z173); z174 = gen_u4(); use_u4(z174); z175 = gen_u4(); use_u4(z175);
-    z176 = gen_u4(); use_u4(z176); z177 = gen_u4(); use_u4(z177); z178 = gen_u4(); use_u4(z178);
-    z179 = gen_u4(); use_u4(z179); z180 = gen_u4(); use_u4(z180); z181 = gen_u4(); use_u4(z181);
-    z182 = gen_u4(); use_u4(z182); z183 = gen_u4(); use_u4(z183); z184 = gen_u4(); use_u4(z184);
-    z185 = gen_u4(); use_u4(z185); z186 = gen_u4(); use_u4(z186); z187 = gen_u4(); use_u4(z187);
-    b1 = gen_u1(); use_u1(b1); z188 = gen_u4(); use_u4(z188); z189 = gen_u4(); use_u4(z189);
-    z190 = gen_u4(); use_u4(z190); z191 = gen_u4(); use_u4(z191); z192 = gen_u4(); use_u4(z192);
-    z193 = gen_u4(); use_u4(z193); b2 = gen_u1(); use_u1(b2); z194 = gen_u4(); use_u4(z194);
-    z195 = gen_u4(); use_u4(z195); z196 = gen_u4(); use_u4(z196); z197 = gen_u4(); use_u4(z197);
-    z198 = gen_u4(); use_u4(z198); z199 = gen_u4(); use_u4(z199); z200 = gen_u4(); use_u4(z200);
-    z201 = gen_u4(); use_u4(z201); z202 = gen_u4(); use_u4(z202); z203 = gen_u4(); use_u4(z203);
-    z204 = gen_u4(); use_u4(z204); z205 = gen_u4(); use_u4(z205); z206 = gen_u4(); use_u4(z206);
-    z207 = gen_u4(); use_u4(z207); z208 = gen_u4(); use_u4(z208); z209 = gen_u4(); use_u4(z209);
-    z210 = gen_u4(); use_u4(z210); z211 = gen_u4(); use_u4(z211); z212 = gen_u4(); use_u4(z212);
-    z213 = gen_u4(); use_u4(z213); z214 = gen_u4(); use_u4(z214); z215 = gen_u4(); use_u4(z215);
-    z216 = gen_u4(); use_u4(z216); z217 = gen_u4(); use_u4(z217); z218 = gen_u4(); use_u4(z218);
-    z219 = gen_u4(); use_u4(z219); z220 = gen_u4(); use_u4(z220); b3 = gen_u1(); use_u1(b3);
-    z221 = gen_u4(); use_u4(z221); z222 = gen_u4(); use_u4(z222); z223 = gen_u4(); use_u4(z223);
-    z224 = gen_u4(); use_u4(z224); z225 = gen_u4(); use_u4(z225); z226 = gen_u4(); use_u4(z226);
-    z227 = gen_u4(); use_u4(z227); z228 = gen_u4(); use_u4(z228); z229 = gen_u4(); use_u4(z229);
-    z230 = gen_u4(); use_u4(z230); z231 = gen_u4(); use_u4(z231); z232 = gen_u4(); use_u4(z232);
-    z233 = gen_u4(); use_u4(z233); z234 = gen_u4(); use_u4(z234); z235 = gen_u4(); use_u4(z235);
-    z236 = gen_u4(); use_u4(z236); z237 = gen_u4(); use_u4(z237); z238 = gen_u4(); use_u4(z238);
-    z239 = gen_u4(); use_u4(z239); z240 = gen_u4(); use_u4(z240); z241 = gen_u4(); use_u4(z241);
-    z242 = gen_u4(); use_u4(z242); z243 = gen_u4(); use_u4(z243); z244 = gen_u4(); use_u4(z244);
-    z245 = gen_u4(); use_u4(z245); z246 = gen_u4(); use_u4(z246); z247 = gen_u4(); use_u4(z247);
-    z248 = gen_u4(); use_u4(z248); z249 = gen_u4(); use_u4(z249); z250 = gen_u4(); use_u4(z250);
-    z251 = gen_u4(); use_u4(z251); z252 = gen_u4(); use_u4(z252); z253 = gen_u4(); use_u4(z253);
-    z254 = gen_u4(); use_u4(z254); z255 = gen_u4(); use_u4(z255); z256 = gen_u4(); use_u4(z256);
-    z257 = gen_u4(); use_u4(z257); z258 = gen_u4(); use_u4(z258); z259 = gen_u4(); use_u4(z259);
-    w3 = gen_u2(); use_u2(w3); z260 = gen_u4(); use_u4(z260); z261 = gen_u4(); use_u4(z261);
-    z262 = gen_u4(); use_u4(z262); z263 = gen_u4(); use_u4(z263); z264 = gen_u4(); use_u4(z264);
-    z265 = gen_u4(); use_u4(z265); z266 = gen_u4(); use_u4(z266); z267 = gen_u4(); use_u4(z267);
-    z268 = gen_u4(); use_u4(z268); z269 = gen_u4(); use_u4(z269); z270 = gen_u4(); use_u4(z270);
-    z271 = gen_u4(); use_u4(z271); z272 = gen_u4(); use_u4(z272); z273 = gen_u4(); use_u4(z273);
-    z274 = gen_u4(); use_u4(z274); b4 = gen_u1(); use_u1(b4); z275 = gen_u4(); use_u4(z275);
-    z276 = gen_u4(); use_u4(z276); b5 = gen_u1(); use_u1(b5); z277 = gen_u4(); use_u4(z277);
-    z278 = gen_u4(); use_u4(z278); z279 = gen_u4(); use_u4(z279); z280 = gen_u4(); use_u4(z280);
-    z281 = gen_u4(); use_u4(z281); z282 = gen_u4(); use_u4(z282); z283 = gen_u4(); use_u4(z283);
-    z284 = gen_u4(); use_u4(z284); z285 = gen_u4(); use_u4(z285); z286 = gen_u4(); use_u4(z286);
-    z287 = gen_u4(); use_u4(z287); z288 = gen_u4(); use_u4(z288); z289 = gen_u4(); use_u4(z289);
-    z290 = gen_u4(); use_u4(z290); z291 = gen_u4(); use_u4(z291); z292 = gen_u4(); use_u4(z292);
-    z293 = gen_u4(); use_u4(z293); z294 = gen_u4(); use_u4(z294); z295 = gen_u4(); use_u4(z295);
-    z296 = gen_u4(); use_u4(z296); z297 = gen_u4(); use_u4(z297); b6 = gen_u1(); use_u1(b6);
-    z298 = gen_u4(); use_u4(z298); z299 = gen_u4(); use_u4(z299); z300 = gen_u4(); use_u4(z300);
-    z301 = gen_u4(); use_u4(z301); z302 = gen_u4(); use_u4(z302); z303 = gen_u4(); use_u4(z303);
-    z304 = gen_u4(); use_u4(z304); z305 = gen_u4(); use_u4(z305); z306 = gen_u4(); use_u4(z306);
-    z307 = gen_u4(); use_u4(z307); z308 = gen_u4(); use_u4(z308); z309 = gen_u4(); use_u4(z309);
-    z310 = gen_u4(); use_u4(z310); z311 = gen_u4(); use_u4(z311); z312 = gen_u4(); use_u4(z312);
-    z313 = gen_u4(); use_u4(z313); z314 = gen_u4(); use_u4(z314); z315 = gen_u4(); use_u4(z315);
-    z316 = gen_u4(); use_u4(z316); b7 = gen_u1(); use_u1(b7); z317 = gen_u4(); use_u4(z317);
-    z318 = gen_u4(); use_u4(z318); z319 = gen_u4(); use_u4(z319); z320 = gen_u4(); use_u4(z320);
-    z321 = gen_u4(); use_u4(z321); z322 = gen_u4(); use_u4(z322);
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
+
+    
 }
 
 void draw_race_signup_slots(void);
@@ -258,11 +186,6 @@ void leave_multiplayer_menu(int mode);
         (unsigned char)i)
 
 /* Zero-byte register tie-break guides for Watcom 10.6. */
-static inline int pin_eax(int x) { return (int)x; }
-static inline int pin_edx(int x) { return (int)x; }
-static inline int pin_ebx(int x) { return (int)x; }
-static inline void * pin_edx_p(void *p) { return (void *)p; }
-static inline void * pin_ebx_p(void *p) { return (void *)p; }
 
 void show_multiplayer_results_screen(void)
 {
@@ -309,10 +232,10 @@ L1:
                     race_network_order[peer] = left;
             }
             {
-                struct RaceState *rl = pin_edx_p(&race_states[left]);
+                struct RaceState *rl = &race_states[left];
                 struct RaceState *rr;
                 memcpy(&profile_swap_buffer, rl, sizeof(race_states[0]));
-                rr = pin_ebx_p(&race_states[right]);
+                rr = &race_states[right];
                 memcpy(rl, rr, sizeof(race_states[0]));
                 memcpy(rr, &profile_swap_buffer, sizeof(race_states[0]));
             }
@@ -326,7 +249,7 @@ L1:
     i = 0;
 L2:
     if (i < signup_player_count - 1) {
-        if (pin_ebx(player_profiles[i].points) > player_profiles[i + 1].points) {
+        if ((player_profiles[i].points) > player_profiles[i + 1].points) {
             int peer;
             left = i;
             right = i + 1;
@@ -344,10 +267,10 @@ L2:
                     race_network_order[peer] = left;
             }
             {
-                struct RaceState *rl = &race_states[pin_edx(left)];
+                struct RaceState *rl = &race_states[left];
                 struct RaceState *rr;
                 memcpy(&profile_swap_buffer, rl, sizeof(race_states[0]));
-                rr = pin_edx_p(&race_states[right]);
+                rr = &race_states[right];
                 memcpy(rl, rr, sizeof(race_states[0]));
                 memcpy(rr, &profile_swap_buffer, sizeof(race_states[0]));
             }
@@ -362,7 +285,7 @@ L2:
         player_profiles[i].rank = signup_player_count - i;
     draw_multiplayer_rank_rows();
 
-    strcpy(text, track_names[multiplayer_race_tracks[pin_eax(network_track_index)]]);
+    strcpy(text, track_names[multiplayer_race_tracks[network_track_index]]);
     itoa(signup_player_count, num, 10);
     strcat(text, " ");
     strcat(text, num);

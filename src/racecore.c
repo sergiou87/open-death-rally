@@ -14,12 +14,7 @@
 #include "controls.h"
 #include "assets.h"
 
-
 extern unsigned char *particle_background;
-static inline unsigned char gen_u1(void) { return (unsigned char)0; }
-static inline void use_u1(unsigned char x) { (void)x; }
-static inline int hold_ebx(void) { return (int)0; }
-static inline void drop_ebx(int v) { (void)v; }
 
 static void copy_small_glyph(unsigned char *destination, const unsigned char *source,
                              unsigned width, unsigned height)
@@ -374,7 +369,6 @@ void capture_race_screenshot(void)
     fclose(pcx_stream);
 }
 
-
 struct ScxHeader { unsigned char data[10]; };
 extern unsigned char race_scx_headers[20];
 #define race_scx_header (*(const struct ScxHeader *)race_scx_headers)
@@ -417,13 +411,6 @@ void capture_track_map_screenshot(void)
 #include <math.h>
 #include "objects.h"
 
-
-static inline unsigned char t3d_gen_a1(void) { return (unsigned char)0; }
-static inline void t3d_sink_a1(unsigned char v) { (void)v; }
-static inline unsigned short t3d_gen_a2(void) { return (unsigned short)0; }
-static inline void t3d_sink_a2(unsigned short v) { (void)v; }
-static inline int t3d_gen_eax(void) { return (int)0; }
-static inline void t3d_sink_eax(int v) { (void)v; }
 void initialize_race_pickups(void)
 {
     int index, column, slot, row;
@@ -440,10 +427,6 @@ void initialize_race_pickups(void)
     for (index = 0; index < 20; ++index)
         race_pickups[index].frame = 0;
     pickup_spawn_cooldown = 350;
-    t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax());
-    t3d_sink_a2(t3d_gen_a2()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax());
-    t3d_sink_a1(t3d_gen_a1()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_a2(t3d_gen_a2()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax());
-    t3d_sink_eax(t3d_gen_eax()); t3d_sink_a2(t3d_gen_a2()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax());
     if (rand() % 4 == 0) {
         slot = rand() % 2 + 12;
         if (race_pickups[slot].x > 0) {
@@ -465,12 +448,6 @@ void initialize_race_pickups(void)
     }
     index = (((((((((((((((((((((((mask_width) ^ 3) + 5)) ^ 6) + 5)) ^ 9) + 5)) ^ 12) + 5))
         ^ 4) + 5)) ^ 7) + 5)) ^ 10) + 5)) ^ 17);
-    t3d_sink_eax(t3d_gen_eax()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_a2(t3d_gen_a2()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax());
-    t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_a2(t3d_gen_a2()); t3d_sink_a2(t3d_gen_a2()); t3d_sink_eax(t3d_gen_eax());
-    t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_a1(t3d_gen_a1());
-    t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_eax(t3d_gen_eax());
-    t3d_sink_eax(t3d_gen_eax()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_eax(t3d_gen_eax()); t3d_sink_a1(t3d_gen_a1()); t3d_sink_eax(t3d_gen_eax());
-    t3d_sink_eax(t3d_gen_eax());
     if (secret_pickup_spawned == 1 && !multiplayer_enabled) {
         row = rand() % 2 + 14;
         if (race_pickups[row].x > 0) {
@@ -649,7 +626,6 @@ void build_track_color_ramp(int color, float red, float green, float blue)
     }
 }
 
-
 #pragma pack(push, 1)
 struct InitializedRaceCar {
     int checkpoint;
@@ -798,7 +774,6 @@ void initialize_race_car_runtime(void)
 
     }
 }
-
 
 extern float vertex_normal_z[75];
 extern float vertex_normal_x[75];
@@ -954,13 +929,6 @@ void build_track_polygon_links(void)
     }
 }
 
-static inline unsigned char t3d_gen_u1(void) { return (unsigned char)0; }
-static inline void t3d_use_u1(unsigned char x) { (void)x; }
-static inline double t3d_gen_u8(void) { return (double)0; }
-static inline void t3d_use_u8(double x) { (void)x; }
-static inline int t3d_to_ecx(int x) { return (int)x; }
-static inline unsigned char * t3d_to_ecx_p(unsigned char *p) { return (unsigned char *)p; }
-static inline unsigned char * t3d_to_edx_p(unsigned char *p) { return (unsigned char *)p; }
 void reverse_track_data(void)
 {
     int i, j, k;
@@ -1007,11 +975,10 @@ void reverse_track_data(void)
             }
         }
     }
-    t3d_use_u1(t3d_gen_u1());
     for (i = 0; i < 36; ++i) {
         for (j = 0; j < 128; ++j) {
             temp = *(pedestrian_graphics + i * 256 + j);
-            *t3d_to_ecx_p(pedestrian_graphics + i * 256 + j) = *(pedestrian_graphics + i * 256 + 255 - j);
+            *(pedestrian_graphics + i * 256 + j) = *(pedestrian_graphics + i * 256 + 255 - j);
             *(pedestrian_graphics + i * 256 + 255 - j) = temp;
         }
     }
@@ -1048,7 +1015,6 @@ void reverse_track_data(void)
         shadow_vertex_x[i] = mask_width - 1 - shadow_vertex_x[i];
         shadow_vertex_y[i] = mask_height - 1 - shadow_vertex_y[i];
     }
-    t3d_use_u1(t3d_gen_u1());
     for (i = 0; i < track_object_count; ++i) {
         for (j = 0; j < track_objects[i].vertex_count; ++j)
             track_objects[i].vertex_x[j] = -track_objects[i].vertex_x[j];
@@ -1063,7 +1029,6 @@ void reverse_track_data(void)
         track_objects[i].world_x = mask_width - 1 - track_objects[i].world_x;
         track_objects[i].world_y = mask_height - 1 - track_objects[i].world_y;
     }
-    t3d_use_u8(t3d_gen_u8()); t3d_use_u8(t3d_gen_u8()); t3d_use_u8(t3d_gen_u8());
     for (i = 0; i < track_decoration_count; ++i) {
         k = (mask_width - 1) << 8;
         ftemp = track_decorations[i].x;
@@ -1072,15 +1037,13 @@ void reverse_track_data(void)
         track_decorations[i].y = ((mask_height - 1) << 8) - ftemp - track_decorations[i].height * track_decorations[i].depth;
     }
     for (i = 0; i < track_decoration_count; ++i) {
-        for (j = 0; j < (track_decorations[i].width * track_decorations[i].height) / 2; j = t3d_to_ecx(j + 1)) {
+        for (j = 0; j < (track_decorations[i].width * track_decorations[i].height) / 2; j = j + 1) {
             temp = *(track_scene_textures + track_decorations[i].texture_offset + j);
             *(track_scene_textures + track_decorations[i].texture_offset + j) =
                 *(track_scene_textures + track_decorations[i].texture_offset + track_decorations[i].width * track_decorations[i].height - 1 - j);
-            *(t3d_to_edx_p(track_scene_textures) + track_decorations[i].texture_offset + track_decorations[i].width * track_decorations[i].height - 1 - j) = temp;
+            *(track_scene_textures + track_decorations[i].texture_offset + track_decorations[i].width * track_decorations[i].height - 1 - j) = temp;
         }
-        t3d_use_u8(t3d_gen_u8()); t3d_use_u8(t3d_gen_u8()); t3d_use_u1(t3d_gen_u1()); t3d_use_u1(t3d_gen_u1()); t3d_use_u1(t3d_gen_u1()); t3d_use_u1(t3d_gen_u1()); t3d_use_u1(t3d_gen_u1()); t3d_use_u1(t3d_gen_u1());
     }
-    t3d_use_u8(t3d_gen_u8()); t3d_use_u1(t3d_gen_u1());
 }
 
 extern float car_lateral_force;
@@ -1308,7 +1271,6 @@ void update_ai_car_controls(void)
         network_race_cars[network_racer].control_flags[race_control_tick] |= 0x42;
 }
 
-
 struct CatchupTable { float v[3][2]; };
 extern float catchup_behind[3][2];
 extern float catchup_ahead[3][2];
@@ -1349,7 +1311,6 @@ void update_catchup_speed(void)
     }
     race_checkpoint_count = sections;
 }
-
 
 #undef PI
 #define PI 3.14159265359
@@ -1470,7 +1431,6 @@ struct PhysicsRaceCar {
 };
 #pragma pack(pop)
 
-
 extern float car_lateral_force;
 extern float car_lateral_vel_x;
 extern float car_lateral_vel_y;
@@ -1501,15 +1461,6 @@ static int check_car_wall_mask(unsigned char *mask_ptr, unsigned char *spr_ptr)
 }
 
 /* Zero-byte Watcom 10.6 temp-list / SEGS / FinalSortTemps scheduling hints. */
-static inline int _g0d(void) { return (int)0; }
-static inline void _g1d(int x) { (void)x; }
-static inline short _g0w(void) { return (short)0; }
-static inline void _g1w(short x) { (void)x; }
-static inline char _g0b(void) { return (char)0; }
-static inline void _g1b(char x) { (void)x; }
-#define G4() _g1d(_g0d());
-#define G2() _g1w(_g0w());
-#define G1() _g1b(_g0b());
 
 void update_car_physics(void)
 {
@@ -1555,9 +1506,7 @@ void update_car_physics(void)
                 ++player_turbo_ticks;
             if (network_racer == current_racer && !CP_RC[network_racer].turbo_active)
                 player_turbo_ticks = 0;
-    G2() G1() G4() G1() G2() G2()
-    G4()
-            if ((CP_NRC[network_racer].control_flags[race_control_tick] & 2) &&
+    if ((CP_NRC[network_racer].control_flags[race_control_tick] & 2) &&
                 (!(CP_NRC[network_racer].control_flags[race_control_tick] & 2) ||
                  !(CP_NRC[network_racer].control_flags[race_control_tick] & 0x40))) {
                 CP_NRC[network_racer].speed -=
@@ -1567,31 +1516,23 @@ void update_car_physics(void)
                 CP_NRC[network_racer].speed +=
                     CP_NRC[network_racer].speed / 50.0f;
             }
-    G2() G4() G4() G1() G4() G4()
-    G4()
-            if ((CP_NRC[network_racer].control_flags[race_control_tick] & 0x10) &&
+    if ((CP_NRC[network_racer].control_flags[race_control_tick] & 0x10) &&
                 CP_RC[network_racer].turbo_fuel > 0 &&
                 CP_RC[network_racer].damage > 0) {
                 CP_RC[network_racer].turbo_fuel -= 400;
                 if (CP_RC[network_racer].turbo_fuel < 0)
                     CP_RC[network_racer].turbo_fuel = 0;
             }
-    G4() G2() G4() G4() G4() G4()
-    G2()
-            if (!(CP_NRC[network_racer].control_flags[race_control_tick] & 0x10) &&
+    if (!(CP_NRC[network_racer].control_flags[race_control_tick] & 0x10) &&
                 CP_RC[network_racer].damage > 0) {
                 CP_RC[network_racer].turbo_fuel += 20;
                 if (CP_RC[network_racer].turbo_fuel > 102400)
                     CP_RC[network_racer].turbo_fuel = 102400;
             }
         }
-    G4() G2() G2() G2() G4() G2()
-    G1() G2() G4() G1() G2() G4()
-    G4()
-        if (CP_RC[network_racer].damage <= 0)
+    if (CP_RC[network_racer].damage <= 0)
             CP_RC[network_racer].max_speed = 0.0f;
-    G1() G2() G2() G1() G2() G4()
-        if (!CP_NRC[network_racer].finished &&
+    if (!CP_NRC[network_racer].finished &&
             CP_RC[network_racer].max_speed > 0.0f) {
             CP_NRC[network_racer].slip =
                 CP_NRC[network_racer].steer *
@@ -1609,9 +1550,7 @@ void update_car_physics(void)
             CP_NRC[network_racer].slip -=
                 CP_NRC[network_racer].slip / 10.0;
         }
-    G2() G2() G2() G2() G2() G2()
-    G1() G1() G2() G2() G4() G2()
-        if ((CP_NRC[network_racer].control_flags[race_control_tick] & 8) &&
+    if ((CP_NRC[network_racer].control_flags[race_control_tick] & 8) &&
             !CP_NRC[network_racer].col_flag_x &&
             !CP_NRC[network_racer].col_flag_y) {
             CP_NRC[network_racer].angle -= CP_NRC[network_racer].ai_turn_rate;
@@ -1625,8 +1564,7 @@ void update_car_physics(void)
         }
         if (CP_NRC[network_racer].angle < 0.0f)
             CP_NRC[network_racer].angle += 360.0f;
-    G2() G2() G1() G4() G2() G1()
-        if ((CP_NRC[network_racer].control_flags[race_control_tick] & 4) &&
+    if ((CP_NRC[network_racer].control_flags[race_control_tick] & 4) &&
             !CP_NRC[network_racer].col_flag_x &&
             !CP_NRC[network_racer].col_flag_y) {
             CP_NRC[network_racer].angle += CP_NRC[network_racer].ai_turn_rate;
@@ -1640,14 +1578,11 @@ void update_car_physics(void)
         }
         if (CP_NRC[network_racer].angle >= 360.0f)
             CP_NRC[network_racer].angle -= 360.0f;
-    G4() G2() G2() G4() G2()
-        if (CP_NRC[network_racer].steer > 0.0f)
+    if (CP_NRC[network_racer].steer > 0.0f)
             CP_NRC[network_racer].steer -= 1.0;
         if (CP_NRC[network_racer].steer < 0.0f)
             CP_NRC[network_racer].steer += 1.0f;
-    G1() G2() G4() G4() G1() G1()
-    G1() G4() G2() G1()
-        if (CP_RC[network_racer].damage > 0)
+    if (CP_RC[network_racer].damage > 0)
             CP_NRC[network_racer].angle += CP_NRC[network_racer].spin;
         if (CP_NRC[network_racer].angle < 0.0f)
             CP_NRC[network_racer].angle += 360.0f;
@@ -1741,28 +1676,13 @@ void update_car_physics(void)
 } while (0)
 
     SAMPLE_MASK(m7, s7_x, s7_y);
-    G4() G2() G2() G2() G2() G1()
-    G2() G2() G2()
     SAMPLE_MASK(m1, s1_x, s1_y);
-    G4() G4() G4() G2() G4() G4()
-    G1() G1() G4() G4() G2() G2()
     SAMPLE_MASK(m2, s2_x, s2_y);
-    G1() G2() G1() G4() G4() G1()
-    G4() G2() G2() G1() G2() G1()
     SAMPLE_MASK(m3, s3_x, s3_y);
-    G1() G1() G1() G4() G1() G2()
-    G4() G4() G2() G1() G4() G1()
-    G1()
     SAMPLE_MASK(m4, s4_x, s4_y);
-    G1() G1() G1() G4() G4() G4()
-    G2()
     SAMPLE_MASK(m5, s5_x, s5_y);
-    G4() G4() G4() G2() G1() G2()
-    G4() G2() G4()
     SAMPLE_MASK(m6, s6_x, s6_y);
 
-    G2() G4() G4() G2() G2() G4()
-    G1()
     CP_NRC[network_racer].animation_frame =
         (int)(CP_NRC[network_racer].angle / 3.75);
     CP_NRC[network_racer].sprite_offset =
@@ -1832,8 +1752,6 @@ void update_car_physics(void)
     if (m1 == 4 || m2 == 4 || m3 == 4 || m4 == 4 || m5 == 4 || m6 == 4)
         CP_NRC[network_racer].speed -=
             CP_NRC[network_racer].speed / 35.0f;
-    G4() G4() G1() G2() G4() G1()
-    G1() G4() G1() G4() G2() G1()
     if (m2 == 5 || m3 == 5) {
         CP_NRC[network_racer].speed -=
             CP_NRC[network_racer].speed / 30.0f;
@@ -1844,7 +1762,6 @@ void update_car_physics(void)
             CP_NRC[network_racer].speed / 30.0f;
         CP_NRC[network_racer].spin -= 0.2;
     }
-    G4() G4() G4() G2() G1()
     if (m1 == 6 || m2 == 6 || m3 == 6 || m4 == 6 || m5 == 6 || m6 == 6)
         CP_NRC[network_racer].speed -=
             CP_NRC[network_racer].speed / 9.0f;
@@ -1853,7 +1770,6 @@ void update_car_physics(void)
             CP_NRC[network_racer].speed / 20.0f;
     if (m1 == 10 || m3 == 10)
         CP_NRC[network_racer].spin -= 0.15;
-    G2() G4() G2() G1()
     if (m2 == 10 || m4 == 10)
         CP_NRC[network_racer].spin += 0.15;
     if (m1 == 11 || m2 == 11 || m3 == 11 || m4 == 11 || m5 == 11 || m6 == 11)
@@ -1875,37 +1791,26 @@ void update_car_physics(void)
         CP_NRC[network_racer].speed -=
             CP_NRC[network_racer].speed / 30.0f;
     }
-    G2() G2() G1() G2() G2() G1()
-    G2() G1()
     if (m1 == 14 || m2 == 14 || m3 == 14 || m4 == 14 || m5 == 14 || m6 == 14)
         CP_NRC[network_racer].speed -=
             CP_NRC[network_racer].speed / 40.0f;
-    G2() G1() G2() G4() G1() G4()
-    G4() G2() G1() G4()
-
     CP_NRC[network_racer].x += CP_NRC[network_racer].vel_x;
     CP_NRC[network_racer].y += CP_NRC[network_racer].vel_y;
     if (CP_NRC[network_racer].x > mask_width - 20)
         CP_NRC[network_racer].x = mask_width - 20;
     if (CP_NRC[network_racer].x < 20.0f)
         CP_NRC[network_racer].x = 20.0f;
-    G1() G4() G1() G4() G2() G2()
     if (CP_NRC[network_racer].y > mask_height - 20)
         CP_NRC[network_racer].y = mask_height - 20;
     if (CP_NRC[network_racer].y < 20.0f)
         CP_NRC[network_racer].y = 20.0f;
-    G1() G2()
     scale=1.0f;scale=1.0f;scale=1.0f;scale=1.0f;scale=1.0f;scale=1.0f;scale=1.0f;m1=0;m1=0;m1=0;m2=0;m2=0;
     m2=0;m2=0;m2=0;m3=0;m4=0;m4=0;m4=0;m4=0;m5=0;m5=0;m5=0;m5=0;m5=0;m5=0;m6=0;m6=0;m6=0;m6=0;
 }
 
 #undef CP_RC
 #undef CP_NRC
-#undef G4
-#undef G2
-#undef G1
 #undef SAMPLE_MASK
-
 
 #undef ABS
 #include <math.h>
@@ -1919,7 +1824,6 @@ extern int race_crash_volume;
 #define spike_damage_amount race_crash_volume
 
 #define ABS(v) ((v) < 0 ? -(v) : (v))
-
 
 void handle_car_collisions(void)
 {
@@ -2101,7 +2005,6 @@ network_race_cars[car].drift_y += t2 * 0.7;
     }
 }
 
-
 #undef ABS_F
 #undef SLIP
 
@@ -2115,9 +2018,6 @@ void stop_mixer_channel(unsigned char channel);
 void update_mixer_channel(unsigned char channel, int volume, int pitch, int pan);
 #define ABS_F(v) ((v) < 0.0f ? -(v) : (v))
 #define SLIP (network_race_cars[network_racer].slip)
-static inline double g2_g8(void) { return (double)0; }
-static inline void g2_u8(double v) { (void)v; }
-
 
 void update_car_sounds_unused(void)
 {
@@ -2209,9 +2109,7 @@ void update_car_sounds_unused(void)
             update_mixer_channel((unsigned char)(network_racer + 1), vol, engine_sound_pitch, MIXER_PAN_CENTER);
         }
     }
-    g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8()); g2_u8(g2_g8());
 }
-
 
 #undef ABS
 #undef ROUND
@@ -2689,16 +2587,7 @@ void draw_car_rocket(void)
     race_cars[network_racer].turbo_active = 0;
 }
 
-
 #undef ABS
-static inline unsigned char rm_g1(void) { return (unsigned char)0; }
-static inline void rm_u1(unsigned char v) { (void)v; }
-static inline unsigned short rm_g2(void) { return (unsigned short)0; }
-static inline void rm_u2(unsigned short v) { (void)v; }
-static inline int rm_g4(void) { return (int)0; }
-static inline void rm_u4(int v) { (void)v; }
-static inline void rm_cb(void) {}
-static inline unsigned char * rm_pcx(unsigned char *v) { return (unsigned char *)v; }
 #include <math.h>
 #include <stdlib.h>
 #include "drally.h"
@@ -2755,12 +2644,12 @@ void update_race_mines(void)
         dx = (int)network_race_cars[network_racer].x - race_effects[i].x;
         dy = (int)network_race_cars[network_racer].y - race_effects[i].y;
         if (ABS(dx) < 20 && ABS(dy) < 20 &&
-                *(race_car_graphics + (network_race_cars[network_racer].sprite_offset | (rm_cb(), 0)) + dx + 20 + (dy + 20) * 40) > 3
+                *(race_car_graphics + (network_race_cars[network_racer].sprite_offset) + dx + 20 + (dy + 20) * 40) > 3
                 && race_effects[i].frame == -1) {
             for (row = 0; row < 16; row++)
                 for (column = 0; column < 16; column++)
                     if (*(explosion_graphics + 5 * 256 + column + row * 16))
-                        *(rm_pcx(track_image + race_effects[i].x + column) - 8 + (race_effects[i].y + row - 8) * mask_width)
+                        *((track_image + race_effects[i].x + column) - 8 + (race_effects[i].y + row - 8) * mask_width)
                             = *(explosion_graphics + 5 * 256 + column + row * 16);
             race_effects[i].frame = 0;
             if (network_race_cars[network_racer].finished == 0)
@@ -2786,7 +2675,6 @@ void update_race_mines(void)
             }
         }
     }
-    rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u4(rm_g4()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u2(rm_g2()); rm_u1(rm_g1()); rm_u4(rm_g4()); rm_u2(rm_g2());
 }
 void update_race_effects(void)
 {
@@ -2826,12 +2714,9 @@ void update_race_effects(void)
             --active_effect_count;
         }
     }
-    rm_u4(rm_g4());
 }
 
-
 #undef ABS
-#undef U4
 #include <stdlib.h>
 #include <string.h>
 #include "drally.h"
@@ -2840,7 +2725,6 @@ void update_race_effects(void)
 #include <math.h>
 #include "soundcfg.h"
 #include "objects.h"
-
 
 void update_pickup_labels(void)
 {
@@ -2889,10 +2773,6 @@ void update_pickup_labels(void)
 extern int pickup_spawn_cooldown;
 extern int race_winner_finished;
 extern int overlay_slide_step;
-static inline unsigned pk_gen_u4(void) { return (unsigned)0; }
-static inline void pk_use_u4(unsigned x) { (void)x; }
-static inline double pk_gen_u8(void) { return (double)0; }
-static inline void pk_use_u8(double x) { (void)x; }
 void update_race_pickups(void)
 {
     unsigned char used[12];
@@ -2965,7 +2845,6 @@ void update_race_pickups(void)
             }
         }
     }
-    pk_use_u4(pk_gen_u4());
     for (index = 0; index < 12; ++index) {
         visible = 0;
         for (edge = 2000; edge >= 1540; edge -= 20)
@@ -2985,7 +2864,6 @@ void update_race_pickups(void)
                 memcpy(track_image + race_pickups[index].x - 8
                            + (race_pickups[index].y + row - 8) * mask_width,
                        race_pickups[index].background + row * 16, 16);
-        pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8()); pk_use_u8(pk_gen_u8());
         if (race_pickups[index].frame >= 2000) {
             for (row = 0; row < 16; ++row)
                 memcpy(track_image + race_pickups[index].x - 8
@@ -3000,8 +2878,6 @@ void update_race_pickups(void)
 }
 
 extern int secret_pickup_spawned;
-static inline int pk_gen_eax(void) { return (int)0; }
-static inline void pk_sink_eax(int v) { (void)v; }
 void collect_race_pickups(void)
 {
     int dx;
@@ -3042,7 +2918,6 @@ void collect_race_pickups(void)
                         memcpy(track_image + race_pickups[index].x - 8
                                    + (race_pickups[index].y + row - 8) * mask_width,
                                race_pickups[index].background + row * 16, 16);
-                    pk_sink_eax(pk_gen_eax()); pk_sink_eax(pk_gen_eax()); pk_sink_eax(pk_gen_eax());
                     switch (race_pickups[index].active_kind) {
                     case 1:
                         race_cars[network_racer].ammo += 0x7800;
@@ -3093,7 +2968,6 @@ void collect_race_pickups(void)
         }
     }
 }
-
 
 #define ABS(v) ((v) < 0 ? -(v) : (v))
 
@@ -3148,14 +3022,6 @@ static void blit_obstacle_16(unsigned char *dst, const unsigned char *src, unsig
         dst += 496;
     } while (--r != 0);
 }
-
-static inline const unsigned char * pk_p_eax(const unsigned char *p) { return (const unsigned char *)p; }
-static inline const unsigned char * pk_p_edi(const unsigned char *p) { return (const unsigned char *)p; }
-static inline unsigned char * pk_d_eax(unsigned char *p) { return (unsigned char *)p; }
-static inline int pk_to_eax(int v) { return (int)v; }
-static inline unsigned pk_obj_gen_u4(void) { return (unsigned)0; }
-static inline void pk_obj_use_u4(unsigned x) { (void)x; }
-#define U4() pk_obj_use_u4(pk_obj_gen_u4())
 
 void draw_track_obstacles(void)
 {
@@ -3229,7 +3095,7 @@ void draw_track_obstacles(void)
                 skip = -y;
                 y = 0;
             }
-            U4(); U4();
+
             if (y > 183) {
                 rows = 200 - y;
                 if (track_obstacles[i].splatted == 0) {
@@ -3245,10 +3111,10 @@ void draw_track_obstacles(void)
             } else {
                 rows = 16 - skip;
                 if (track_obstacles[i].splatted == 0) {
-                    src = pk_p_edi(pk_p_eax(pedestrian_graphics + track_obstacles[i].sprite_type * 3072 +
+                    src = (pedestrian_graphics + track_obstacles[i].sprite_type * 3072 +
                                       track_obstacles[i].kind * 768 +
-                                      pk_to_eax(track_obstacles[i].anim_frame) * 256) + skip * 16);
-                    dst = pk_d_eax(race_frame_buffer + 96 + y * 512 + x);
+                                      (track_obstacles[i].anim_frame) * 256) + skip * 16;
+                    dst = race_frame_buffer + 96 + y * 512 + x;
                     blit_obstacle_16(dst, src, rows);
                 } else {
                     src = (splat_graphics[track_obstacles[i].x % 2] + track_obstacles[i].anim_frame * 256) + skip * 16;
@@ -3287,7 +3153,6 @@ void prepare_track_object_order(void)
     }
     sort_track_objects(0, track_object_count - 1);
 }
-
 
 #include "objects.h"
 

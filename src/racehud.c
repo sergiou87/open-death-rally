@@ -419,7 +419,6 @@ void draw_flash_overlay_left(void)
         flash_overlay_frame = 0;
 }
 
-
 void draw_race_overlay_slide(void)
 {
     unsigned char *dst;
@@ -436,13 +435,7 @@ void draw_race_overlay_slide(void)
         flash_overlay_frame = 0;
 }
 
-
-
 extern int race_network_output_active;
-static inline int hh_ebx(void) { return (int)0; }
-static inline void dd_ebx(int v) { (void)v; }
-static inline int hh_ecx(void) { return (int)0; }
-static inline void dd_ecx(int v) { (void)v; }
 void draw_lamp_overlay(void)
 {
     unsigned char *destination;
@@ -460,11 +453,9 @@ void draw_lamp_overlay(void)
         destination = race_frame_buffer + 336 + lamp_overlay_offset;
         copy_race_frame_words(destination, lamp_graphic, 80, 60);
     }
-    h_ebx = hh_ebx();
-    h_ecx = hh_ecx();
+
+    
     if (race_elapsed_ticks > 190) {
-        dd_ebx(h_ebx);
-        dd_ecx(h_ecx);
         if (start_light_stage == 1) {
             if (multiplayer_enabled) {
                 synchronize_race(1);
@@ -525,14 +516,6 @@ void draw_small_text(int offset, const char *text)
         advance += 6;
     }
 }
-static inline int id_esi(int v) { return (int)v; }
-static inline int id_eax_i(int v) { return (int)v; }
-static inline int id_edx(int v) { return (int)v; }
-static inline int touch_ecx_d(int v) { return (int)v; }
-static inline int hh_esi(void) { return (int)0; }
-static inline void dd_esi(int s) { (void)s; }
-static inline int end_esi_d(int x, int s) { (void)s; return x; }
-static inline void fence(void) {}
 int draw_hud_number(const unsigned char *glyphs, int width, int height, int value,
                     int first_glyph, int offset, int align, int adjust)
 {
@@ -558,36 +541,34 @@ int draw_hud_number(const unsigned char *glyphs, int width, int height, int valu
     if (value > 9 && value < 100) {
         if (align > 0)
             offset -= align * 2;
-        offset += id_esi(align);
+        offset += align;
         destination = race_frame_buffer + offset;
-        source = glyphs + id_eax_i((value / 10 + id_edx(first_glyph)) * glyph_size);
+        source = glyphs + ((value / 10 + first_glyph) * glyph_size);
         copy_race_glyph(destination, source, width, height);
-        offset += id_esi(width);
-        r4 = touch_ecx_d(value % id_esi(10));
-        hs4 = hh_esi();
+        offset += width;
+        r4 = value % 10;
+
         destination = race_frame_buffer + offset;
-        source = glyphs + end_esi_d((r4 + first_glyph) * glyph_size, hs4);
+        source = glyphs + ((r4 + first_glyph) * glyph_size);
         copy_race_glyph(destination, source, width, height);
         offset += width;
     }
     if (value > 99 && value < 1000) {
-        hs5 = hh_esi();
-        offset += id_eax_i(adjust);
-        dd_esi(hs5);
+
+        offset += adjust;
         destination = race_frame_buffer + offset;
         source = glyphs + glyph_size * (value / 100 + first_glyph);
         copy_race_glyph(destination, source, width, height);
         value %= 100;
         offset += width;
-        fence();
         destination = race_frame_buffer + offset;
         source = glyphs + glyph_size * (value / 10 + first_glyph);
         copy_race_glyph(destination, source, width, height);
-        offset += id_esi(id_esi(id_esi(id_esi(id_esi(id_esi(width))))));
-        r7 = id_edx(value % id_esi(10));
-        hs7 = hh_esi();
+        offset += width;
+        r7 = value % 10;
+
         destination = race_frame_buffer + offset;
-        source = glyphs + end_esi_d((r7 + first_glyph) * glyph_size, hs7);
+        source = glyphs + ((r7 + first_glyph) * glyph_size);
         copy_race_glyph(destination, source, width, height);
         offset += width;
     }
@@ -626,7 +607,6 @@ void fatal_missing_file(const char *filename)
         shutdown_multiplayer();
     exit(0x70);
 }
-
 
 void fatal_error(const char *message)
 {
@@ -1112,12 +1092,6 @@ extern volatile int race_input_suspended;
 #define race_sending_state race_input_suspended
 void poll_race_controls(void);
 
-static inline int to_ebx(int v) { return (int)v; }
-static inline unsigned char to_bl_via_ebx(int v) { return (unsigned char)v; }
-static inline unsigned char to_cl_via_ecx(int v) { return (unsigned char)v; }
-static inline unsigned char to_cl(unsigned char v) { return (unsigned char)v; }
-static inline unsigned short to_bx(unsigned short v) { return (unsigned short)v; }
-
 #define PUSH(value) do { \
     outgoing_ring->data[outgoing_ring->write_index & 4095] = (value); \
     ++outgoing_ring->write_index; \
@@ -1144,18 +1118,18 @@ void send_race_car_state(void)
         outgoing_ring->data[outgoing_ring->write_index & 4095] =
             (short)network_race_cars[current_racer].x >> 8;
         wi = ++outgoing_ring->write_index;
-        val = to_bl_via_ebx((int)network_race_cars[current_racer].x);
+        val = (int)network_race_cars[current_racer].x;
         outgoing_ring->data[wi & 4095] = val;
         ++outgoing_ring->write_index;
         PUSH((short)network_race_cars[current_racer].y >> 8);
-        val = to_cl(to_bl_via_ebx((int)network_race_cars[current_racer].y));
-        outgoing_ring->data[to_bx(outgoing_ring->write_index) & 4095] = val;
+        val = (int)network_race_cars[current_racer].y;
+        outgoing_ring->data[(outgoing_ring->write_index) & 4095] = val;
         ++outgoing_ring->write_index;
         outgoing_ring->data[outgoing_ring->write_index & 4095] =
             (short)network_race_cars[current_racer].prev_x >> 8;
         wi = ++outgoing_ring->write_index;
-        val = to_cl_via_ecx(to_ebx((int)network_race_cars[current_racer].prev_x));
-        outgoing_ring->data[to_bx(wi) & 4095] = val;
+        val = (int)network_race_cars[current_racer].prev_x;
+        outgoing_ring->data[wi & 4095] = val;
         ++outgoing_ring->write_index;
         PUSH((short)network_race_cars[current_racer].prev_y >> 8);
         PUSH(((short)network_race_cars[current_racer].prev_y & 0xff));
@@ -1249,14 +1223,11 @@ void clear_race_network_buffers(void)
     memset(outgoing_ring->data, 0, sizeof(outgoing_ring->data));
 }
 
-static inline void _wait_hblank_one(void) {}
-
 void wait_vga_hblank(int count)
 {
     if (count > 0)
         delay(count > 50 ? count / 50 : 1);
 }
-
 
 extern volatile int race_network_input_active;
 extern int network_receive_retries;
@@ -1265,13 +1236,6 @@ extern int network_peer_last_tick[4];
 extern int network_race_disconnected;
 extern int network_race_aborted;
 void wait_display_blank_intervals(int count);
-
-static inline unsigned netin_gen_u4(void) { return 0; }
-static inline void netin_use_u4(unsigned x) { (void)x; }
-static inline int netin_to_edx(int v) { return (int)v; }
-static inline void * netin_to_eax_p(void *v) { return (void *)v; }
-static inline void netin_clob_eax(void) {}
-#define U4() netin_use_u4(netin_gen_u4())
 
 void receive_network_race_inputs(void)
 {
@@ -1310,8 +1274,8 @@ void receive_network_race_inputs(void)
                                 if (timer_get_ticks() > timeout_end) {
                                     timed_out = 1;
                                     {
-                                        int p0 = netin_to_edx(network_peer);
-                                        incoming_rings[p0]->data[((struct NetworkRing *)netin_to_eax_p(incoming_rings[p0]))->read_index++ & 4095] = 0;
+                                        int p0 = network_peer;
+                                        incoming_rings[p0]->data[((struct NetworkRing *)(incoming_rings[p0]))->read_index++ & 4095] = 0;
                                     }
                                 }
                             }
@@ -1328,8 +1292,8 @@ void receive_network_race_inputs(void)
                                 if (timer_get_ticks() > timeout_end) {
                                     timed_out = 1;
                                     {
-                                        int p1 = netin_to_edx(network_peer);
-                                        incoming_rings[p1]->data[((struct NetworkRing *)netin_to_eax_p(incoming_rings[p1]))->read_index++ & 4095] = 0;
+                                        int p1 = network_peer;
+                                        incoming_rings[p1]->data[((struct NetworkRing *)(incoming_rings[p1]))->read_index++ & 4095] = 0;
                                     }
                                 }
                             }
@@ -1354,7 +1318,7 @@ void receive_network_race_inputs(void)
                     wait_display_blank_intervals(4);
                 }
             }
-            U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4(); U4();
+
             while (incoming_rings[network_peer]->read_index != incoming_rings[network_peer]->write_index) {
                 if (incoming_rings[network_peer]->data[incoming_rings[network_peer]->read_index & 4095] > 0x7f) {
                     if (incoming_rings[network_peer]->data[incoming_rings[network_peer]->read_index & 4095] == 0xfe) {
@@ -1395,15 +1359,15 @@ void receive_network_race_inputs(void)
                     }
                 } else {
                     if (incoming_rings[network_peer]->data[incoming_rings[network_peer]->read_index & 4095] & 0x10)
-                        network_race_cars[network_racer].control_flags[(netin_clob_eax(), network_last_input_index)] |= 0x10;
+                        network_race_cars[network_racer].control_flags[(network_last_input_index)] |= 0x10;
                     if (incoming_rings[network_peer]->data[incoming_rings[network_peer]->read_index & 4095] & 0x20)
-                        network_race_cars[network_racer].control_flags[(netin_clob_eax(), network_last_input_index)] |= 0x20;
+                        network_race_cars[network_racer].control_flags[(network_last_input_index)] |= 0x20;
                     if (incoming_rings[network_peer]->data[incoming_rings[network_peer]->read_index & 4095] & 0x40)
-                        network_race_cars[network_racer].control_flags[(netin_clob_eax(), network_last_input_index)] |= 0x40;
+                        network_race_cars[network_racer].control_flags[(network_last_input_index)] |= 0x40;
                     incoming_rings[network_peer]->data[incoming_rings[network_peer]->read_index++ & 4095] = 0;
                 }
             }
-            U4();
+
             apply_network_race_packet();
             incoming_rings[network_peer]->read_index = incoming_rings[network_peer]->write_index;
         }
@@ -1415,9 +1379,6 @@ void receive_network_race_inputs(void)
     }
     race_network_input_active = 1;
 }
-
-static inline int warp_demo_hold_eax(int v) { return (int)v; }
-static inline int warp_demo_hold_esi(int v) { return (int)v; }
 
 void run_fullscreen_warp_demo_unused(void)
 {
@@ -1463,8 +1424,8 @@ void run_fullscreen_warp_demo_unused(void)
                     u -= 0x5a000;
                 VGA_FRAMEBUFFER[row_off + x] = *(buf + (y + dy) * 320 + x + dx + 0x7d00);
             }
-            y = warp_demo_hold_eax(y) + 1;
-            row_off = warp_demo_hold_esi(row_off) + 320;
+            y = y + 1;
+            row_off = row_off + 320;
         }
     }
     free_memory(sin_tbl);
@@ -1577,13 +1538,6 @@ next:
 
 extern int interlace_phase;
 
-static inline int interlace_hold_ecx(int v) { return (int)v; }
-static inline int interlace_hold_edx(int v) { return (int)v; }
-static inline int interlace_hold_eax(int v) { return (int)v; }
-static inline int interlace_barrier_eax(int v) { return (int)v; }
-static inline int interlace_barrier_eax_edx(int v) { return (int)v; }
-static inline int interlace_hold_ebx(int v) { return (int)v; }
-
 static void blit_interlaced_frame(int margin, int x0, int y0, const unsigned char *src, int dst_off)
 {
     unsigned char *dst = VGA_FRAMEBUFFER + dst_off + x0;
@@ -1623,19 +1577,19 @@ void present_interlaced_race_frame(void)
     }
     {
         int dst_off = hud_panel_width + ((y0 << 8) + (y0 << 6));
-        int sy = interlace_barrier_eax(y0 << 9);
-        int margin = interlace_hold_ecx(hud_panel_width);
-        sy = interlace_barrier_eax_edx(sy + 0x60);
+        int sy = y0 << 9;
+        int margin = hud_panel_width;
+        sy = sy + 0x60;
         {
-            int x = interlace_hold_edx(x0);
+            int x = x0;
             blit_interlaced_frame(margin, x, y0, race_frame_buffer + (sy + margin + x), dst_off);
         }
     }
     {
-        int phase = interlace_hold_eax(interlace_phase) + 1;
+        int phase = interlace_phase + 1;
         interlace_phase = phase;
         if (phase > 3)
-            interlace_phase = interlace_hold_ebx(0);
+            interlace_phase = 0;
     }
 }
 
@@ -1677,7 +1631,6 @@ void load_race_palette_and_ramp(void)
         normalized_race_palette[color][2] = fixed_divide((int)race_palette[component + 2] << 16, 63 << 16);
     }
 }
-
 
 void prepare_race_palette(void)
 {
@@ -1798,9 +1751,6 @@ static void clear_zoom_right(int row, int x)
 }
 
 /* Zero-byte N_TEMP ShellSort tie-break guides for Watcom 10.6. */
-static inline double gen_u8(void) { return (double)0; }
-static inline void use_u8(double x) { (void)x; }
-#define U8() use_u8(gen_u8())
 
 void play_race_intro_effect(void)
 {
@@ -1903,7 +1853,7 @@ void play_race_intro_effect(void)
             if (i >= current_racer * 10 + 15 && i <= current_racer * 10 + 24)
                 set_palette_bgr(b, g, r, i);
         }
-        U8();
+
         wait_for_tick();
     }
     for (blend = 256; blend >= 0; blend -= 10) {
@@ -1919,7 +1869,7 @@ void play_race_intro_effect(void)
         }
         wait_for_tick();
     }
-    U8(); U8();
+
     for (i = 0; i < 50; ++i)
         wait_for_tick();
     for (blend = 0; blend < 256; blend += 8) {
@@ -1942,7 +1892,7 @@ void play_race_intro_effect(void)
     race_total_ticks = 0;
     race_total_ticks = next_network_send_tick;
     last_overlay_tick = race_total_ticks;
-    U8(); U8(); U8(); U8(); U8();
+
 }
 
 /* clear_vga is implemented in platform/video_sdl.c */
@@ -1967,8 +1917,6 @@ void initialize_outro_zoom(void)
     memset_call(archive_scratch, 0, 256);
     memset_call(VGA_FRAMEBUFFER, 0, SCREEN_SIZE);
 }
-
-
 
 void clear_zoom_left(int row, int x);
 
@@ -1999,9 +1947,6 @@ void draw_zoomed_horizon(void)
 
 extern int zoom_hud_width;
 
-
-
-
 static void copy_outro_block(const unsigned char *source, unsigned char *destination)
 {
     memcpy(destination, source, 2);
@@ -2013,14 +1958,6 @@ static void clear_outro_block(unsigned char *destination)
     memset(destination, 0, 2);
     memset(destination + 320, 0, 2);
 }
-
-/* Zero-byte register & N_TEMP ShellSort tie-break guides for Watcom 10.6. */
-static inline unsigned char * pin_eax_p(unsigned char *p) { return (unsigned char *)p; }
-static inline unsigned char * pin_esi_p(unsigned char *p) { return (unsigned char *)p; }
-static inline int pin_ecx_i(int x) { return (int)x; }
-double gen_u8(void);
-void use_u8(double x);
-#define U8() use_u8(gen_u8())
 
 void play_race_outro_effect(void)
 {
@@ -2044,7 +1981,6 @@ void play_race_outro_effect(void)
     unsigned char *end_c1;
     int base_y;
 
-    U8(); U8(); U8(); U8(); U8();
     if (hud_panel_width == 64) {
         for (i = 0; i < 256; ++i) {
             int c = i;
@@ -2058,14 +1994,14 @@ void play_race_outro_effect(void)
             int off = 0;
             end_c1 = d1 + 0xc800;
             do {
-                memcpy(d1, pin_esi_p(race_frame_buffer + off) + 160, 256);
+                memcpy(d1, (race_frame_buffer + off) + 160, 256);
                 d1 += 256;
                 off += 512;
             } while (d1 != end_c1);
         }
         for (base_x = 0; base_x < 200; ++base_x)
             memcpy(&archive_scratch[base_x * 64 + 0xc900],
-                   pin_eax_p(race_frame_buffer + base_x * 512) + 96, 64);
+                   (race_frame_buffer + base_x * 512) + 96, 64);
         {
             unsigned char *d3 = archive_scratch;
             unsigned char *b3 = d3 + 0xc700;
@@ -2132,7 +2068,7 @@ void play_race_outro_effect(void)
         }
         for (y = 0; y < 200; ++y)
             memcpy(&archive_scratch[y * 320],
-                   race_frame_buffer + y * 512 + 96, pin_ecx_i(320));
+                   race_frame_buffer + y * 512 + 96, 320);
         for (i = 0; i < 600; ++i) {
             warp_cos_table[i] = cos(i * 0.01046666666666667) * 1024.0;
             warp_sin_table[i] = sin(i * 0.01046666666666667) * 1024.0;
@@ -2189,8 +2125,8 @@ void play_race_outro_effect(void)
     race_total_ticks = 0;
     race_total_ticks = next_network_send_tick;
     last_overlay_tick = race_total_ticks;
-    U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8();
-    U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8(); U8();
+
+    
 }
 
 void update_picture_particles(void)
