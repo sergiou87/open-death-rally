@@ -17,9 +17,9 @@ extern void reset_software_mixer(void);
 extern unsigned char soft_mixer_16bit;
 extern int soft_mixer_active;
 
-#define DRALLY_AUDIO_RATE     44100
+#define DRALLY_AUDIO_RATE     22050
 #define DRALLY_AUDIO_CHANNELS 2
-#define DRALLY_AUDIO_CHUNK    1024
+#define DRALLY_AUDIO_CHUNK    512
 #define DRALLY_MAX_MIX_FRAMES 512
 
 static int g_audio_opened = 0;
@@ -159,10 +159,12 @@ static void platform_audio_start_playback(void)
         platform_audio_init();
 
     platform_audio_lock();
+    sound_rate = DRALLY_AUDIO_RATE;
     if (!soft_volume_table) {
         /* soft_flag_a=1 (stereo), soft_flag_b=1 (16-bit), soft_flag_c=0 (interleaved) */
         initialize_software_mixer(DRALLY_MAX_MIX_FRAMES, 1, 1, 0, 0, 255);
     }
+    soft_rate_step = 0x56220000 / sound_rate;
     soft_mixer_16bit = 1;
     soft_mixer_active = 1;
     g_mixer_paused = 0;

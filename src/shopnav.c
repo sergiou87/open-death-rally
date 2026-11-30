@@ -971,6 +971,8 @@ void prepare_profile_menu_palette(void)
 {
     int color, value;
     load_default_menu_palette();
+    if (!copper_palette || !bg_copper_palette)
+        return;
     build_menu_palette_ramp(copper_palette[player_profiles[current_profile].car_color * 3],
                             copper_palette[player_profiles[current_profile].car_color * 3 + 1],
                             copper_palette[player_profiles[current_profile].car_color * 3 + 2]);

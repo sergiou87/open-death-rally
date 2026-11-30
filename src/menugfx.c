@@ -273,6 +273,7 @@ void play_animation(const char *filename, unsigned char mode, const char *music,
         else
             memcpy(VGA_FRAMEBUFFER + 0x3200, animation_output, 38400);
         platform_video_present();
+        platform_video_present();
         if (animation_sounds[animation_frame_index] > 0) {
             play_sound_effect((unsigned char)sound_channel, animation_sounds[animation_frame_index],
                               0, MIXER_FULL_VOLUME, 0x10000, 0x8000);
@@ -801,21 +802,6 @@ void select_video_bank(int bank)
 
 int probe_video_bank_alias(void)
 {
-    detect_video_bank_kind();
-    set_video_bank(0);
-    VGA_BYTE = 0;
-    set_video_bank(1);
-    VGA_BYTE = 0;
-    set_video_bank(0);
-    VGA_BYTE = 1;
-    set_video_bank(1);
-    if (VGA_BYTE == 1) {
-        return 1;
-    }
-    set_video_bank(0);
-    VGA_BYTE = 0;
-    set_video_bank(1);
-    VGA_BYTE = 0;
     return 0;
 }
 

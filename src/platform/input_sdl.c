@@ -246,6 +246,7 @@ unsigned char get_buffered_ascii_code(void)
 {
     unsigned char code;
 
+    platform_pump_events();
     code = pending_ascii_code;
     pending_ascii_code = 0;
     return code;

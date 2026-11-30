@@ -49,10 +49,16 @@ void platform_timer_update(void)
     g_tick_accum += elapsed_ms;
 
     while (g_tick_accum >= step_ms) {
+        int slot;
         g_tick_accum -= step_ms;
         ++tick_count;
         if (g_timer_installed && g_timer_callback) {
             g_timer_callback();
+        }
+        for (slot = 0; slot < 3; ++slot) {
+            if (tick_timer_active[slot] && tick_timer_handlers[slot]) {
+                tick_timer_handlers[slot]();
+            }
         }
     }
 }
@@ -125,9 +131,9 @@ void wait_display_blank_intervals(int count)
     }
 }
 
-void program_pit(unsigned short divisor)
+void program_pit(int rate, int vsync)
 {
-    set_timer_rate(divisor ? (int)(1193182u / divisor) : 70, 0);
+    set_timer_rate(rate, vsync);
 }
 
 void adjust_pit_period(int delta)

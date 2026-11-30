@@ -6,6 +6,7 @@
 #define MAX_HEAP_BLOCKS 4096
 
 static void *g_heap_blocks[MAX_HEAP_BLOCKS];
+static unsigned g_heap_sizes[MAX_HEAP_BLOCKS];
 static int g_runtime_initialized = 0;
 
 long get_free_memory(void)
@@ -31,6 +32,7 @@ void *heap_allocate(unsigned size, unsigned char flags)
     for (i = 0; i < MAX_HEAP_BLOCKS; ++i) {
         if (g_heap_blocks[i] == NULL) {
             g_heap_blocks[i] = ptr;
+            g_heap_sizes[i] = size;
             break;
         }
     }
@@ -47,6 +49,7 @@ void heap_free(void *ptr)
     for (i = 0; i < MAX_HEAP_BLOCKS; ++i) {
         if (g_heap_blocks[i] == ptr) {
             g_heap_blocks[i] = NULL;
+            g_heap_sizes[i] = 0;
             break;
         }
     }
@@ -61,6 +64,7 @@ void heap_free_all(void)
         if (g_heap_blocks[i] != NULL) {
             free(g_heap_blocks[i]);
             g_heap_blocks[i] = NULL;
+            g_heap_sizes[i] = 0;
         }
     }
 }
@@ -75,6 +79,15 @@ void *heap_resize(void *ptr, unsigned size)
     if (size == 0)
         size = 1;
 
+    /* Shrinking must stay in place so interior pointers (e.g. mixer_samples[]) stay valid. */
+    for (i = 0; i < MAX_HEAP_BLOCKS; ++i) {
+        if (g_heap_blocks[i] == ptr) {
+            if (size <= g_heap_sizes[i])
+                return ptr;
+            break;
+        }
+    }
+
     next = realloc(ptr, size);
     if (!next)
         return NULL;
@@ -82,6 +95,7 @@ void *heap_resize(void *ptr, unsigned size)
     for (i = 0; i < MAX_HEAP_BLOCKS; ++i) {
         if (g_heap_blocks[i] == ptr) {
             g_heap_blocks[i] = next;
+            g_heap_sizes[i] = size;
             break;
         }
     }

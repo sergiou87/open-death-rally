@@ -824,6 +824,7 @@ void run_race(int player_index, int car_count)
             if (!horizon_view_enabled)
                 draw_warped_view();
         }
+        platform_video_present();
         for (network_racer = 0; network_racer < 4; ++network_racer) {
             if (network_race_cars[network_racer].drug_ticks > 0)
                 network_race_cars[network_racer].drug_ticks -= overlay_slide_step;
