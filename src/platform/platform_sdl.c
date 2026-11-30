@@ -67,6 +67,13 @@ void platform_pump_events(void)
             platform_shutdown();
             exit(0);
         }
+        if (ev.type == SDL_WINDOWEVENT) {
+            if (ev.window.event == SDL_WINDOWEVENT_EXPOSED ||
+                ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
+                ev.window.event == SDL_WINDOWEVENT_RESIZED) {
+                platform_video_present();
+            }
+        }
         platform_input_handle_event(&ev);
     }
 }

@@ -80,7 +80,7 @@ int platform_video_init(void)
     g_renderer = SDL_CreateRenderer(
         g_window,
         -1,
-        SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+        SDL_RENDERER_ACCELERATED);
     if (!g_renderer) {
         g_renderer = SDL_CreateRenderer(g_window, -1, SDL_RENDERER_SOFTWARE);
     }
@@ -270,26 +270,6 @@ void present_lower_banks(void)
     if (menu_screen_buffer && sdl_vga_framebuffer) {
         memcpy(sdl_vga_framebuffer + 3 * 65536, menu_screen_buffer + 3 * 65536,
                640 * 480 - 3 * 65536);
-    }
-    platform_pump_events();
-    platform_video_present();
-}
-
-void present_menu_rectangle_sdl(int offset, const unsigned char *pixels, int width, int height)
-{
-    int row;
-    int y = offset / 640;
-    int x = offset % 640;
-
-    if (!pixels || !sdl_vga_framebuffer)
-        return;
-    for (row = 0; row < height; ++row) {
-        int dy = y + row;
-        if (dy < 0 || dy >= 480)
-            continue;
-        if (x >= 0 && x + width <= 640) {
-            memcpy(sdl_vga_framebuffer + dy * 640 + x, pixels + row * 640, (size_t)width);
-        }
     }
     platform_pump_events();
     platform_video_present();
