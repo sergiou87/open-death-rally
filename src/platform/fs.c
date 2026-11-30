@@ -44,17 +44,6 @@ const char *platform_get_data_dir(void)
     return g_data_dir;
 }
 
-static int is_absolute_path(const char *p)
-{
-    if (!p || !*p)
-        return 0;
-    if (p[0] == '/' || p[0] == '\\')
-        return 1;
-    if (isalpha((unsigned char)p[0]) && p[1] == ':')
-        return 1;
-    return 0;
-}
-
 static void normalize_separators(char *dst, size_t dst_size, const char *src)
 {
     size_t i = 0;
@@ -139,6 +128,12 @@ int platform_resolve_data_path(const char *rel_path, char *out_buf, size_t out_s
 
         if (find_entry_case_insensitive(cur, tok, matched, sizeof(matched))) {
             snprintf(next, sizeof(next), "%s/%s", cur, matched);
+        } else if (for_write) {
+            char lower_tok[256];
+            strncpy(lower_tok, tok, sizeof(lower_tok) - 1);
+            lower_tok[sizeof(lower_tok) - 1] = '\0';
+            strlwr(lower_tok);
+            snprintf(next, sizeof(next), "%s/%s", cur, lower_tok);
         } else {
             snprintf(next, sizeof(next), "%s/%s", cur, tok);
         }
@@ -147,18 +142,17 @@ int platform_resolve_data_path(const char *rel_path, char *out_buf, size_t out_s
     }
 
     snprintf(out_buf, out_size, "%s", cur);
-    if (stat(out_buf, &st) == 0)
+    if (stat(out_buf, &st) == 0 || for_write)
         return 1;
-#endif
-
+#else
     if (for_write) {
-        /* Default to lowercase filename in data dir when creating new files (e.g. dr.cfg, saves). */
         char lower[1024];
         normalize_separators(lower, sizeof(lower), strip_dos_prefix(rel_path));
         strlwr(lower);
         snprintf(out_buf, out_size, "%s/%s", g_data_dir, lower);
         return 1;
     }
+#endif
 
     /* Fallback: try CWD directly as well. */
     normalize_separators(norm, sizeof(norm), strip_dos_prefix(rel_path));
