@@ -5,20 +5,25 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Find the closest color index in normalized_menu_palette (6-bit VGA RGB 0..63). */
+/* Find the closest static color index in normalized_menu_palette (6-bit VGA RGB 0..63),
+ * skipping dynamic menu ramps (16..31 pulse, 64..95 car color, 176..182 shop ramp, 192..223 copper). */
 static unsigned char find_menu_color(int r6, int g6, int b6)
 {
     int i, best = 7;
     int best_dist = 0x7fffffff;
 
     for (i = 1; i < 256; ++i) {
-        int r = (int)(((long long)normalized_menu_palette[i][0] * 100 + 32768) >> 16);
-        int g = (int)(((long long)normalized_menu_palette[i][1] * 100 + 32768) >> 16);
-        int b = (int)(((long long)normalized_menu_palette[i][2] * 100 + 32768) >> 16);
-        int dr = r - r6;
-        int dg = g - g6;
-        int db = b - b6;
-        int dist = dr * dr + dg * dg + db * db;
+        int r, g, b, dr, dg, db, dist;
+        if ((i >= 16 && i <= 31) || (i >= 64 && i <= 95) ||
+            (i >= 176 && i <= 182) || (i >= 192 && i <= 223))
+            continue;
+        r = (int)(((long long)normalized_menu_palette[i][0] * 100 + 32768) >> 16);
+        g = (int)(((long long)normalized_menu_palette[i][1] * 100 + 32768) >> 16);
+        b = (int)(((long long)normalized_menu_palette[i][2] * 100 + 32768) >> 16);
+        dr = r - r6;
+        dg = g - g6;
+        db = b - b6;
+        dist = dr * dr + dg * dg + db * db;
         if (dist < best_dist) {
             best_dist = dist;
             best = i;
@@ -510,7 +515,7 @@ int draw_input_glyph(int x, int y, InputAction action)
     unsigned char col_dim    = find_menu_color(26, 26, 30);
     unsigned char col_white  = find_menu_color(63, 63, 63);
     unsigned char col_green  = find_menu_color(0, 58, 0);
-    unsigned char col_red    = find_menu_color(60, 20, 18);
+    unsigned char col_red    = find_menu_color(58, 12, 8);
     unsigned char col_blue   = find_menu_color(34, 54, 63);
     unsigned char col_xb_blu = find_menu_color(12, 40, 62);
     unsigned char col_yellow = find_menu_color(60, 50, 12);
