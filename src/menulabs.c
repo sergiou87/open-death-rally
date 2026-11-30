@@ -40,8 +40,8 @@ char menu_labels[9][9][50] = {
         "Effect Volume",
         "Define Keyboard",
         "Define Gamepad/Joystick",
+        "Scaling: Integer",
         "Previous Menu",
-        "",
         "",
         "",
         ""

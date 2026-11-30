@@ -17,6 +17,8 @@ static uint32_t *g_rgba_buffer = NULL;
 static int g_mode_width = 640;
 static int g_mode_height = 480;
 static int g_cur_bank = 0;
+static PlatformScalingMode g_scaling_mode = PLATFORM_SCALING_INTEGER;
+static SDL_Rect g_window_viewport = {0, 0, 640, 480};
 
 /* 256-entry 6-bit VGA DAC palette (0..63 per channel). */
 static unsigned char g_dac_palette[256][3];
@@ -29,6 +31,113 @@ static unsigned char dac6_to_8(unsigned char v)
 {
     v &= 0x3f;
     return (unsigned char)((v << 2) | (v >> 4));
+}
+
+void platform_video_update_viewport(void)
+{
+    int out_w = 0;
+    int out_h = 0;
+    float texture_aspect;
+    float screen_aspect;
+    int preserve_width;
+
+    if (!g_renderer)
+        return;
+
+    SDL_GetRendererOutputSize(g_renderer, &out_w, &out_h);
+    if (out_w <= 0 || out_h <= 0 || g_mode_width <= 0 || g_mode_height <= 0)
+        return;
+
+    if (g_scaling_mode == PLATFORM_SCALING_FULLSCREEN) {
+        g_window_viewport.x = 0;
+        g_window_viewport.y = 0;
+        g_window_viewport.w = out_w;
+        g_window_viewport.h = out_h;
+        return;
+    }
+
+    if (g_scaling_mode == PLATFORM_SCALING_INTEGER) {
+        int factor_x = out_w / g_mode_width;
+        int factor_y = out_h / g_mode_height;
+        int factor = factor_x < factor_y ? factor_x : factor_y;
+        if (factor >= 1) {
+            g_window_viewport.w = g_mode_width * factor;
+            g_window_viewport.h = g_mode_height * factor;
+            g_window_viewport.x = (out_w - g_window_viewport.w) / 2;
+            g_window_viewport.y = (out_h - g_window_viewport.h) / 2;
+            return;
+        }
+    }
+
+    texture_aspect = (g_scaling_mode == PLATFORM_SCALING_ASPECT_CORRECT)
+        ? (4.0f / 3.0f)
+        : ((float)g_mode_width / (float)g_mode_height);
+    screen_aspect = (float)out_w / (float)out_h;
+    preserve_width = (texture_aspect > screen_aspect);
+
+    if (g_scaling_mode == PLATFORM_SCALING_ASPECT_FILL) {
+        preserve_width = !preserve_width;
+    }
+
+    if (preserve_width) {
+        g_window_viewport.w = out_w;
+        g_window_viewport.h = (int)((float)out_w / texture_aspect + 0.5f);
+        g_window_viewport.x = 0;
+        g_window_viewport.y = (out_h - g_window_viewport.h) / 2;
+    } else {
+        g_window_viewport.h = out_h;
+        g_window_viewport.w = (int)((float)out_h * texture_aspect + 0.5f);
+        g_window_viewport.x = (out_w - g_window_viewport.w) / 2;
+        g_window_viewport.y = 0;
+    }
+}
+
+PlatformScalingMode platform_video_get_scaling_mode(void)
+{
+    return g_scaling_mode;
+}
+
+void platform_video_set_scaling_mode(PlatformScalingMode mode)
+{
+    if (mode < 0 || mode >= PLATFORM_SCALING_COUNT)
+        mode = PLATFORM_SCALING_INTEGER;
+    if (mode == g_scaling_mode)
+        return;
+    g_scaling_mode = mode;
+    platform_video_update_viewport();
+    if (g_renderer && g_texture) {
+        platform_video_present();
+    }
+}
+
+const char *platform_video_scaling_mode_name(PlatformScalingMode mode)
+{
+    switch (mode) {
+    case PLATFORM_SCALING_INTEGER:
+        return "Integer";
+    case PLATFORM_SCALING_ASPECT_FIT:
+        return "Normal";
+    case PLATFORM_SCALING_ASPECT_CORRECT:
+        return "4:3";
+    case PLATFORM_SCALING_ASPECT_FILL:
+        return "Zoom";
+    case PLATFORM_SCALING_FULLSCREEN:
+        return "Fullscreen";
+    default:
+        return "Integer";
+    }
+}
+
+static int window_resize_event_watcher(void *userdata, SDL_Event *event)
+{
+    (void)userdata;
+    if (event->type == SDL_WINDOWEVENT &&
+        (event->window.event == SDL_WINDOWEVENT_RESIZED ||
+         event->window.event == SDL_WINDOWEVENT_SIZE_CHANGED)) {
+        platform_video_update_viewport();
+        platform_video_present();
+    }
+    return 0;
 }
 
 static void recreate_texture(int width, int height)
@@ -47,8 +156,7 @@ static void recreate_texture(int width, int height)
         SDL_TEXTUREACCESS_STREAMING,
         width,
         height);
-    SDL_RenderSetLogicalSize(g_renderer, width, height);
-    SDL_RenderSetIntegerScale(g_renderer, SDL_TRUE);
+    platform_video_update_viewport();
 }
 
 int platform_video_init(void)
@@ -106,12 +214,16 @@ int platform_video_init(void)
     }
 
     recreate_texture(640, 480);
+    SDL_AddEventWatch(window_resize_event_watcher, g_window);
     memset(g_dac_palette, 0, sizeof(g_dac_palette));
     return 0;
 }
 
 void platform_video_shutdown(void)
 {
+    if (g_window) {
+        SDL_DelEventWatch(window_resize_event_watcher, g_window);
+    }
     if (g_texture) {
         SDL_DestroyTexture(g_texture);
         g_texture = NULL;
@@ -168,7 +280,7 @@ void platform_video_present(void)
     SDL_UpdateTexture(g_texture, NULL, g_rgba_buffer, g_mode_width * (int)sizeof(uint32_t));
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
-    SDL_RenderCopy(g_renderer, g_texture, NULL, NULL);
+    SDL_RenderCopy(g_renderer, g_texture, NULL, &g_window_viewport);
     SDL_RenderPresent(g_renderer);
 }
 

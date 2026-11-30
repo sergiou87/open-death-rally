@@ -92,6 +92,13 @@ void load_configuration(void)
         memcpy(&joystick_gun, data + 2922, 4);
         memcpy(&joystick_mine, data + 2926, 4);
         memcpy(&game_launch_count, data + 2930, 4);
+        if (count >= 2938) {
+            int scaling_mode = PLATFORM_SCALING_INTEGER;
+            memcpy(&scaling_mode, data + 2934, 4);
+            platform_video_set_scaling_mode((PlatformScalingMode)scaling_mode);
+        } else {
+            platform_video_set_scaling_mode(PLATFORM_SCALING_INTEGER);
+        }
         switch (configuration_serial_port) {
         case 0:
             selected_com_port = 0;
@@ -157,7 +164,11 @@ void save_configuration(void)
     memcpy(buffer + 2922, &joystick_gun, 4);
     memcpy(buffer + 2926, &joystick_mine, 4);
     memcpy(buffer + 2930, &game_launch_count, 4);
-    size = 2934;
+    {
+        int scaling_mode = (int)platform_video_get_scaling_mode();
+        memcpy(buffer + 2934, &scaling_mode, 4);
+    }
+    size = 2938;
     for (index = 0; index < size; ++index) {
         buffer[index] -= key;
         buffer[index] += (unsigned char)(index * 12);
@@ -195,6 +206,7 @@ void initialize_default_configuration(void)
     game_difficulty = 1;
     modem_tone_dialing = 1;
     game_launch_count = 0;
+    platform_video_set_scaling_mode(PLATFORM_SCALING_INTEGER);
     strcpy(modem_initial_string, "");
     strcpy(modem_reset_command, "atz");
     for (car = 0; car < 6; ++car) {

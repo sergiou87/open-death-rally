@@ -11,6 +11,7 @@
 #include "palette.h"
 #include "fixed.h"
 #include "soundcfg.h"
+#include "platform/platform.h"
 
 #pragma function(inp)
 #include "blit.h"
@@ -830,7 +831,10 @@ void run_options_menu(void)
 
     music_vol = music_volume / 512;
     effect_vol = menu_sound_volume / 512;
+    choice = 0;
     while (choice != -1 && !menu_cancel_requested) {
+        snprintf(menu_labels[3][4], 50, "Scaling: %s",
+                 platform_video_scaling_mode_name(platform_video_get_scaling_mode()));
         memcpy(menu_screen_buffer + 0xd200, menu_background + 0xd200, 0x2c380);
         draw_menu_section(0, 0);
         draw_menu_section(3, 1);
@@ -914,7 +918,13 @@ void run_options_menu(void)
             else
                 configure_gamepad();
             break;
-        case 4:
+        case 4: {
+            int next_mode = ((int)platform_video_get_scaling_mode() + 1) % PLATFORM_SCALING_COUNT;
+            platform_video_set_scaling_mode((PlatformScalingMode)next_mode);
+            play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
+            break;
+        }
+        case 5:
             choice = -1;
             menu_layouts[3].selection = 0;
             while (!menu_item_enabled[3][menu_layouts[3].selection]) {
