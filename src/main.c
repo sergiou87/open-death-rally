@@ -1,9 +1,9 @@
-#include <i86.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "drally.h"
+#include "platform/platform.h"
 
 int find_argument(const char *argument)
 {
@@ -17,63 +17,74 @@ int find_argument(const char *argument)
     return 0;
 }
 
+static void print_usage(const char *prog)
+{
+    printf("Usage: %s [--data <path>] [options]\n", prog);
+    printf("  --data <path>, -d <path>  Path to original Death Rally data files\n");
+    printf("  --help, -h                Show this help message\n");
+}
+
 void print_startup_banner(void)
 {
-    printf("\nDeath Rally *** Full Version 1.1\nCopyright (c) 1995, 1996 Remedy Entertainment, Ltd.\n");
-    printf("\n");
-    if (find_argument("/w")) {
-        windows_mode = 1;
-    }
-    windows_directory = getenv("WINDIR");
-    if (windows_directory != NULL) {
-        printf("Windows 95 detected.\n");
-        windows_mode = 1;
-    } else {
-        printf("Use \"/W\" parameter, if you are running under Windows 95 shell.\n");
-    }
+    printf("\nOpen Death Rally (based on Death Rally v1.1)\n");
+    printf("Original game Copyright (c) 1995, 1996 Remedy Entertainment, Ltd.\n");
+    printf("Data directory: %s\n\n", platform_get_data_dir());
 }
 
 void startup_keyboard_abort(void)
 {
     restore_keyboard();
     restore_text_mode();
-    printf("DEATH RALLY Exit: CTRL+ALT+DEL pressed!\n");
-    exit(0x70);
+    platform_shutdown();
+    exit(0);
 }
 
 void restore_text_console(void)
 {
-    union REGS regs;
-
-    regs.w.ax = 3;
-    int386(INT_BIOS_VIDEO, &regs, &regs);
-    regs.w.ax = 0x100;
-    regs.w.cx = 0x708;
-    int386(INT_BIOS_VIDEO, &regs, &regs);
-    regs.w.ax = 0x200;
-    regs.w.bx = 0;
-    regs.w.dx = 0x1700;
-    int386(INT_BIOS_VIDEO, &regs, &regs);
+    /* Windowed SDL2 mode does not need BIOS text mode restoration. */
 }
 
-void main(int argc, char **argv)
+int main(int argc, char **argv)
 {
     int index;
+    int stored = 0;
 
-    argument_count = argc;
     for (index = 0; index < 10; ++index) {
-        arguments[index] = argv[index];
+        arguments[index] = NULL;
     }
+
+    if (argc > 0) {
+        arguments[stored++] = argv[0];
+    }
+
+    for (index = 1; index < argc; ++index) {
+        if (strcmp(argv[index], "--help") == 0 || strcmp(argv[index], "-h") == 0) {
+            print_usage(argv[0]);
+            return 0;
+        }
+        if ((strcmp(argv[index], "--data") == 0 || strcmp(argv[index], "-d") == 0) && index + 1 < argc) {
+            platform_set_data_dir(argv[++index]);
+            continue;
+        }
+        if (strncmp(argv[index], "--data=", 7) == 0) {
+            platform_set_data_dir(argv[index] + 7);
+            continue;
+        }
+        if (stored < 10) {
+            arguments[stored++] = argv[index];
+        }
+    }
+    argument_count = stored;
+
     print_startup_banner();
+
+    if (platform_init() != 0) {
+        fprintf(stderr, "Failed to initialize SDL2 platform.\n");
+        return 1;
+    }
+
     initialize_runtime();
-    if (windows_mode) {
-        driver_windows_mode = 1;
-    }
-    if (windows_mode) {
-        set_timer_rate(70, 0);
-    } else {
-        set_timer_rate(70, 1);
-    }
+    set_timer_rate(70, 0);
     keyboard_abort_handler = startup_keyboard_abort;
     install_keyboard();
     run_game();
@@ -83,5 +94,6 @@ void main(int argc, char **argv)
     }
     shutdown_runtime();
     restore_text_console();
-    bpa_read("MENU.BPA", (void *)0xb8000, "dr.bin");
+    platform_shutdown();
+    return 0;
 }

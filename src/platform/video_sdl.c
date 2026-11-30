@@ -206,6 +206,21 @@ void set_video_mode_640x480(void)
     platform_video_set_mode(640, 480);
 }
 
+void set_vesa_640x480(void)
+{
+    platform_video_set_mode(640, 480);
+}
+
+void set_vga_mode_13h(void)
+{
+    platform_video_set_mode(320, 200);
+}
+
+void wait_vga_retrace(void)
+{
+    wait_vertical_retrace();
+}
+
 void restore_text_mode(void)
 {
     /* No-op in windowed SDL2 mode. */
@@ -231,21 +246,10 @@ void set_video_bank(int bank)
     g_cur_bank = bank;
 }
 
-int detect_video_bank_kind(void)
-{
-    return 1;
-}
-
-int probe_video_bank_alias(int bank)
-{
-    (void)bank;
-    return 0;
-}
-
 void present_menu_buffer(void)
 {
-    if (menu_framebuffer && sdl_vga_framebuffer) {
-        memcpy(sdl_vga_framebuffer, menu_framebuffer, 640 * 480);
+    if (menu_screen_buffer && sdl_vga_framebuffer) {
+        memcpy(sdl_vga_framebuffer, menu_screen_buffer, 640 * 480);
     }
     platform_pump_events();
     platform_video_present();
@@ -253,8 +257,8 @@ void present_menu_buffer(void)
 
 void present_title_buffer(void)
 {
-    if (title_framebuffer && sdl_vga_framebuffer) {
-        memcpy(sdl_vga_framebuffer, title_framebuffer, 640 * 480);
+    if (menu_screen_buffer && sdl_vga_framebuffer) {
+        memcpy(sdl_vga_framebuffer, menu_screen_buffer, 640 * 480);
     }
     platform_pump_events();
     platform_video_present();
@@ -262,30 +266,28 @@ void present_title_buffer(void)
 
 void present_lower_banks(void)
 {
-    if (menu_framebuffer && sdl_vga_framebuffer) {
-        memcpy(sdl_vga_framebuffer + 640 * 102, menu_framebuffer + 640 * 102, 640 * (480 - 102));
+    if (menu_screen_buffer && sdl_vga_framebuffer) {
+        memcpy(sdl_vga_framebuffer + 640 * 102, menu_screen_buffer + 640 * 102, 640 * (480 - 102));
     }
     platform_pump_events();
     platform_video_present();
 }
 
-void present_menu_rectangle(int x, int y, int width, int height)
+void present_menu_rectangle_sdl(int offset, const unsigned char *pixels, int width, int height)
 {
     int row;
+    int y = offset / 640;
+    int x = offset % 640;
 
-    if (!menu_framebuffer || !sdl_vga_framebuffer)
+    if (!pixels || !sdl_vga_framebuffer)
         return;
-    if (x < 0) { width += x; x = 0; }
-    if (y < 0) { height += y; y = 0; }
-    if (x + width > 640) width = 640 - x;
-    if (y + height > 480) height = 480 - y;
-    if (width <= 0 || height <= 0)
-        return;
-
     for (row = 0; row < height; ++row) {
-        memcpy(sdl_vga_framebuffer + (y + row) * 640 + x,
-               menu_framebuffer + (y + row) * 640 + x,
-               (size_t)width);
+        int dy = y + row;
+        if (dy < 0 || dy >= 480)
+            continue;
+        if (x >= 0 && x + width <= 640) {
+            memcpy(sdl_vga_framebuffer + dy * 640 + x, pixels + row * 640, (size_t)width);
+        }
     }
     platform_pump_events();
     platform_video_present();

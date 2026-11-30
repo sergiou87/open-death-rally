@@ -1,18 +1,13 @@
 #include <string.h>
-#include "dpmi.h"
 #include "drally.h"
 #include "soundcfg.h"
 #include "music.h"
 #include "fixed.h"
-#include "dma.h"
 #include "network.h"
 
-#pragma aux reg_avoid_eax = "" modify nomemory exact [eax];
-#pragma aux reg_avoid_ebx = "" modify nomemory exact [ebx];
-#pragma aux reg_avoid_esi = "" modify nomemory exact [esi];
-void reg_avoid_eax(void);
-void reg_avoid_ebx(void);
-void reg_avoid_esi(void);
+static inline void reg_avoid_eax(void) {}
+static inline void reg_avoid_ebx(void) {}
+static inline void reg_avoid_esi(void) {}
 void update_sample_states(void)
 {
     volatile int index, order, budget;
@@ -43,7 +38,7 @@ void update_sample_states(void)
                 sample_states[index].pan = 0;
             }
             if (sample_states[index].active && sample_states[index].voice
-                && mixer_channel_flags[sample_states[index].voice + (sound_state_flags >> 24)]) {
+                && mixer_channel_flags[sample_states[index].voice + (int)(signed char)mixer_channel_offset]) {
                 sample_states[index].saved_pan = sample_states[index].pan;
                 sample_states[index].pan = 0;
                 sample_state_voice_map[sample_state_free_voices++] = sample_states[index].voice;
@@ -288,12 +283,12 @@ void recompute_mixer_gains(void)
                 fixed_multiply(master_gain, music_gain), mixer_voice_scale[channel]);
     } else {
         /* Separate byte and channel cursors retain the original induction order. */
-        for (channel = 0, byte_offset = 0; channel <= (sound_state_flags >> 24);
+        for (channel = 0, byte_offset = 0; channel <= (int)(signed char)mixer_channel_offset;
              ++channel, byte_offset += 4)
             *(int *)((char *)mixer_channel_gain + byte_offset) = fixed_multiply(
                 fixed_multiply(master_gain, music_gain),
                 *(int *)((char *)mixer_voice_scale + byte_offset));
-        for (channel = (sound_state_flags >> 24) + 1; channel < 32; ++channel)
+        for (channel = (int)(signed char)mixer_channel_offset + 1; channel < 32; ++channel)
             mixer_channel_gain[channel] = fixed_multiply(master_gain, effects_gain);
     }
 }

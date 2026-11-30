@@ -65,7 +65,6 @@ set(DRALLY_SOURCES
     src/mixer.c
     src/mixreset_c.c
     src/mixsetup.c
-    src/mpmodem.c
     src/mprank.c
     src/mptrack.c
     src/musfreq.c
@@ -74,8 +73,6 @@ set(DRALLY_SOURCES
     src/musnotes.c
     src/netgames.c
     src/nethost.c
-    src/netpump.c
-    src/netstart.c
     src/nettimer.c
     src/newgame.c
     src/objdraw.c
@@ -133,6 +130,8 @@ set(DRALLY_SOURCES
 )
 
 set(PLATFORM_SOURCES
+    src/bss_vars.c
+    src/platform/aliases.c
     src/platform/audio_sdl.c
     src/platform/fs.c
     src/platform/input_sdl.c

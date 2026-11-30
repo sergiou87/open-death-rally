@@ -22,7 +22,7 @@ void initialize_default_configuration(void);
 extern unsigned char configuration_sound_device;
 extern unsigned char configuration_sound_irq, configuration_sound_dma;
 extern unsigned configuration_sound_port;
-extern int configuration_serial_port;
+#define configuration_serial_port (menu_layouts[7].selection)
 void load_configuration(void);
 
 #endif

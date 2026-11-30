@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-#pragma pack(__push,1)
+#pragma pack(push, 1)
 struct PcxHeader {
     unsigned char manufacturer, version, encoding, bits_per_pixel;
     unsigned short x_min, y_min, x_max, y_max;
@@ -13,7 +13,7 @@ struct PcxHeader {
     unsigned short bytes_per_line, palette_type, screen_width, screen_height;
     unsigned char filler[54];
 };
-#pragma pack(__pop)
+#pragma pack(pop)
 
 extern struct PcxHeader pcx_header;
 extern struct PcxHeader race_pcx_header;

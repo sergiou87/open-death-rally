@@ -1,9 +1,6 @@
-void _dm_bar(void);
-#pragma aux _dm_bar = "" modify exact [];
-#include <i86.h>
+static inline void _dm_bar(void) {}
 #include <string.h>
 #include "drally.h"
-#include "dpmi.h"
 #include "drvpool.h"
 
 void initialize_runtime(void)
@@ -299,8 +296,7 @@ void free_driver_block(struct DriverAllocation *block)
     block->handle = 0;
 }
 
-void preserve_resize_address(unsigned address);
-#pragma aux preserve_resize_address = "" parm nomemory [edi] modify exact [edi];
+static inline void preserve_resize_address(unsigned address) { (void)address; }
 void resize_driver_block(struct DriverAllocation *block, unsigned size)
 {
     unsigned address, expected, high;

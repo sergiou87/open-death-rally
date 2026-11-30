@@ -1,7 +1,5 @@
-#include <graph.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <conio.h>
 #include "pcx.h"
 #include "racerun.h"
 #include <string.h>
@@ -18,14 +16,10 @@
 
 
 extern unsigned char *particle_background;
-unsigned char gen_u1(void);
-#pragma aux gen_u1 = "" value [cl] modify exact [cl];
-void use_u1(unsigned char x);
-#pragma aux use_u1 = "" parm nomemory [cl] modify exact [cl];
-int hold_ebx(void);
-#pragma aux hold_ebx = "" parm nomemory [] value [ebx] modify nomemory exact [];
-void drop_ebx(int v);
-#pragma aux drop_ebx = "" parm nomemory [ebx] modify nomemory exact [];
+static inline unsigned char gen_u1(void) { return (unsigned char)0; }
+static inline void use_u1(unsigned char x) { (void)x; }
+static inline int hold_ebx(void) { return (int)0; }
+static inline void drop_ebx(int v) { (void)v; }
 
 #ifdef __WATCOMC__
 void copy_small_glyph(unsigned char *destination, const unsigned char *source,
@@ -71,11 +65,10 @@ void draw_small_menu_text(unsigned char *buffer, const char *text)
     unsigned char *destination;
     int glyph;
     const char *current = text;
-    for (; index < strlen(text); ++index) {
-        glyph = *current;
-        glyph = (glyph - 32) * 36 + (int)small_font_graphics;
+    for (; index < (int)strlen(text); ++index) {
+        const unsigned char *glyph_ptr = small_font_graphics + (*current - 32) * 36;
         destination = buffer;
-        copy_small_glyph(destination, (const unsigned char *)glyph, 6, 6);
+        copy_small_glyph(destination, glyph_ptr, 6, 6);
         ++current;
         buffer += 6;
     }
@@ -406,7 +399,8 @@ void capture_race_screenshot(void)
 
 
 struct ScxHeader { unsigned char data[10]; };
-extern const struct ScxHeader race_scx_header;
+extern unsigned char race_scx_headers[20];
+#define race_scx_header (*(const struct ScxHeader *)race_scx_headers)
 extern int mask_height;
 
 void capture_track_map_screenshot(void)
@@ -447,18 +441,12 @@ void capture_track_map_screenshot(void)
 #include "objects.h"
 
 
-unsigned char t3d_gen_a1(void);
-#pragma aux t3d_gen_a1 = "" parm nomemory [] value [al] modify exact [al];
-void t3d_sink_a1(unsigned char v);
-#pragma aux t3d_sink_a1 = "" parm nomemory [al] modify exact [];
-unsigned short t3d_gen_a2(void);
-#pragma aux t3d_gen_a2 = "" parm nomemory [] value [ax] modify exact [ax];
-void t3d_sink_a2(unsigned short v);
-#pragma aux t3d_sink_a2 = "" parm nomemory [ax] modify exact [];
-int t3d_gen_eax(void);
-#pragma aux t3d_gen_eax = "" parm nomemory [] value [eax] modify exact [eax];
-void t3d_sink_eax(int v);
-#pragma aux t3d_sink_eax = "" parm nomemory [eax] modify exact [];
+static inline unsigned char t3d_gen_a1(void) { return (unsigned char)0; }
+static inline void t3d_sink_a1(unsigned char v) { (void)v; }
+static inline unsigned short t3d_gen_a2(void) { return (unsigned short)0; }
+static inline void t3d_sink_a2(unsigned short v) { (void)v; }
+static inline int t3d_gen_eax(void) { return (int)0; }
+static inline void t3d_sink_eax(int v) { (void)v; }
 void initialize_race_pickups(void)
 {
     int index, column, slot, row;
@@ -734,9 +722,9 @@ struct InitialRaceState {
     unsigned char reserved_18[60];
 };
 
-extern struct InitializedRaceCar ci_network_race_cars[];
-extern struct RaceCarConfiguration ci_race_cars[];
-extern struct InitialRaceState ci_race_states[];
+#define ci_network_race_cars ((struct InitializedRaceCar *)network_race_cars)
+#define ci_race_cars ((struct RaceCarConfiguration *)race_cars)
+#define ci_race_states ((struct InitialRaceState *)race_states)
 extern int network_racer;
 
 void initialize_race_car_runtime(void)
@@ -989,20 +977,13 @@ void build_track_polygon_links(void)
     }
 }
 
-unsigned char t3d_gen_u1(void);
-#pragma aux t3d_gen_u1 = "" value [al] modify exact [al];
-void t3d_use_u1(unsigned char x);
-#pragma aux t3d_use_u1 = "" parm nomemory [al] modify exact [al];
-double t3d_gen_u8(void);
-#pragma aux t3d_gen_u8 = "" value [8087] modify exact [8087];
-void t3d_use_u8(double x);
-#pragma aux t3d_use_u8 = "" parm nomemory [8087] modify exact [8087];
-int t3d_to_ecx(int x);
-#pragma aux t3d_to_ecx = "" parm nomemory [ecx] value [ecx] modify nomemory exact [];
-unsigned char *t3d_to_ecx_p(unsigned char *p);
-#pragma aux t3d_to_ecx_p = "" parm nomemory [ecx] value [ecx] modify nomemory exact [];
-unsigned char *t3d_to_edx_p(unsigned char *p);
-#pragma aux t3d_to_edx_p = "" parm nomemory [edx] value [edx] modify nomemory exact [];
+static inline unsigned char t3d_gen_u1(void) { return (unsigned char)0; }
+static inline void t3d_use_u1(unsigned char x) { (void)x; }
+static inline double t3d_gen_u8(void) { return (double)0; }
+static inline void t3d_use_u8(double x) { (void)x; }
+static inline int t3d_to_ecx(int x) { return (int)x; }
+static inline unsigned char * t3d_to_ecx_p(unsigned char *p) { return (unsigned char *)p; }
+static inline unsigned char * t3d_to_edx_p(unsigned char *p) { return (unsigned char *)p; }
 void reverse_track_data(void)
 {
     int i, j, k;
@@ -1352,8 +1333,10 @@ void update_ai_car_controls(void)
 
 
 struct CatchupTable { float v[3][2]; };
-extern const struct CatchupTable catchup_behind_init;
-extern const struct CatchupTable catchup_ahead_init;
+extern float catchup_behind[3][2];
+extern float catchup_ahead[3][2];
+#define catchup_behind_init (*(const struct CatchupTable *)catchup_behind)
+#define catchup_ahead_init (*(const struct CatchupTable *)catchup_ahead)
 #undef POSITION
 #define POSITION(car) (network_race_cars[car].lap * sections + \
                       network_race_cars[car].checkpoint)
@@ -1575,18 +1558,12 @@ static int check_car_wall_mask(unsigned char *mask_ptr, unsigned char *spr_ptr)
 #endif
 
 /* Zero-byte Watcom 10.6 temp-list / SEGS / FinalSortTemps scheduling hints. */
-int _g0d(void);
-#pragma aux _g0d = "" value [eax] modify exact [];
-void _g1d(int x);
-#pragma aux _g1d = "" parm [eax] modify exact [];
-short _g0w(void);
-#pragma aux _g0w = "" value [ax] modify exact [];
-void _g1w(short x);
-#pragma aux _g1w = "" parm [ax] modify exact [];
-char _g0b(void);
-#pragma aux _g0b = "" value [al] modify exact [];
-void _g1b(char x);
-#pragma aux _g1b = "" parm [al] modify exact [];
+static inline int _g0d(void) { return (int)0; }
+static inline void _g1d(int x) { (void)x; }
+static inline short _g0w(void) { return (short)0; }
+static inline void _g1w(short x) { (void)x; }
+static inline char _g0b(void) { return (char)0; }
+static inline void _g1b(char x) { (void)x; }
 #define G4() _g1d(_g0d());
 #define G2() _g1w(_g0w());
 #define G1() _g1b(_g0b());
@@ -1988,7 +1965,6 @@ void update_car_physics(void)
 
 
 #undef ABS
-#include <graph.h>
 #include <math.h>
 #include <stdlib.h>
 
@@ -1996,7 +1972,8 @@ void update_car_physics(void)
 #include "race.h"
 #include "racerun.h"
 
-extern int spike_damage_amount;
+extern int race_crash_volume;
+#define spike_damage_amount race_crash_volume
 
 #define ABS(v) ((v) < 0 ? -(v) : (v))
 
@@ -2195,10 +2172,8 @@ void stop_mixer_channel(unsigned char channel);
 void update_mixer_channel(unsigned char channel, int volume, int pitch, int pan);
 #define ABS_F(v) ((v) < 0.0f ? -(v) : (v))
 #define SLIP (network_race_cars[network_racer].slip)
-double g2_g8(void);
-#pragma aux g2_g8 = "" value [8087] modify nomemory exact [8087];
-void g2_u8(double v);
-#pragma aux g2_u8 = "" parm [8087] modify nomemory exact [8087];
+static inline double g2_g8(void) { return (double)0; }
+static inline void g2_u8(double v) { (void)v; }
 
 
 void update_car_sounds_unused(void)
@@ -2773,22 +2748,14 @@ void draw_car_rocket(void)
 
 
 #undef ABS
-unsigned char rm_g1(void);
-#pragma aux rm_g1 = "" value [al] modify nomemory exact [al];
-void rm_u1(unsigned char v);
-#pragma aux rm_u1 = "" parm [al] modify nomemory exact [al];
-unsigned short rm_g2(void);
-#pragma aux rm_g2 = "" value [ax] modify nomemory exact [ax];
-void rm_u2(unsigned short v);
-#pragma aux rm_u2 = "" parm [ax] modify nomemory exact [ax];
-int rm_g4(void);
-#pragma aux rm_g4 = "" value [eax] modify nomemory exact [eax];
-void rm_u4(int v);
-#pragma aux rm_u4 = "" parm [eax] modify nomemory exact [eax];
-void rm_cb(void);
-#pragma aux rm_cb = "" parm nomemory [] modify nomemory exact [ebx];
-unsigned char *rm_pcx(unsigned char *v);
-#pragma aux rm_pcx = "" parm nomemory [ecx] value [ecx] modify nomemory exact [];
+static inline unsigned char rm_g1(void) { return (unsigned char)0; }
+static inline void rm_u1(unsigned char v) { (void)v; }
+static inline unsigned short rm_g2(void) { return (unsigned short)0; }
+static inline void rm_u2(unsigned short v) { (void)v; }
+static inline int rm_g4(void) { return (int)0; }
+static inline void rm_u4(int v) { (void)v; }
+static inline void rm_cb(void) {}
+static inline unsigned char * rm_pcx(unsigned char *v) { return (unsigned char *)v; }
 #include <math.h>
 #include <stdlib.h>
 #include "drally.h"
@@ -2979,14 +2946,10 @@ void update_pickup_labels(void)
 extern int pickup_spawn_cooldown;
 extern int race_winner_finished;
 extern int overlay_slide_step;
-unsigned pk_gen_u4(void);
-#pragma aux pk_gen_u4 = "" parm nomemory [] value [ecx] modify nomemory exact [ecx];
-void pk_use_u4(unsigned x);
-#pragma aux pk_use_u4 = "" parm nomemory [ecx] modify nomemory exact [ecx];
-double pk_gen_u8(void);
-#pragma aux pk_gen_u8 = "" parm nomemory [] value [8087] modify nomemory exact [8087];
-void pk_use_u8(double x);
-#pragma aux pk_use_u8 = "" parm nomemory [8087] modify nomemory exact [8087];
+static inline unsigned pk_gen_u4(void) { return (unsigned)0; }
+static inline void pk_use_u4(unsigned x) { (void)x; }
+static inline double pk_gen_u8(void) { return (double)0; }
+static inline void pk_use_u8(double x) { (void)x; }
 void update_race_pickups(void)
 {
     unsigned char used[12];
@@ -3094,10 +3057,8 @@ void update_race_pickups(void)
 }
 
 extern int secret_pickup_spawned;
-int pk_gen_eax(void);
-#pragma aux pk_gen_eax = "" parm nomemory [] value [eax] modify exact [eax];
-void pk_sink_eax(int v);
-#pragma aux pk_sink_eax = "" parm nomemory [eax] modify exact [eax];
+static inline int pk_gen_eax(void) { return (int)0; }
+static inline void pk_sink_eax(int v) { (void)v; }
 void collect_race_pickups(void)
 {
     int dx;
@@ -3266,18 +3227,12 @@ static void blit_obstacle_16(unsigned char *dst, const unsigned char *src, unsig
 }
 #endif
 
-const unsigned char *pk_p_eax(const unsigned char *p);
-#pragma aux pk_p_eax = "" parm nomemory [eax] value [eax] modify nomemory exact [];
-const unsigned char *pk_p_edi(const unsigned char *p);
-#pragma aux pk_p_edi = "" parm nomemory [edi] value [edi] modify nomemory exact [];
-unsigned char *pk_d_eax(unsigned char *p);
-#pragma aux pk_d_eax = "" parm nomemory [eax] value [eax] modify nomemory exact [];
-int pk_to_eax(int v);
-#pragma aux pk_to_eax = "" parm nomemory [eax] value [eax] modify nomemory exact [];
-unsigned pk_obj_gen_u4(void);
-#pragma aux pk_obj_gen_u4 = "" value [ecx] modify exact [ecx];
-void pk_obj_use_u4(unsigned x);
-#pragma aux pk_obj_use_u4 = "" parm nomemory [ecx] modify exact [ecx];
+static inline const unsigned char * pk_p_eax(const unsigned char *p) { return (const unsigned char *)p; }
+static inline const unsigned char * pk_p_edi(const unsigned char *p) { return (const unsigned char *)p; }
+static inline unsigned char * pk_d_eax(unsigned char *p) { return (unsigned char *)p; }
+static inline int pk_to_eax(int v) { return (int)v; }
+static inline unsigned pk_obj_gen_u4(void) { return (unsigned)0; }
+static inline void pk_obj_use_u4(unsigned x) { (void)x; }
 #define U4() pk_obj_use_u4(pk_obj_gen_u4())
 
 void draw_track_obstacles(void)

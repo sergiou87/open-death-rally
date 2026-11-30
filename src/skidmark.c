@@ -7,17 +7,14 @@
 #include "objects.h"
 #include "race.h"
 #include "racerun.h"
-#include <graph.h>
 #include "soundcfg.h"
 
-extern unsigned char track_rm1_table[256];
-extern unsigned char track_rm2_table[256];
-extern unsigned char track_rm3_table[256];
+#define track_rm1_table track_shade_table_1
+#define track_rm2_table track_shade_table_2
+#define track_rm3_table track_shade_table_3
 
-int racedisk_roll_get(void);
-#pragma aux racedisk_roll_get = "" value [eax] modify nomemory exact [eax];
-void racedisk_roll_use(int v);
-#pragma aux racedisk_roll_use = "" parm [eax] modify nomemory exact [eax];
+static inline int racedisk_roll_get(void) { return (int)0; }
+static inline void racedisk_roll_use(int v) { (void)v; }
 
 #define RACEDISK_ROLL1() racedisk_roll_use(racedisk_roll_get())
 #define RACEDISK_ROLL5() RACEDISK_ROLL1(); RACEDISK_ROLL1(); RACEDISK_ROLL1(); RACEDISK_ROLL1(); RACEDISK_ROLL1()
@@ -224,7 +221,8 @@ void load_race_assets_from_disk_unused(void)
     }
 }
 
-extern int skid_sound_volume;
+extern int race_skid_volume;
+#define skid_sound_volume race_skid_volume
 
 #define ROUND_F(v) ((v) - (int)(v) >= 0.5f ? (int)((v) + 1) : (int)(v))
 #define ABS_F(v) ((v) < 0 ? -(v) : (v))
@@ -392,7 +390,8 @@ void update_car_skidmarks(void)
 
 #define rp_checkpoint_count _rc_vol_ignore
 #undef rp_checkpoint_count
-extern int rp_checkpoint_count;
+extern volatile int race_checkpoint_count;
+#define rp_checkpoint_count race_checkpoint_count
 
 extern int race_lap_count;
 extern int race_total_minutes;
@@ -406,20 +405,13 @@ extern int race_record_seconds;
 extern int race_record_centiseconds;
 extern int result_current_disqualified;
 
-int to_eax(int v);
-#pragma aux to_eax = "" parm nomemory [eax] value [eax] modify nomemory exact [];
-unsigned gen_u4(void);
-#pragma aux gen_u4 = "" parm nomemory [] value [ecx] modify nomemory exact [ecx];
-void use_u4(unsigned x);
-#pragma aux use_u4 = "" parm nomemory [ecx] modify nomemory exact [ecx];
-float gen_f4(void);
-#pragma aux gen_f4 = "" parm nomemory [] value [8087] modify nomemory exact [8087];
-void use_f4(float x);
-#pragma aux use_f4 = "" parm nomemory [8087] modify nomemory exact [8087];
-double gen_u8(void);
-#pragma aux gen_u8 = "" parm nomemory [] value [8087] modify nomemory exact [8087];
-void use_u8(double x);
-#pragma aux use_u8 = "" parm nomemory [8087] modify nomemory exact [8087];
+static inline int to_eax(int v) { return (int)v; }
+static inline unsigned gen_u4(void) { return (unsigned)0; }
+static inline void use_u4(unsigned x) { (void)x; }
+static inline float gen_f4(void) { return (float)0; }
+static inline void use_f4(float x) { (void)x; }
+static inline double gen_u8(void) { return (double)0; }
+static inline void use_u8(double x) { (void)x; }
 #define U4() use_u4(gen_u4())
 #define F4() use_f4(gen_f4())
 #define U8() use_u8(gen_u8())
@@ -604,8 +596,6 @@ void update_destroyed_car_order(void)
     for (index = 0; index < eliminated_car_count; ++index)
         network_race_cars[race_target_slots[index]].race_position = race_car_count - index;
 }
-
-extern void __stdcall set_palette_bgr(int a, int b, int c, int d);
 
 void print_race_debug_value(int value)
 {

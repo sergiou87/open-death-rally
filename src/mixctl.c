@@ -1,10 +1,8 @@
 #include "drally.h"
 #include "soundcfg.h"
-#include "dpmi.h"
 #include "music.h"
 #include "fixed.h"
 #include <string.h>
-#include "dma.h"
 #include "network.h"
 
 extern unsigned char soft_mixer_16bit;
@@ -81,19 +79,19 @@ void upload_sample_storage(void)
                                  mixer_samples[index]->end - mixer_samples[index]->start + 2,
                                  0x80);
         for (index = 0; index < sample_decode_slot; ++index) {
-            mixer_samples[index]->start -= (unsigned)sample_storage_base;
-            mixer_samples[index]->end -= (unsigned)sample_storage_base;
-            mixer_samples[index]->loop_start -= (unsigned)sample_storage_base;
-            mixer_samples[index]->loop_end -= (unsigned)sample_storage_base;
+            mixer_samples[index]->start -= (uintptr_t)sample_storage_base;
+            mixer_samples[index]->end -= (uintptr_t)sample_storage_base;
+            mixer_samples[index]->loop_start -= (uintptr_t)sample_storage_base;
+            mixer_samples[index]->loop_end -= (uintptr_t)sample_storage_base;
             if (mixer_samples[index]->flags & 4) {
-                mixer_samples[index]->start = (unsigned char *)
-                    encode_word_sample_address((unsigned)mixer_samples[index]->start);
-                mixer_samples[index]->end = (unsigned char *)
-                    encode_word_sample_address((unsigned)mixer_samples[index]->end);
-                mixer_samples[index]->loop_start = (unsigned char *)
-                    encode_word_sample_address((unsigned)mixer_samples[index]->loop_start);
-                mixer_samples[index]->loop_end = (unsigned char *)
-                    encode_word_sample_address((unsigned)mixer_samples[index]->loop_end);
+                mixer_samples[index]->start = (unsigned char *)(uintptr_t)
+                    encode_word_sample_address((unsigned)(uintptr_t)mixer_samples[index]->start);
+                mixer_samples[index]->end = (unsigned char *)(uintptr_t)
+                    encode_word_sample_address((unsigned)(uintptr_t)mixer_samples[index]->end);
+                mixer_samples[index]->loop_start = (unsigned char *)(uintptr_t)
+                    encode_word_sample_address((unsigned)(uintptr_t)mixer_samples[index]->loop_start);
+                mixer_samples[index]->loop_end = (unsigned char *)(uintptr_t)
+                    encode_word_sample_address((unsigned)(uintptr_t)mixer_samples[index]->loop_end);
             }
         }
         gus_upload_dram(0, sample_storage_base, sample_storage_cursor - sample_storage_base);

@@ -1,10 +1,8 @@
 #include <string.h>
 #include "drally.h"
-#include "dpmi.h"
 #include "soundcfg.h"
 #include "music.h"
 #include "fixed.h"
-#include "dma.h"
 #include "network.h"
 
 
@@ -119,15 +117,15 @@ void load_music_module(unsigned first, const char *entry, unsigned third,
         break;
     }
     initialize_sample_storage(first_size + second_size, first_count + second_count, 0);
-    ((signed char *)&sound_state_flags)[3] = -1;
+    mixer_channel_offset = (unsigned char)-1;
     switch (music_format) {
     case 1:
-        ((signed char *)&sound_state_flags)[3] =
-            load_s3m_instruments(1, music_module_storage, first_size) - 1;
+        mixer_channel_offset = (unsigned char)(
+            load_s3m_instruments(1, music_module_storage, first_size) - 1);
         break;
     case 2:
-        ((signed char *)&sound_state_flags)[3] =
-            load_xm_instruments(1, music_module_storage, first_size) - 1;
+        mixer_channel_offset = (unsigned char)(
+            load_xm_instruments(1, music_module_storage, first_size) - 1);
         break;
     }
     music_sample_count = mixer_sample_id_base = sample_decode_slot;
@@ -140,7 +138,7 @@ void load_music_module(unsigned first, const char *entry, unsigned third,
         load_xm_instruments(0, sound_sample_context, second_size);
         break;
     }
-    mixer_channel_count = (sound_state_flags >> 24) + sample_state_channels;
+    mixer_channel_count = (int)(signed char)mixer_channel_offset + sample_state_channels;
     heap_resize(sample_storage_base, sample_storage_cursor - sample_storage_base);
     effects_sample_count = sample_decode_slot - music_sample_count;
     if (sound_sample_context)
@@ -166,7 +164,7 @@ void load_music_module(unsigned first, const char *entry, unsigned third,
     if (!word_samples)
         rebuild_sample_storage(1, 0, 0, music_sample_count + effects_sample_count);
     upload_sample_storage();
-    ((unsigned char *)&sound_state_flags)[2] = 1;
+    sound_output_ready = 1;
 }
 
 

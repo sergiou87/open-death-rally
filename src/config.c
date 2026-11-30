@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <fcntl.h>
-#include <io.h>
 #include "drally.h"
 #include "controls.h"
 #include "network.h"
@@ -14,6 +13,7 @@
 #include "fixed.h"
 #include "palette.h"
 #include "bpa.h"
+#include "platform/platform.h"
 
 extern long get_menu_file_length(const char *filename);
 
@@ -28,14 +28,18 @@ void load_configuration(void)
     FILE *stream;
 
     size = 5000;
-    file = open("dr.cfg", O_BINARY);
-    if (filelength(file) <= 0) {
-        shutdown_runtime();
-        restore_keyboard();
-        restore_text_mode();
-        printf("DR.CFG file does not exist! Type SETUP to configure your sound card.\n");
-        close(file);
-        exit(0x70);
+    file = open("dr.cfg", O_RDONLY | O_BINARY);
+    if (file < 0 || filelength(file) <= 0) {
+        if (file >= 0)
+            close(file);
+        configuration_sound_device = 0x13;
+        configuration_sound_irq = 7;
+        configuration_sound_dma = 1;
+        configuration_sound_port = 0x220;
+        initialize_default_configuration();
+        configure_sound(configuration_sound_device, configuration_sound_port,
+                        configuration_sound_irq, configuration_sound_dma);
+        return;
     }
     if (filelength(file) == 7) {
         close(file);
@@ -163,19 +167,23 @@ void save_configuration(void)
         rotate_byte_right(buffer + index, index % 5);
     }
     stream = fopen("dr.cfg", "rb");
-    fread(&configuration_sound_device, 1, 1, stream);
-    fread(&configuration_sound_irq, 1, 1, stream);
-    fread(&configuration_sound_dma, 1, 1, stream);
-    fread(&configuration_sound_port, 4, 1, stream);
-    fclose(stream);
+    if (stream != NULL) {
+        fread(&configuration_sound_device, 1, 1, stream);
+        fread(&configuration_sound_irq, 1, 1, stream);
+        fread(&configuration_sound_dma, 1, 1, stream);
+        fread(&configuration_sound_port, 4, 1, stream);
+        fclose(stream);
+    }
     stream = fopen("dr.cfg", "wb");
-    fwrite(&configuration_sound_device, 1, 1, stream);
-    fwrite(&configuration_sound_irq, 1, 1, stream);
-    fwrite(&configuration_sound_dma, 1, 1, stream);
-    fwrite(&configuration_sound_port, 4, 1, stream);
-    fputc(key, stream);
-    fwrite(buffer, size, 1, stream);
-    fclose(stream);
+    if (stream != NULL) {
+        fwrite(&configuration_sound_device, 1, 1, stream);
+        fwrite(&configuration_sound_irq, 1, 1, stream);
+        fwrite(&configuration_sound_dma, 1, 1, stream);
+        fwrite(&configuration_sound_port, 4, 1, stream);
+        fputc(key, stream);
+        fwrite(buffer, size, 1, stream);
+        fclose(stream);
+    }
 }
 
 void initialize_default_configuration(void)
@@ -679,12 +687,19 @@ int show_timed_picture(const char *palette, const char *image, int seconds)
     return 1;
 }
 
-void program_pit(int rate, int vsync);
-#pragma aux program_pit parm [eax] [ebx];
-void adjust_pit_period(void);
+static void program_pit(int rate, int vsync)
+{
+    set_timer_rate(rate, vsync);
+}
 
-void set_vesa_640x480(void);
-#pragma aux set_vesa_640x480 = "mov ax,4F02h" "mov bx,101h" "int 10h" modify [eax ebx];
+static void adjust_pit_period(void)
+{
+}
+
+static void set_vesa_640x480(void)
+{
+    set_video_mode_640x480();
+}
 
 void show_menu_preview(void)
 {
@@ -827,19 +842,6 @@ void queue_victory_messages(void)
     menu_item_states[20] = 1;
 }
 
-void check_available_memory(void)
-{
-    if (get_free_memory() < 0x57b0cc) {
-        printf("\n");
-        printf("You don't have enough free XMS/EMS memory to run Death Rally. The DOS MEM\n");
-        printf("command should report 6,500K (or 6.7 megs) free extended or expanded memory.\n");
-        printf("Please consult DRHELP.EXE for more information on how to resolve this problem.\n");
-        restore_keyboard();
-        shutdown_runtime();
-        exit(0x70);
-    }
-}
-
 void check_game_files(void)
 {
     char filename[256];
@@ -848,158 +850,56 @@ void check_game_files(void)
     for (file = 0; file < 14; ++file) {
         length = get_menu_file_length(required_game_files[file].name);
         if (length < 1) {
-            printf("\nDEATH RALLY ERROR: File %s is not found!\n", required_game_files[file].name);
-            printf("Please consult DRHELP.EXE for more information on how to resolve this problem.\n");
+            printf("\nOPEN DEATH RALLY ERROR: File %s not found in data directory '%s'!\n",
+                   required_game_files[file].name, platform_get_data_dir());
+            printf("Pass --data <path> pointing to your original Death Rally data files.\n");
             restore_keyboard();
             shutdown_runtime();
+            platform_shutdown();
             exit(0x70);
         }
         if (length != required_game_files[file].size) {
-            printf("\nDEATH RALLY ERROR: File %s is not in original form!\n", required_game_files[file].name);
-            printf("Please consult DRHELP.EXE for more information on how to resolve this problem.\n");
+            printf("\nOPEN DEATH RALLY ERROR: File %s size mismatch (got %ld, expected %d).\n",
+                   required_game_files[file].name, length, required_game_files[file].size);
             restore_keyboard();
             shutdown_runtime();
+            platform_shutdown();
             exit(0x70);
         }
     }
-    data_source_kind = 2;
-    strcpy(filename, archive_directory);
-    strcat(filename, optional_animation_files[0].name);
-    if (get_menu_file_length(filename) < 1)
-        data_source_kind = 1;
+    data_source_kind = 1;
+    archive_directory[0] = '\0';
     for (file = 0; file < 3; ++file) {
-        strcpy(filename, "");
-        if (data_source_kind == 2)
-            strcat(filename, archive_directory);
-        strcat(filename, optional_animation_files[file].name);
+        strcpy(filename, optional_animation_files[file].name);
         length = get_menu_file_length(filename);
         if (length > 0 && length != optional_animation_files[file].size) {
-            printf("\nDEATH RALLY ERROR: File %s is not in original form!\n", optional_animation_files[file].name);
-            printf("Please consult DRHELP.EXE for more information on how to resolve this problem.\n");
+            printf("\nOPEN DEATH RALLY ERROR: File %s is not in original form!\n", optional_animation_files[file].name);
             restore_keyboard();
             shutdown_runtime();
+            platform_shutdown();
             exit(0x70);
         }
     }
 }
-
-
-
-
 
 long get_cd_file_length(const char *filename)
 {
-    int handle = open(filename, O_RDONLY | O_BINARY);
-    long length = filelength(handle);
-
-    close(handle);
-    return length;
+    return get_file_length(filename);
 }
-
-
 
 void read_cdrom_path(void)
 {
-    FILE *stream;
-
-    stream = fopen("CDROM.INI", "rb");
-    if (stream != NULL) {
-        fscanf(stream, "%s", archive_directory);
-        if (archive_directory[strlen(archive_directory) - 1] != '\\')
-            strcat(archive_directory, "\\");
-    } else {
-        printf("Error reading CDROM.INI file!\n");
-        restore_keyboard();
-        shutdown_runtime();
-        exit(0x70);
-    }
+    /* Data files are loaded from --data <path>; CD-ROM / CDROM.INI is not required. */
+    archive_directory[0] = '\0';
+    data_source_kind = 1;
 }
 
 
-
-long get_file_length(const char *filename)
-{
-    int handle = open(filename, O_RDONLY | O_BINARY);
-    long length = filelength(handle);
-
-    close(handle);
-    return length;
-}
-
-
-
-long get_cd_file_length(const char *filename);
-#pragma aux free parm [eax] modify exact [eax];
-int id_edx(int x);
-#pragma aux id_edx = "" parm nomemory [edx] value [edx] modify exact [];
 
 int check_cd_identification(void)
 {
-    char path[256];
-    int key;
-    FILE *stream;
-    int offset;
-    int valid;
-    char *buffer;
-    int matches;
-    int matches2;
-    int result;
-
-    strcpy(path, archive_directory);
-    strcat(path, "DR.IDF");
-    valid = 1;
-    if (get_file_length(path) < 0x186CF392) {
-        result = 0;
-        goto done;
-    }
-    buffer = malloc(0x10000);
-    if (get_cd_file_length(path) < 0x18033688) {
-        free(buffer);
-fail_done:
-        result = 0;
-        goto done;
-    }
-    stream = fopen(path, "rb");
-    if (stream == NULL) {
-        free(buffer);
-        goto fail_done;
-    }
-    fread(&key, 4, 1, stream);
-    offset = key - 0x2B7916F1;
-    fseek(stream, 0x20000, SEEK_CUR);
-    fread(buffer, 0x10000, 1, stream);
-    matches = 0;
-    if ((char)(buffer[0x7CD1] - buffer[0x1403]) == buffer[0x9AB2])
-        matches = 1;
-    if ((char)(buffer[0x7CD1] + buffer[0x613B]) == buffer[0xF6CE])
-        ++matches;
-    if ((char)(buffer[0x1403] + buffer[0x2D3E]) == buffer[0xDB97])
-        ++matches;
-    if ((char)(buffer[0x2D3E] - buffer[0x7CD1]) == buffer[0xAFC8])
-        ++matches;
-    if (matches == 4)
-        valid = 0;
-    fseek(stream, (offset - 4) << 16, SEEK_CUR);
-    matches2 = 0;
-    if ((char)(buffer[0x7CD1] - buffer[0x1403]) == buffer[0x9AB2])
-        matches2 = 1;
-    if ((char)(buffer[0x7CD1] + buffer[0x613B]) == buffer[0xF6CE])
-        ++matches2;
-    if ((char)(buffer[0x1403] + buffer[0x2D3E]) == buffer[0xDB97])
-        ++matches2;
-    if ((char)(buffer[0x2D3E] - buffer[0x7CD1]) == buffer[0xAFC8])
-        ++matches2;
-    if (matches2 == 4)
-        valid = 0;
-    if (valid == 1) {
-        free(buffer);
-        result = 0;
-        goto done;
-    }
-    result = 1;
-    free(buffer);
-done:
-    return id_edx(result);
+    /* Original CD-ROM DRM check is disabled; data files are loaded via --data. */
+    return 1;
 }
 
 
@@ -1012,7 +912,7 @@ extern int modem_tone_dialing;
 extern int game_launch_count;
 extern int selected_track_count;
 extern int ipx_socket_offset;
-extern int gamepad_error_pitch;
+
 extern int racing_menu_exit;
 extern int saved_menu_music_position;
 extern int joystick_enabled;
@@ -1026,31 +926,21 @@ int check_cd_identification(void);
 
 
 /* Zero-byte Watcom 10.6 register tie-breakers and N_TEMP ShellSort guides. */
-const char *pin_edx_cp(const char *p);
-#pragma aux pin_edx_cp = "" parm [edx] value [edx] modify nomemory exact [];
-const char *pin_ecx_cp(const char *p);
-#pragma aux pin_ecx_cp = "" parm [ecx] value [ecx] modify nomemory exact [];
-int pin_ecx(int v);
-#pragma aux pin_ecx = "" parm [ecx] value [ecx] modify nomemory exact [];
-int pin_esi(int v);
-#pragma aux pin_esi = "" parm [esi] value [esi] modify nomemory exact [];
+static inline const char * pin_edx_cp(const char *p) { return (const char *)p; }
+static inline const char * pin_ecx_cp(const char *p) { return (const char *)p; }
+static inline int pin_ecx(int v) { return (int)v; }
+static inline int pin_esi(int v) { return (int)v; }
 
-unsigned char gen_u1(void);
-#pragma aux gen_u1 = "" value [al] modify nomemory exact [al];
-void use_u1(unsigned char x);
-#pragma aux use_u1 = "" parm [al] modify nomemory exact [al];
+static inline unsigned char gen_u1(void) { return (unsigned char)0; }
+static inline void use_u1(unsigned char x) { (void)x; }
 #define U1() use_u1(gen_u1())
 
-int gen_u4(void);
-#pragma aux gen_u4 = "" value [eax] modify nomemory exact [eax];
-void use_u4(int x);
-#pragma aux use_u4 = "" parm [eax] modify nomemory exact [eax];
+static inline int gen_u4(void) { return (int)0; }
+static inline void use_u4(int x) { (void)x; }
 #define U4() use_u4(gen_u4())
 
-double gen_u8(void);
-#pragma aux gen_u8 = "" value [8087] modify nomemory exact [8087];
-void use_u8(double x);
-#pragma aux use_u8 = "" parm [8087] modify nomemory exact [8087];
+static inline double gen_u8(void) { return (double)0; }
+static inline void use_u8(double x) { (void)x; }
 #define U8() use_u8(gen_u8())
 
 void run_game(void)
@@ -1103,7 +993,7 @@ void run_game(void)
     }
     if (modem_tone_dialing == 0)
         strcpy(menu_labels[7][6], "Pulse Dialing");
-    srand(*(int *)0x46c);
+    srand((int)platform_bios_ticks());
     adjust_pit_period();
     set_vesa_640x480();
     if (probe_video_bank_alias()) {

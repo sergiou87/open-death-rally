@@ -1,19 +1,13 @@
 #include "network.h"
 #include <string.h>
 #include "drally.h"
-#include "ipx.h"
-#include "ipxint.h"
-#include "netdos.h"
-
 extern unsigned network_sync_start;
 
 #define PUT(value) \
     (outgoing_ring->data[outgoing_ring->write_index++ & 4095] = (value))
 
-double gen_u8(void);
-#pragma aux gen_u8 = "" parm nomemory [] value [8087] modify nomemory exact [8087];
-void use_u8(double x);
-#pragma aux use_u8 = "" parm nomemory [8087] modify nomemory exact [8087];
+static inline double gen_u8(void) { return (double)0; }
+static inline void use_u8(double x) { (void)x; }
 #define U8() use_u8(gen_u8())
 
 void sort_network_peers(int first, int last)
@@ -52,20 +46,20 @@ void sort_network_peers(int first, int last)
 
 void wait_bios_ticks(unsigned ticks)
 {
-    unsigned deadline = *(volatile unsigned *)0x46c + ticks;
+    unsigned deadline = platform_bios_ticks() + ticks;
 
-    while (deadline > *(volatile unsigned *)0x46c) {
+    while (deadline > platform_bios_ticks()) {
     }
 }
 
 void start_bios_timeout(void)
 {
-    network_sync_start = *(volatile unsigned *)0x46c;
+    network_sync_start = platform_bios_ticks();
 }
 
 int bios_timeout_active(unsigned ticks)
 {
-    return *(volatile unsigned *)0x46c < network_sync_start + ticks;
+    return platform_bios_ticks() < network_sync_start + ticks;
 }
 
 void reset_network_buffers(void)
@@ -278,8 +272,8 @@ void wait_network_drain(void)
            && network_drain_ring->read_index != network_drain_ring->write_index) {
     }
     if (network_io_mode != 2) {
-        unsigned deadline = *(volatile unsigned *)0x46c + 2;
-        while (deadline > *(volatile unsigned *)0x46c) {
+        unsigned deadline = platform_bios_ticks() + 2;
+        while (deadline > platform_bios_ticks()) {
         }
     }
 }

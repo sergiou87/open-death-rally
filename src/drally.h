@@ -163,7 +163,8 @@ extern int shadow_tri_v0[];
 void load_track_shadows(void);
 extern int shadow_x[3];
 extern int shadow_y[3];
-extern unsigned char shadow_color_table[];
+extern unsigned char shadow_table[];
+#define shadow_color_table shadow_table
 void __stdcall draw_shadow_triangle(const unsigned char *table, int y3, int x3,
                                    int y2, int x2, int y1, int x1);
 void __stdcall draw_solid_triangle(int color, int y3, int x3,
@@ -215,7 +216,7 @@ void release_auxiliary_buffers(void);
 
 int probe_serial_port(int port);
 void show_connection_error(int mode);
-extern int gamepad_error_pitch;
+#define gamepad_error_pitch (sound_effect_pitches[30])
 void show_gamepad_error(void);
 void draw_menu_section(int item, int mode);
 void show_current_statistics(void);
@@ -224,7 +225,8 @@ void show_statistics_screen(int mode);
 void run_racing_menu(void);
 void run_options_menu(void);
 int select_menu_item(int menu);
-extern int menu_cancel_requested;
+extern int network_menu_ready;
+#define menu_cancel_requested network_menu_ready
 void menu_select_last(int menu);
 void menu_move_up(int menu);
 void menu_move_down(int menu);
@@ -237,8 +239,9 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
 extern unsigned char input_printable_characters[256];
 extern unsigned char input_decimal_characters[256];
 extern unsigned char input_comma_decimal_characters[256];
-extern unsigned char input_hex_characters[256];
-extern unsigned char input_modem_characters[256];
+extern unsigned char input_hexadecimal_characters[256];
+#define input_hex_characters input_hexadecimal_characters
+#define input_modem_characters input_printable_characters
 int edit_modem_string(char *text, int x, int y, const unsigned char *allowed,
                       int length, int width, int first, int second);
 void enter_shop(void);
@@ -257,12 +260,6 @@ void show_loan_paid(void);
 void show_item_description(int item);
 void show_item_purchase(int item);
 
-extern unsigned char menu_start_racing_enabled;
-extern unsigned char menu_continue_enabled;
-extern unsigned char menu_save_game_enabled;
-extern unsigned char menu_load_game_enabled;
-extern char new_game_label[];
-extern char start_racing_label[];
 extern char menu_labels[9][9][50];
 extern int sound_effect_pitches[33];
 extern int menu_selection[4];
@@ -274,7 +271,13 @@ struct MenuLayout {
 };
 extern struct MenuLayout menu_layouts[];
 extern unsigned char menu_item_enabled[9][9];
-extern int menu_return_state;
+#define menu_start_racing_enabled (menu_item_enabled[0][1])
+#define menu_continue_enabled (menu_item_enabled[1][1])
+#define menu_save_game_enabled (menu_item_enabled[1][2])
+#define menu_load_game_enabled (menu_item_enabled[1][4])
+#define start_racing_label (menu_labels[0][0])
+#define new_game_label (menu_labels[1][0])
+#define menu_return_state (menu_layouts[1].selection)
 extern int game_menu_ready;
 void reset_menu_state(void);
 void reset_game_menu(void);
@@ -327,8 +330,9 @@ void fatal_multiplayer_error(void);
 
 extern unsigned char data_source_kind;
 extern char archive_directory[];
-void play_animation(const char *filename, int mode, const char *music, int channel,
-                    const char *effects, int loops, int height);
+void play_animation(const char *filename, unsigned char mode, const char *music,
+                    unsigned char channel, const char *effects, unsigned char skippable,
+                    unsigned char height);
 void stop_music(void);
 void play_startup_animation(void);
 void __stdcall set_palette_bgr(unsigned char blue, unsigned char green,
@@ -355,9 +359,9 @@ struct NumericFontMetrics {
 extern struct NumericFontMetrics numeric_font_metrics;
 void draw_price_text(const char *text, int offset);
 void show_shop_help(void);
-extern int menu_sound_pitch;
+#define menu_sound_pitch (sound_effect_pitches[27])
 extern int menu_sound_volume;
-void play_sound_effect(int channel, int sample, int mode, int volume, int pitch, int pan);
+void play_sound_effect(unsigned char channel, unsigned char sample, int mode, int volume, int pitch, int pan);
 void restore_menu_border(int x, int y, int width, int height);
 void draw_menu_border(int x, int y, int width, int height);
 void draw_compact_menu_border(int x, int y, int width, int height);
@@ -379,7 +383,7 @@ extern unsigned char key_f3_pressed;
 int measure_half_text(const char *text);
 void show_centered_notice(const char *text);
 extern char race_event_messages[][5][60];
-extern int message_sound_pitch;
+#define message_sound_pitch (sound_effect_pitches[24])
 void show_race_event_message(int message);
 extern int continue_prompt_frame;
 extern int waiting_prompt_frame;
@@ -409,7 +413,8 @@ extern int saved_menu_music_position, race_offer_enabled;
 void draw_shop_profile(void);
 void run_race_sequence(int mode);
 
-extern int market_purchase_pitch, race_confirm_pitch;
+#define market_purchase_pitch (sound_effect_pitches[29])
+#define race_confirm_pitch (sound_effect_pitches[25])
 void show_loan_granted(void);
 void run_singleplayer_signup(void);
 

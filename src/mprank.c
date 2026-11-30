@@ -3,7 +3,6 @@
 #include "assets.h"
 #include "blit.h"
 #include "drally.h"
-#include "dpmi.h"
 #include "profile.h"
 #include "fixed.h"
 #include "network.h"
@@ -11,56 +10,33 @@
 #include "race.h"
 #include "soundcfg.h"
 #include <fcntl.h>
-#include <io.h>
 #include "pcx.h"
-#include <conio.h>
 #include "racerun.h"
-#include <i86.h>
 #include <stdio.h>
 
 int measure_text_rank(const char *text);
 
-unsigned char gen_u1(void);
-#pragma aux gen_u1 = "" value [cl] modify exact [cl];
-void use_u1(unsigned char x);
-#pragma aux use_u1 = "" parm nomemory [cl] modify exact [cl];
-unsigned short gen_u2(void);
-#pragma aux gen_u2 = "" value [cx] modify exact [cx];
-void use_u2(unsigned short x);
-#pragma aux use_u2 = "" parm nomemory [cx] modify exact [cx];
-unsigned hh_edx(void);
-#pragma aux hh_edx = "" value [edx] modify exact [];
-void dd_edx(unsigned x);
-#pragma aux dd_edx = "" parm nomemory [edx] modify exact [];
-unsigned hh_ebx(void);
-#pragma aux hh_ebx = "" value [ebx] modify exact [];
-void dd_ebx(unsigned x);
-#pragma aux dd_ebx = "" parm nomemory [ebx] modify exact [];
-unsigned hh_edi(void);
-#pragma aux hh_edi = "" value [edi] modify exact [];
-void dd_edi(unsigned x);
-#pragma aux dd_edi = "" parm nomemory [edi] modify exact [];
+static inline unsigned char gen_u1(void) { return (unsigned char)0; }
+static inline void use_u1(unsigned char x) { (void)x; }
+static inline unsigned short gen_u2(void) { return (unsigned short)0; }
+static inline void use_u2(unsigned short x) { (void)x; }
+static inline unsigned hh_edx(void) { return (unsigned)0; }
+static inline void dd_edx(unsigned x) { (void)x; }
+static inline unsigned hh_ebx(void) { return (unsigned)0; }
+static inline void dd_ebx(unsigned x) { (void)x; }
+static inline unsigned hh_edi(void) { return (unsigned)0; }
+static inline void dd_edi(unsigned x) { (void)x; }
 
-int hold_eax(void);
-#pragma aux hold_eax = "" value [eax] modify exact [];
-int hold_edx(void);
-#pragma aux hold_edx = "" value [edx] modify exact [];
-int hold_ebx(void);
-#pragma aux hold_ebx = "" value [ebx] modify exact [];
-int hold_ecx(void);
-#pragma aux hold_ecx = "" value [ecx] modify exact [];
-int hold_esi(void);
-#pragma aux hold_esi = "" value [esi] modify exact [];
-int hold_edi(void);
-#pragma aux hold_edi = "" value [edi] modify exact [];
-void drop6(int a, int d, int b, int c, int s, int di);
-#pragma aux drop6 = "" parm nomemory [eax] [edx] [ebx] [ecx] [esi] [edi] modify exact [];
-void bump_edx(int x);
-#pragma aux bump_edx = "" parm nomemory [edx] modify exact [];
-unsigned gen_u4(void);
-#pragma aux gen_u4 = "" value [ecx] modify exact [ecx];
-void use_u4(unsigned x);
-#pragma aux use_u4 = "" parm nomemory [ecx] modify exact [ecx];
+static inline int hold_eax(void) { return (int)0; }
+static inline int hold_edx(void) { return (int)0; }
+static inline int hold_ebx(void) { return (int)0; }
+static inline int hold_ecx(void) { return (int)0; }
+static inline int hold_esi(void) { return (int)0; }
+static inline int hold_edi(void) { return (int)0; }
+static inline void drop6(int a, int d, int b, int c, int s, int di) { (void)a; (void)d; (void)b; (void)c; (void)s; (void)di; }
+static inline void bump_edx(int x) { (void)x; }
+static inline unsigned gen_u4(void) { return (unsigned)0; }
+static inline void use_u4(unsigned x) { (void)x; }
 
 void draw_multiplayer_rank_rows(void)
 {
@@ -282,16 +258,11 @@ void leave_multiplayer_menu(int mode);
         (unsigned char)i)
 
 /* Zero-byte register tie-break guides for Watcom 10.6. */
-int pin_eax(int x);
-#pragma aux pin_eax = "" parm [eax] value [eax] modify nomemory exact [];
-int pin_edx(int x);
-#pragma aux pin_edx = "" parm [edx] value [edx] modify nomemory exact [];
-int pin_ebx(int x);
-#pragma aux pin_ebx = "" parm [ebx] value [ebx] modify nomemory exact [];
-void *pin_edx_p(void *p);
-#pragma aux pin_edx_p = "" parm [edx] value [edx] modify nomemory exact [];
-void *pin_ebx_p(void *p);
-#pragma aux pin_ebx_p = "" parm [ebx] value [ebx] modify nomemory exact [];
+static inline int pin_eax(int x) { return (int)x; }
+static inline int pin_edx(int x) { return (int)x; }
+static inline int pin_ebx(int x) { return (int)x; }
+static inline void * pin_edx_p(void *p) { return (void *)p; }
+static inline void * pin_ebx_p(void *p) { return (void *)p; }
 
 void show_multiplayer_results_screen(void)
 {
@@ -469,16 +440,6 @@ L2:
     multiplayer_menu_idle = 1;
 }
 
-
-long get_file_length(const char *filename)
-{
-    int handle = open(filename, O_RDONLY | O_BINARY);
-    long length = filelength(handle);
-
-    close(handle);
-    return length;
-}
-
 int encode_pcx_row(const unsigned char *data, int length)
 {
     unsigned char previous = data[0];
@@ -581,24 +542,10 @@ void capture_menu_screenshot(void)
 
 void begin_windows_critical_section(void)
 {
-    union REGS regs;
-    struct SREGS segments;
-
-    memset(&segments, 0, sizeof(segments));
-    memset(&regs, 0, sizeof(regs));
-    regs.w.ax = WIN_BEGIN_CRITICAL_SECTION;
-    int386x(INT_DOS_MULTIPLEX, &regs, &regs, &segments);
 }
 
 void end_windows_critical_section(void)
 {
-    union REGS regs;
-    struct SREGS segments;
-
-    memset(&segments, 0, sizeof(segments));
-    memset(&regs, 0, sizeof(regs));
-    regs.w.ax = WIN_END_CRITICAL_SECTION;
-    int386x(INT_DOS_MULTIPLEX, &regs, &regs, &segments);
 }
 
 #ifdef __WATCOMC__

@@ -1,13 +1,6 @@
-#include "netdos.h"
 #include "network.h"
-#include <conio.h>
-#include <dos.h>
 #include <string.h>
-#include "ipx.h"
 #include "drally.h"
-#include "dpmi.h"
-#include <i86.h>
-#include "ipxint.h"
 #include "blit.h"
 
 unsigned allocate_dos_memory(unsigned size, unsigned *selector)
@@ -37,8 +30,8 @@ int detect_uart(unsigned port)
     unsigned deadline;
 
     probe_uart(port);
-    deadline = *(volatile unsigned *)0x46c + 1;
-    while (deadline > *(volatile unsigned *)0x46c) {
+    deadline = platform_bios_ticks() + 1;
+    while (deadline > platform_bios_ticks()) {
     }
     return probe_uart(port);
 }
@@ -426,8 +419,8 @@ int probe_modem_echo(unsigned port)
     do { while (!(inp(port + UART_LSR) & 0x20)) { } outp(port, ('A')); } while (0);
     do { while (!(inp(port + UART_LSR) & 0x20)) { } outp(port, ('T')); } while (0);
     do { while (!(inp(port + UART_LSR) & 0x20)) { } outp(port, ('\r')); } while (0);
-    deadline = *(volatile unsigned *)0x46c + 3;
-    while (deadline > *(volatile unsigned *)0x46c) {
+    deadline = platform_bios_ticks() + 3;
+    while (deadline > platform_bios_ticks()) {
     }
     status = (inp(port + UART_LSR) & 0x9f) << 8;
     if (status & 0x100) {
@@ -446,8 +439,8 @@ int probe_modem_ok(unsigned port)
     do { while (!(inp(port + UART_LSR) & 0x20)) { } outp(port, ('A')); } while (0);
     do { while (!(inp(port + UART_LSR) & 0x20)) { } outp(port, ('T')); } while (0);
     do { while (!(inp(port + UART_LSR) & 0x20)) { } outp(port, ('\r')); } while (0);
-    deadline = *(volatile unsigned *)0x46c + 3;
-    while (deadline > *(volatile unsigned *)0x46c) {
+    deadline = platform_bios_ticks() + 3;
+    while (deadline > platform_bios_ticks()) {
     }
     status = (inp(port + UART_LSR) & 0x9f) << 8;
     if (status & 0x100) {

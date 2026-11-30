@@ -84,8 +84,7 @@ extern unsigned char s3m_loop_row;
 extern unsigned char s3m_loop_count;
 extern unsigned char s3m_loop_active;
 
-unsigned char s3m_pin_bl(unsigned char x);
-#pragma aux s3m_pin_bl = "" parm nomemory [bl] value [bl] modify nomemory exact [];
+static inline unsigned char s3m_pin_bl(unsigned char x) { return (unsigned char)x; }
 void update_s3m_music(void)
 {
     if (music_paused)
@@ -142,7 +141,7 @@ void update_s3m_music(void)
                 if (!s3m_loop_jump &&
                     (s3m_current_order >= s3m_order_count || s3m_orders[s3m_current_order] == 0xff)) {
                     s3m_current_order = 0;
-                    s3m_active_channels = sound_sample_context ? (*(volatile int *)&sound_state_flags >> 24) : 16;
+                    s3m_active_channels = sound_sample_context ? (unsigned char)(signed char)mixer_channel_offset : 16;
                     for (s3m_ch = 0; s3m_ch < s3m_active_channels; ++s3m_ch) {
                         s3m_ch_inst[s3m_ch] = 0;
                         s3m_ch_period[s3m_ch] = 0;
@@ -515,7 +514,7 @@ void update_s3m_music(void)
                         scale_s3m_rate(s3m_ch_period[s3m_ch], s3m_instrument_rates[s3m_ch_inst[s3m_ch]]);
                 } else {
                     mixer_channel_pitch[s3m_ch] =
-                        scale_s3m_rate(s3m_ch_period[s3m_ch], s3m_finetune_override_packed >> 16);
+                        scale_s3m_rate(s3m_ch_period[s3m_ch], (int)(short)s3m_finetune_override);
                     s3m_finetune_override = 0;
                 }
                 mixer_channel_volume[s3m_ch] = ((int)s3m_ch_vol[s3m_ch] * (int)s3m_global_volume) << 4;

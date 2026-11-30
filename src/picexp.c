@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <conio.h>
 #include "pcx.h"
 #include "racerun.h"
 #include <string.h>
@@ -17,14 +16,10 @@
 
 
 extern unsigned char *particle_background;
-unsigned char gen_u1(void);
-#pragma aux gen_u1 = "" value [cl] modify exact [cl];
-void use_u1(unsigned char x);
-#pragma aux use_u1 = "" parm nomemory [cl] modify exact [cl];
-int hold_ebx(void);
-#pragma aux hold_ebx = "" parm nomemory [] value [ebx] modify nomemory exact [];
-void drop_ebx(int v);
-#pragma aux drop_ebx = "" parm nomemory [ebx] modify nomemory exact [];
+static inline unsigned char gen_u1(void) { return (unsigned char)0; }
+static inline void use_u1(unsigned char x) { (void)x; }
+static inline int hold_ebx(void) { return (int)0; }
+static inline void drop_ebx(int v) { (void)v; }
 void show_picture_explosion(int auto_exit)
 {
     int done;
@@ -82,7 +77,8 @@ void show_picture_explosion(int auto_exit)
         race_frame_ticks = 0;
         pending_race_ticks = race_frame_ticks;
         wait_for_tick();
-        copy_dwords((void *)0xa5000, particle_frame_buffer + 0x5000, 0x2a80);
+        copy_dwords(VGA_FRAMEBUFFER + 0x5000, particle_frame_buffer + 0x5000, 0x2a80);
+        platform_video_present();
         copy_dwords(particle_frame_buffer + 0x5000, particle_background + 0x5000, 0x2a80);
         update_picture_particles();
         particle_step_count = race_frame_ticks;
@@ -179,25 +175,16 @@ void repeat_network_byte(unsigned char value)
         flush_network_output();
     }
 }
-extern volatile int race_network_sync_active;
-#pragma aux gen_u1 = "" value [al] modify exact [al];
-#pragma aux use_u1 = "" parm nomemory [al] modify exact [al];
-int to_ecx(int v);
-#pragma aux to_ecx = "" parm nomemory [ecx] value [ecx] modify nomemory exact [];
-int to_esi(int v);
-#pragma aux to_esi = "" parm nomemory [esi] value [esi] modify nomemory exact [];
-int to_ebx(int v);
-#pragma aux to_ebx = "" parm nomemory [ebx] value [ebx] modify nomemory exact [];
-void clob_3(void);
-#pragma aux clob_3 = "" parm nomemory [] modify nomemory exact [eax ebx edx];
-double gen_u8(void);
-#pragma aux gen_u8 = "" value [8087] modify exact [8087];
-void use_u8(double x);
-#pragma aux use_u8 = "" parm nomemory [8087] modify exact [8087];
-int to_edi(int v);
-#pragma aux to_edi = "" parm nomemory [edi] value [edi] modify nomemory exact [];
-void bar0(void);
-#pragma aux bar0 = "" parm nomemory [] modify nomemory exact [];
+extern volatile int race_network_output_active;
+#define race_network_sync_active race_network_output_active
+static inline int to_ecx(int v) { return (int)v; }
+static inline int to_esi(int v) { return (int)v; }
+static inline int to_ebx(int v) { return (int)v; }
+static inline void clob_3(void) {}
+static inline double gen_u8(void) { return (double)0; }
+static inline void use_u8(double x) { (void)x; }
+static inline int to_edi(int v) { return (int)v; }
+static inline void bar0(void) {}
 void run_picture_explosion(int mode)
 {
     int done;
@@ -261,7 +248,8 @@ void run_picture_explosion(int mode)
         race_frame_ticks = to_edi(0);
         pending_race_ticks = race_frame_ticks;
         wait_for_tick();
-        copy_dwords((void *)0xa5000, particle_frame_buffer + 0x5000, 0x2a80);
+        copy_dwords(VGA_FRAMEBUFFER + 0x5000, particle_frame_buffer + 0x5000, 0x2a80);
+        platform_video_present();
         copy_dwords(particle_frame_buffer + 0x5000, particle_background + 0x5000, 0x2a80);
         update_picture_particles();
         particle_step_count = race_frame_ticks;

@@ -1,4 +1,5 @@
 #include <string.h>
+#include "platform/platform.h"
 #include "assets.h"
 #include "blit.h"
 #include "drally.h"
@@ -66,30 +67,16 @@ void draw_menu_section(int menu, int mode)
 
 void present_menu_rectangle(int offset, const unsigned char *pixels, int width, int height)
 {
-    int row, column;
-    int bank = offset >> 16;
-    set_video_bank(bank);
+    int row;
     for (row = 0; row < height; ++row) {
-        if (offset % 65536 + width < 65535) {
-            if (bank != offset >> 16)
-                set_video_bank(offset >> 16);
-            memcpy(VGA_FRAMEBUFFER + offset % 65536, pixels, width);
-            bank = offset >> 16;
-            pixels += width;
-            offset += width;
-        } else {
-            for (column = 0; column < width; ++column) {
-                if (bank != offset >> 16)
-                    set_video_bank(offset >> 16);
-                VGA_FRAMEBUFFER[offset % 65536] = *pixels;
-                bank = offset >> 16;
-                ++pixels;
-                ++offset;
-            }
+        if (offset >= 0 && offset + width <= 640 * 480) {
+            memcpy(VGA_FRAMEBUFFER + offset, pixels, (size_t)width);
         }
-        offset += 640 - width;
-        pixels += 640 - width;
+        offset += 640;
+        pixels += 640;
     }
+    platform_pump_events();
+    platform_video_present();
 }
 
 void draw_menu_selection_marker(int menu)
@@ -136,12 +123,9 @@ void clear_menu_square(int x, int y)
     present_menu_buffer();
 }
 
-int id_edx_nm(int v);
-#pragma aux id_edx_nm = "" parm nomemory [edx] value [edx] modify exact [];
-int gen_eax(void);
-#pragma aux gen_eax = "" parm nomemory [] value [eax] modify exact [eax];
-void sink_eax(int v);
-#pragma aux sink_eax = "" parm nomemory [eax] modify exact [];
+static inline int id_edx_nm(int v) { return (int)v; }
+static inline int gen_eax(void) { return (int)0; }
+static inline void sink_eax(int v) { (void)v; }
 void menu_select_last(int menu)
 {
     int old_y, new_y, height, width, x, row, row_offset;
@@ -186,14 +170,10 @@ void menu_select_last(int menu)
     do { sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); sink_eax(gen_eax()); } while (0);
 }
 
-int id_eax_clob_edx(int v);
-#pragma aux id_eax_clob_edx = "" parm nomemory [eax] value [eax] modify exact [edx];
-int id_ecx_nm(int v);
-#pragma aux id_ecx_nm = "" parm nomemory [ecx] value [ecx] modify exact [];
-int sync_cb(int c, int b);
-#pragma aux sync_cb = "" parm nomemory [ecx] [ebx] value [ecx] modify exact [];
-int cur_ebx(void);
-#pragma aux cur_ebx = "" parm nomemory [] value [ebx] modify exact [];
+static inline int id_eax_clob_edx(int v) { return (int)v; }
+static inline int id_ecx_nm(int v) { return (int)v; }
+static inline int sync_cb(int c, int b) { (void)c; (void)b; return (int)0; }
+static inline int cur_ebx(void) { return (int)0; }
 void menu_move_up(int menu)
 {
     int width;
@@ -808,7 +788,7 @@ int show_hit_mission_result(void)
     return result;
 }
 
-char help_lines_0[10][80] = {
+static char help_lines_0[10][80] = {
     "",
     "[Welcome to The Shop",
     "",
@@ -901,10 +881,8 @@ void show_no_race_bonus(void)
     wait_for_confirmation();
 }
 
-double gen_u8(void);
-#pragma aux gen_u8 = "" value [8087] modify exact [8087];
-void use_u8(double x);
-#pragma aux use_u8 = "" parm nomemory [8087] modify exact [8087];
+static inline double gen_u8(void) { return (double)0; }
+static inline void use_u8(double x) { (void)x; }
 int show_loan_collection(void)
 {
     int x;
@@ -1127,10 +1105,6 @@ void update_text_entry_cursor(int x, int y, int advance, int animate, int origin
     }
     text_cursor_toggle = 0;
 }
-double gen_u8(void);
-#pragma aux gen_u8 = "" value [8087] modify nomemory exact [8087];
-void use_u8(double x);
-#pragma aux use_u8 = "" parm [8087] modify nomemory exact [8087];
 int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
                     int length, int width, int first, int second, int third)
 {
@@ -1192,7 +1166,7 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
     advance = 0;
     draw_bitmap_text(big_font_yellow, help_font_widths, buffer, y * 640 + x);
     for (i = 0; i < strlen(buffer); ++i)
-        advance += (unsigned char)font_widths[(unsigned char)buffer[i]];
+        advance += (unsigned char)help_font_widths[(unsigned char)buffer[i - 30]];
     present_menu_rectangle(y * 640 + x, menu_screen_buffer + y * 640 + x, advance, 32);
     done = 0;
     face = 0;
@@ -1319,13 +1293,13 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
             break;
         case 14:
             if (strlen(buffer) > 0) {
-                advance -= (unsigned char)font_widths[(unsigned char)buffer[strlen(buffer) - 1]];
+                advance -= (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1 - 30]];
                 for (i = 0; i < 32; ++i)
                     memset(menu_screen_buffer + (y + i) * 640 + x + advance, 196,
-                           (unsigned char)font_widths[(unsigned char)buffer[strlen(buffer) - 1]] + 20);
+                           (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1 - 30]] + 20);
                 present_menu_rectangle(y * 640 + x + advance,
                                        menu_screen_buffer + y * 640 + x + advance,
-                                       (unsigned char)font_widths[(unsigned char)buffer[strlen(buffer) - 1]] + 20, 32);
+                                       (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1 - 30]] + 20, 32);
                 buffer[strlen(buffer) - 1] = 0;
             }
             break;
@@ -1341,8 +1315,8 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
                                  y * 640 + x + (use_u8(gen_u8()), advance));
                 present_menu_rectangle(y * 640 + x + advance,
                                        menu_screen_buffer + y * 640 + x + advance,
-                                       (unsigned char)font_widths[(unsigned char)character[0]], 32);
-                advance += (unsigned char)font_widths[(unsigned char)character[0]];
+                                       (unsigned char)help_font_widths[(unsigned char)character[0 - 30]], 32);
+                advance += (unsigned char)help_font_widths[(unsigned char)character[0 - 30]];
             }
             break;
         }
@@ -1365,7 +1339,7 @@ int edit_modem_string(char *text, int x, int y, const unsigned char *allowed,
     advance = 0;
     draw_bitmap_text(big_font_yellow, help_font_widths, buffer, y * 640 + x);
     for (i = 0; i < strlen(buffer); ++i)
-        advance += (unsigned char)font_widths[(unsigned char)buffer[i]];
+        advance += (unsigned char)help_font_widths[(unsigned char)buffer[i - 30]];
     present_menu_rectangle(y * 640 + x, menu_screen_buffer + y * 640 + x, advance, 32);
     done = 0;
     while (!done) {
@@ -1387,13 +1361,13 @@ int edit_modem_string(char *text, int x, int y, const unsigned char *allowed,
             break;
         case 14:
             if (strlen(buffer) > 0) {
-                advance -= (unsigned char)font_widths[(unsigned char)buffer[strlen(buffer) - 1]];
+                advance -= (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1 - 30]];
                 for (i = 0; i < 32; ++i)
                     memset(menu_screen_buffer + (y + i) * 640 + x + advance, 196,
-                           (unsigned char)font_widths[(unsigned char)buffer[strlen(buffer) - 1]] + 20);
+                           (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1 - 30]] + 20);
                 present_menu_rectangle(y * 640 + x + advance,
                                        menu_screen_buffer + y * 640 + x + advance,
-                                       (unsigned char)font_widths[(unsigned char)buffer[strlen(buffer) - 1]] + 20, 32);
+                                       (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1 - 30]] + 20, 32);
                 buffer[strlen(buffer) - 1] = 0;
             }
             break;
@@ -1408,8 +1382,8 @@ int edit_modem_string(char *text, int x, int y, const unsigned char *allowed,
             draw_bitmap_text(big_font_yellow, help_font_widths, character, y * 640 + x + advance);
             present_menu_rectangle(y * 640 + x + advance,
                                    menu_screen_buffer + y * 640 + x + advance,
-                                   (unsigned char)font_widths[(unsigned char)character[0]], 32);
-            advance += (unsigned char)font_widths[(unsigned char)character[0]];
+                                   (unsigned char)help_font_widths[(unsigned char)character[0 - 30]], 32);
+            advance += (unsigned char)help_font_widths[(unsigned char)character[0 - 30]];
         }
     }
     if ((key & 255) != 1)

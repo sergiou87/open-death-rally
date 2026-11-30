@@ -3,6 +3,11 @@
 #include "network.h"
 #include <SDL.h>
 
+volatile unsigned tick_count = 0;
+volatile unsigned char tick_timer_active[3] = { 0, 0, 0 };
+volatile TickTimerHandler tick_timer_handlers[3] = { NULL, NULL, NULL };
+volatile unsigned short tick_timer_step = 0;
+
 static uint64_t g_start_ms = 0;
 static uint64_t g_last_tick_ms = 0;
 static double g_tick_accum = 0.0;
@@ -70,17 +75,21 @@ void platform_delay_ms(unsigned ms)
 
 /* --- Game-facing timer & retrace functions --- */
 
-void set_timer_rate(unsigned hz)
+void set_timer_rate(int hz, int vsync)
 {
-    if (hz == 0)
+    (void)vsync;
+    if (hz <= 0)
         hz = 70;
     g_tick_hz = (double)hz;
 }
 
-void install_protected_timer(unsigned hz, void (*callback)(void))
+void install_protected_timer(unsigned short divisor, void (*handler)(void),
+                             unsigned real_mode_offset, unsigned short real_mode_segment)
 {
-    set_timer_rate(hz);
-    g_timer_callback = callback;
+    (void)real_mode_offset;
+    (void)real_mode_segment;
+    set_timer_rate(divisor ? (int)(1193182u / divisor) : 70, 0);
+    g_timer_callback = handler;
     g_timer_installed = 1;
 }
 
@@ -113,5 +122,24 @@ void wait_display_blank_intervals(int count)
     int i;
     for (i = 0; i < count; ++i) {
         wait_vertical_retrace();
+    }
+}
+
+void program_pit(unsigned short divisor)
+{
+    set_timer_rate(divisor ? (int)(1193182u / divisor) : 70, 0);
+}
+
+void adjust_pit_period(int delta)
+{
+    (void)delta;
+}
+
+void wait_bios_ticks(unsigned count)
+{
+    unsigned start = platform_bios_ticks();
+    while ((unsigned)(platform_bios_ticks() - start) < count && !platform_should_quit()) {
+        platform_pump_events();
+        SDL_Delay(5);
     }
 }

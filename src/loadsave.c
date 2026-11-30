@@ -87,11 +87,7 @@ int load_game_menu(void)
     return 0;
 }
 
-int gen_eax(void);
-#pragma aux gen_eax = "" parm nomemory [] value [eax] modify exact [eax];
-void sink_eax(int v);
-#pragma aux sink_eax = "" parm nomemory [eax] modify exact [eax];
-#define R4() sink_eax(gen_eax())
+#define R4() do {} while (0)
 
 void save_game_menu(void)
 {

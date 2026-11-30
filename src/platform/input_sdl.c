@@ -4,8 +4,35 @@
 #include <SDL.h>
 #include <string.h>
 
+unsigned char keyboard_state[256];
+unsigned char key_esc_pressed = 0;
+unsigned char key_tab_pressed = 0;
+unsigned char key_p_pressed = 0;
+unsigned char key_f1_pressed = 0;
+unsigned char key_f2_pressed = 0;
+unsigned char key_f3_pressed = 0;
+unsigned char key_f4_pressed = 0;
+unsigned char key_f5_pressed = 0;
+unsigned char key_f12_pressed = 0;
+int joystick_state = 0;
+
+static void sync_special_keys(void)
+{
+    key_esc_pressed = keyboard_state[0x01];
+    key_tab_pressed = keyboard_state[0x0f];
+    key_p_pressed   = keyboard_state[0x19];
+    key_f1_pressed  = keyboard_state[0x3b];
+    key_f2_pressed  = keyboard_state[0x3c];
+    key_f3_pressed  = keyboard_state[0x3d];
+    key_f4_pressed  = keyboard_state[0x3e];
+    key_f5_pressed  = keyboard_state[0x3f];
+    key_f12_pressed = keyboard_state[0x58];
+}
+
 static SDL_GameController *g_controller = NULL;
 static SDL_Joystick *g_joystick = NULL;
+static unsigned char pending_scan_code = 0;
+static unsigned char pending_ascii_code = 0;
 
 static unsigned char sdl_scancode_to_dos(SDL_Scancode sc)
 {
@@ -171,17 +198,13 @@ void platform_input_handle_event(const void *sdl_event)
             keyboard_state[dos] = 1;
             pending_scan_code = dos;
             pending_ascii_code = sdl_key_to_ascii(&ev->key.keysym);
-            if (dos == 0x01)
-                key_esc_pressed = 1;
-            else if (dos == 0x3c)
-                key_f2_pressed = 1;
-            else if (dos == 0x3d)
-                key_f3_pressed = 1;
+            sync_special_keys();
         }
     } else if (ev->type == SDL_KEYUP) {
         unsigned char dos = sdl_scancode_to_dos(ev->key.keysym.scancode);
         if (dos) {
             keyboard_state[dos] = 0;
+            sync_special_keys();
         }
     } else if (ev->type == SDL_CONTROLLERDEVICEADDED && !g_controller) {
         g_controller = SDL_GameControllerOpen(ev->cdevice.which);
@@ -197,14 +220,16 @@ void platform_input_handle_event(const void *sdl_event)
 
 void install_keyboard(void)
 {
-    memset(keyboard_state, 0, sizeof(keyboard_state));
+    memset((void *)keyboard_state, 0, sizeof(keyboard_state));
+    sync_special_keys();
     pending_scan_code = 0;
     pending_ascii_code = 0;
 }
 
 void restore_keyboard(void)
 {
-    memset(keyboard_state, 0, sizeof(keyboard_state));
+    memset((void *)keyboard_state, 0, sizeof(keyboard_state));
+    sync_special_keys();
 }
 
 unsigned char get_buffered_scan_code(void)

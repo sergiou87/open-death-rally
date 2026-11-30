@@ -1,9 +1,7 @@
 #include <stdarg.h>
 #include <stdio.h>
-#include "dpmi.h"
 #include "drally.h"
 #include "network.h"
-#include <conio.h>
 #include <string.h>
 #include "soundcfg.h"
 

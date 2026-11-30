@@ -211,27 +211,22 @@ int measure_text(const char *text)
 {
     int index = 0;
     int width = 0;
-    for (; index < strlen(text); (++index)) {
+    for (; index < (int)strlen(text); (++index)) {
         {
-            width += font_widths[(unsigned char)(text[index])] & 0xff;
+            width += (unsigned char)notice_font_widths[(unsigned char)(text[index]) - 30];
         }
     }
     return (96 - width) / 2;
 }
 
 
-extern unsigned char help_font_char_widths[];
-extern unsigned char dollar_font_char_widths[];
-extern unsigned char notice_font_char_widths[];
-extern unsigned char menu_font_char_widths[];
-
 int measure_help_text(const char *text)
 {
     int index = 0;
     int width = 0;
 
-    for (; index < strlen(text); ++index)
-        width += help_font_char_widths[(unsigned char)text[index]] & 0xff;
+    for (; index < (int)strlen(text); ++index)
+        width += (unsigned char)notice_font_widths[(unsigned char)text[index] - 30];
     return width;
 }
 
@@ -241,13 +236,18 @@ int measure_centered_dollar_text(const char *text)
     int width = 0;
     const char *cursor = text;
 
-    for (; index < strlen(text); ++index, ++cursor) {
+    for (; index < (int)strlen(text); ++index, ++cursor) {
         if (*cursor == '$')
-            width += (unsigned char)dollar_font_char_widths['/'];
+            width += numeric_font_metrics.advances[0];
         else
-            width += dollar_font_char_widths[(unsigned char)*cursor] & 0xff;
+            width += numeric_font_metrics.advances[(unsigned char)*cursor - '/'];
     }
     return (96 - width) / 2;
+}
+
+int center_market_price(const char *text)
+{
+    return measure_centered_dollar_text(text);
 }
 
 int measure_notice_text(const char *text)
@@ -255,8 +255,8 @@ int measure_notice_text(const char *text)
     int index = 0;
     int width = 0;
 
-    for (; index < strlen(text); ++index)
-        width += notice_font_char_widths[(unsigned char)text[index]] & 0xff;
+    for (; index < (int)strlen(text); ++index)
+        width += (unsigned char)record_font_widths[(unsigned char)text[index] - 30];
     return width;
 }
 
@@ -265,9 +265,14 @@ int measure_centered_notice_text(const char *text)
     int index = 0;
     int width = 0;
 
-    for (; index < strlen(text); ++index)
-        width += notice_font_char_widths[(unsigned char)text[index]] & 0xff;
+    for (; index < (int)strlen(text); ++index)
+        width += (unsigned char)record_font_widths[(unsigned char)text[index] - 30];
     return (96 - width) / 2;
+}
+
+int center_notice_text(const char *text)
+{
+    return measure_centered_notice_text(text);
 }
 
 int measure_centered_menu_text(const char *text)
@@ -276,9 +281,14 @@ int measure_centered_menu_text(const char *text)
     int width = 0;
     const char *cursor = text;
 
-    for (; index < strlen(text); ++cursor, ++index)
-        width += menu_font_char_widths[(unsigned char)*cursor] & 0xff;
+    for (; index < (int)strlen(text); ++cursor, ++index)
+        width += (unsigned char)help_font_widths[(unsigned char)*cursor - 30];
     return (96 - width) / 2;
+}
+
+int center_record_text(const char *text)
+{
+    return measure_centered_menu_text(text);
 }
 
 int measure_half_font_text(const char *text)
@@ -286,7 +296,22 @@ int measure_half_font_text(const char *text)
     int index = 0;
     int width = 0;
 
-    for (; index < strlen(text); ++index)
-        width += half_font_widths[(unsigned char)text[index]] & 0xff;
+    for (; index < (int)strlen(text); ++index)
+        width += (unsigned char)help_font_widths[(unsigned char)text[index] - 30];
     return width / 2;
+}
+
+int measure_half_text(const char *text)
+{
+    return measure_half_font_text(text);
+}
+
+int measure_record_text(const char *text)
+{
+    return measure_text(text);
+}
+
+int measure_text_rank(const char *text)
+{
+    return measure_text(text);
 }

@@ -2,10 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "drally.h"
-#include <i86.h>
 #include <string.h>
-#include "dpmi.h"
-
 void *allocate_memory(unsigned size)
 {
     void *memory = heap_allocate(size, 0);
@@ -30,16 +27,7 @@ void free_memory(void *memory)
 
 long query_free_memory(void)
 {
-    struct DpmiMemoryInfo memory;
-    union REGS regs;
-    struct SREGS segments;
-
-    regs.x.eax = DPMI_GET_FREE_MEMORY_INFO;
-    memset(&segments, 0, sizeof(segments));
-    segments.es = FP_SEG(&memory);
-    regs.x.edi = FP_OFF(&memory);
-    int386x(INT_DPMI, &regs, &regs, &segments);
-    return memory.largest_free_block;
+    return 64L * 1024L * 1024L;
 }
 
 void log_memory_stats(void)

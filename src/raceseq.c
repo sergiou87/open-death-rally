@@ -79,7 +79,8 @@ extern int steroid_mission_result;
 extern int hit_mission_result;
 extern int music_volume;
 extern int selected_track_count;
-extern int current_mp_track_index;
+extern int network_track_index;
+#define current_mp_track_index network_track_index
 extern int race_exit_requested;
 extern int race_cash_award;
 extern int race_bonus_award;
@@ -113,7 +114,7 @@ void draw_panel_strip(void);
 void blink_waiting_prompt(void);
 void show_multiplayer_results_screen(void);
 void queue_random_quote(void);
-void *allocate_memory(int size);
+void *allocate_memory(unsigned size);
 void free_memory(void *ptr);
 void bpa_read(const char *archive, void *dst, const char *entry);
 void run_race(int player_index, int car_count);
@@ -121,20 +122,13 @@ void broadcast_network_tick(void);
 
 #define RS_CANCEL        (*(volatile int *)&menu_cancel_requested)
 
-int _pa(int x);
-#pragma aux _pa = "" parm nomemory [eax] value [eax] modify nomemory exact [];
-int _pd(int x);
-#pragma aux _pd = "" parm nomemory [edx] value [edx] modify nomemory exact [];
-int _ps(int x);
-#pragma aux _ps = "" parm nomemory [esi] value [esi] modify nomemory exact [];
-unsigned char *_pap(unsigned char *x);
-#pragma aux _pap = "" parm nomemory [eax] value [eax] modify nomemory exact [];
-int _pi(int x);
-#pragma aux _pi = "" parm nomemory [edi] value [edi] modify nomemory exact [];
-int _g0(void);
-#pragma aux _g0 = "" value [eax] modify exact [];
-void _g1(int x);
-#pragma aux _g1 = "" parm [eax] modify exact [];
+static inline int _pa(int x) { return (int)x; }
+static inline int _pd(int x) { return (int)x; }
+static inline int _ps(int x) { return (int)x; }
+static inline unsigned char * _pap(unsigned char *x) { return (unsigned char *)x; }
+static inline int _pi(int x) { return (int)x; }
+static inline int _g0(void) { return (int)0; }
+static inline void _g1(int x) { (void)x; }
 #define RS_SEGS_1()   do { _g1(_g0()); } while (0)
 #define RS_SEGS_2()   do { RS_SEGS_1(); RS_SEGS_1(); } while (0)
 #define RS_SEGS_4()   do { RS_SEGS_2(); RS_SEGS_2(); } while (0)

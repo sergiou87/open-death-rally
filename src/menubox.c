@@ -25,18 +25,12 @@ void draw_price_text(const char *text, int offset)
     }
 }
 
-unsigned char gen_u1(void);
-#pragma aux gen_u1 = "" value [cl] modify exact [cl];
-void use_u1(unsigned char x);
-#pragma aux use_u1 = "" parm nomemory [cl] modify exact [cl];
-unsigned short gen_u2(void);
-#pragma aux gen_u2 = "" value [cx] modify exact [cx];
-void use_u2(unsigned short x);
-#pragma aux use_u2 = "" parm nomemory [cx] modify exact [cx];
-unsigned gen_u4(void);
-#pragma aux gen_u4 = "" value [ecx] modify exact [ecx];
-void use_u4(unsigned x);
-#pragma aux use_u4 = "" parm nomemory [ecx] modify exact [ecx];
+static inline unsigned char gen_u1(void) { return (unsigned char)0; }
+static inline void use_u1(unsigned char x) { (void)x; }
+static inline unsigned short gen_u2(void) { return (unsigned short)0; }
+static inline void use_u2(unsigned short x) { (void)x; }
+static inline unsigned gen_u4(void) { return (unsigned)0; }
+static inline void use_u4(unsigned x) { (void)x; }
 void draw_menu_text(const char *text, int offset)
 {
     int width = (unsigned char)notice_font_widths[0];
@@ -172,44 +166,25 @@ void draw_menu_text(const char *text, int offset)
     s13 = gen_u2(); use_u2(s13);
 }
 
-int to_eax(int v);
-#pragma aux to_eax = "" parm nomemory [eax] value [eax] modify nomemory exact [eax];
-int to_ebx0(int v);
-#pragma aux to_ebx0 = "" parm nomemory [ebx] value [ebx] modify nomemory exact [];
-int to_ebx_d(int v);
-#pragma aux to_ebx_d = "" parm nomemory [ebx] value [ebx] modify nomemory exact [edx];
-int to_ecx0(int v);
-#pragma aux to_ecx0 = "" parm nomemory [ecx] value [ecx] modify nomemory exact [];
-int to_edx(int v);
-#pragma aux to_edx = "" parm nomemory [edx] value [edx] modify nomemory exact [edx];
-int to_edx0(int v);
-#pragma aux to_edx0 = "" parm nomemory [edx] value [edx] modify nomemory exact [];
-int to_esi(int v);
-#pragma aux to_esi = "" parm nomemory [esi] value [esi] modify nomemory exact [esi];
-int to_esi0(int v);
-#pragma aux to_esi0 = "" parm nomemory [esi] value [esi] modify nomemory exact [];
-int to_esi_after_edi(int s, int t);
-#pragma aux to_esi_after_edi = "" parm nomemory [esi] [edi] value [esi] modify nomemory exact [];
-int to_edi(int v);
-#pragma aux to_edi = "" parm nomemory [edi] value [edi] modify nomemory exact [edi];
-int to_edi0(int v);
-#pragma aux to_edi0 = "" parm nomemory [edi] value [edi] modify nomemory exact [];
-unsigned char *p_eax(unsigned char *v);
-#pragma aux p_eax = "" parm nomemory [eax] value [eax] modify nomemory exact [eax];
-unsigned char *p_eax0(unsigned char *v);
-#pragma aux p_eax0 = "" parm nomemory [eax] value [eax] modify nomemory exact [];
-unsigned char *p_ebx(unsigned char *v);
-#pragma aux p_ebx = "" parm nomemory [ebx] value [ebx] modify nomemory exact [ebx];
-unsigned char *p_ebx0(unsigned char *v);
-#pragma aux p_ebx0 = "" parm nomemory [ebx] value [ebx] modify nomemory exact [];
-unsigned char *p_ecx(unsigned char *v);
-#pragma aux p_ecx = "" parm nomemory [ecx] value [ecx] modify nomemory exact [ecx];
-unsigned char *p_esi(unsigned char *v);
-#pragma aux p_esi = "" parm nomemory [esi] value [esi] modify nomemory exact [esi];
-int gen_eax(void);
-#pragma aux gen_eax = "" parm nomemory [] value [eax] modify exact [eax];
-void sink_eax(int v);
-#pragma aux sink_eax = "" parm nomemory [eax] modify exact [eax];
+static inline int to_eax(int v) { return (int)v; }
+static inline int to_ebx0(int v) { return (int)v; }
+static inline int to_ebx_d(int v) { return (int)v; }
+static inline int to_ecx0(int v) { return (int)v; }
+static inline int to_edx(int v) { return (int)v; }
+static inline int to_edx0(int v) { return (int)v; }
+static inline int to_esi(int v) { return (int)v; }
+static inline int to_esi0(int v) { return (int)v; }
+static inline int to_esi_after_edi(int s, int t) { (void)s; (void)t; return (int)0; }
+static inline int to_edi(int v) { return (int)v; }
+static inline int to_edi0(int v) { return (int)v; }
+static inline unsigned char * p_eax(unsigned char *v) { return (unsigned char *)v; }
+static inline unsigned char * p_eax0(unsigned char *v) { return (unsigned char *)v; }
+static inline unsigned char * p_ebx(unsigned char *v) { return (unsigned char *)v; }
+static inline unsigned char * p_ebx0(unsigned char *v) { return (unsigned char *)v; }
+static inline unsigned char * p_ecx(unsigned char *v) { return (unsigned char *)v; }
+static inline unsigned char * p_esi(unsigned char *v) { return (unsigned char *)v; }
+static inline int gen_eax(void) { return (int)0; }
+static inline void sink_eax(int v) { (void)v; }
 void draw_menu_box(int x, int y, int width, int height, int style)
 {
     volatile int h40;

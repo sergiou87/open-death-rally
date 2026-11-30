@@ -2,7 +2,8 @@
 #define VGA_H
 
 /* VGA hardware ports and linear framebuffer */
-#define VGA_FRAMEBUFFER         ((unsigned char *)0xa0000)
+extern unsigned char *sdl_vga_framebuffer;
+#define VGA_FRAMEBUFFER         (sdl_vga_framebuffer)
 #define VGA_DAC_READ_INDEX      0x3c7
 #define VGA_DAC_WRITE_INDEX     0x3c8
 #define VGA_DAC_DATA            0x3c9

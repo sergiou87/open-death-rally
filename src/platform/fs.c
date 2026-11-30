@@ -1,3 +1,4 @@
+#define DRALLY_PLATFORM_FS_IMPL
 #include "platform.h"
 #include "bpa.h"
 #include "drally.h"
@@ -8,6 +9,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+
+#undef fopen
+#undef open
 
 #ifdef _WIN32
 #include <io.h>
@@ -203,20 +207,20 @@ long platform_filelength(int fd)
     return (long)st.st_size;
 }
 
-int get_file_length(const char *path)
+long get_file_length(const char *path)
 {
     FILE *fp = platform_fopen(path, "rb");
     long len;
 
     if (!fp)
-        return -1;
+        return -1L;
     fseek(fp, 0, SEEK_END);
     len = ftell(fp);
     fclose(fp);
-    return (int)len;
+    return len;
 }
 
-int get_menu_file_length(const char *path)
+long get_menu_file_length(const char *path)
 {
     return get_file_length(path);
 }
@@ -287,45 +291,4 @@ void bpa_read(const char *archive_name, void *dest, const char *entry_name)
 
     fprintf(stderr, "bpa_read: entry '%s' not found in '%s'\n", entry_name, archive_name);
     fclose(fp);
-}
-
-int bpa_entry_size(const char *archive_name, const char *entry_name)
-{
-    FILE *fp;
-    unsigned char count_buf[4];
-    unsigned int count;
-    unsigned int i;
-
-    fp = platform_fopen(archive_name, "rb");
-    if (!fp)
-        return -1;
-
-    if (fread(count_buf, 1, 4, fp) != 4) {
-        fclose(fp);
-        return -1;
-    }
-    count = read_u32_le(count_buf);
-    if (count > 255)
-        count = 255;
-
-    for (i = 0; i < count; ++i) {
-        unsigned char raw[17];
-        char name[14];
-        unsigned int size;
-
-        if (fread(raw, 1, 17, fp) != 17)
-            break;
-        memcpy(name, raw, 13);
-        name[13] = '\0';
-        decrypt_bpa_name(name);
-        size = read_u32_le(raw + 13);
-
-        if (stricmp(name, entry_name) == 0) {
-            fclose(fp);
-            return (int)size;
-        }
-    }
-
-    fclose(fp);
-    return -1;
 }

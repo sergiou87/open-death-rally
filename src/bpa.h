@@ -1,12 +1,12 @@
 #ifndef BPA_H
 #define BPA_H
 
-#pragma pack(__push,1)
+#pragma pack(push, 1)
 struct BpaEntry {
     char name[13];
     int size;
 };
-#pragma pack(__pop)
+#pragma pack(pop)
 
 extern struct BpaEntry bpa_directory[255];
 extern struct BpaEntry required_game_files[14];

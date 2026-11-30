@@ -115,8 +115,8 @@ unsigned char detect_sound_device(unsigned char device, unsigned short port,
     return device ? 0x13 : 0;
 }
 
-void apply_sound_device(unsigned char device, unsigned short port,
-                        unsigned char irq, unsigned char dma)
+unsigned char apply_sound_device(unsigned char device, unsigned short port,
+                                   unsigned char irq, unsigned char dma)
 {
     (void)port;
     (void)irq;
@@ -125,13 +125,14 @@ void apply_sound_device(unsigned char device, unsigned short port,
     if (device == 0) {
         sound_device = 0;
         sound_output_ready = 0;
-        return;
+        return 0;
     }
 
     sound_device = 0x13;
     sound_rate = DRALLY_AUDIO_RATE;
     soft_mixer_16bit = 1;
     sound_output_ready = g_audio_opened ? 1 : 0;
+    return sound_output_ready;
 }
 
 void select_sound_configuration(void)
@@ -141,10 +142,10 @@ void select_sound_configuration(void)
     unsigned char irq = 7;
     unsigned char dma = 1;
 
-    sound_card_type = card;
-    sound_io_port = port;
-    sound_irq_line = irq;
-    sound_dma_channel = dma;
+    sound_device = card;
+    sound_port = port;
+    sound_irq = irq;
+    sound_dma = dma;
 
     set_sound_rate(DRALLY_AUDIO_RATE);
     set_sound_option(1);
@@ -152,7 +153,7 @@ void select_sound_configuration(void)
     configure_sound(card, port, irq, dma);
 }
 
-void activate_mixer_device(void)
+static void platform_audio_start_playback(void)
 {
     if (!g_audio_opened)
         platform_audio_init();
@@ -164,89 +165,54 @@ void activate_mixer_device(void)
     }
     soft_mixer_16bit = 1;
     soft_mixer_active = 1;
-    sound_output_ready = g_audio_opened ? 1 : 0;
+    g_mixer_paused = 0;
+    g_mixer_playing = g_audio_opened ? 1 : 0;
     platform_audio_unlock();
 }
 
-void release_mixer_device(void)
+static void platform_audio_stop_playback(void)
 {
     platform_audio_lock();
     g_mixer_playing = 0;
     g_mixer_paused = 0;
     soft_mixer_active = 0;
-    if (soft_volume_table) {
-        release_software_mixer_tables();
-        soft_volume_table = NULL;
-        soft_round_table = NULL;
-    }
     platform_audio_unlock();
-}
-
-void start_mixer_playback(void)
-{
-    activate_mixer_device();
-    platform_audio_lock();
-    g_mixer_paused = 0;
-    g_mixer_playing = 1;
-    platform_audio_unlock();
-}
-
-void stop_mixer_playback(void)
-{
-    platform_audio_lock();
-    g_mixer_playing = 0;
-    g_mixer_paused = 0;
-    platform_audio_unlock();
-}
-
-void pause_mixer(void)
-{
-    g_mixer_paused = 1;
-}
-
-void resume_mixer(void)
-{
-    g_mixer_paused = 0;
-}
-
-void start_sound_service(void)
-{
-    if (sound_device && sound_output_ready) {
-        start_mixer_playback();
-    }
-}
-
-void stop_sound_service(void)
-{
-    stop_mixer_playback();
 }
 
 void activate_sound_service(void)
 {
-    start_sound_service();
+    if (sound_device && sound_output_ready) {
+        platform_audio_start_playback();
+    }
 }
 
 void deactivate_sound_service(void)
 {
-    stop_sound_service();
+    platform_audio_stop_playback();
 }
 
-unsigned get_mixer_output_rate(void)
-{
-    return sound_rate ? sound_rate : DRALLY_AUDIO_RATE;
-}
-
-unsigned get_mixer_channel_position(unsigned voice)
-{
-    return get_software_mixer_position(voice);
-}
-
-/* Stubs for GUS-only symbols still referenced by mixctl.c / mixer.c */
-void configure_gus_voices(int voices) { (void)voices; }
-int probe_gus_memory(void) { return 0; }
+/* Stubs for DOS hardware audio backends (replaced by SDL2_mixer callback above) */
+int soft_mixer_active = 0;
+void configure_gus_voices(unsigned char voices) { (void)voices; }
+unsigned probe_gus_memory(void) { return 0; }
 void gus_upload_dram(unsigned addr, const void *src, unsigned len) { (void)addr; (void)src; (void)len; }
 unsigned encode_word_sample_address(unsigned addr) { return addr; }
 void service_gus_channels(void) {}
+unsigned gus_get_relative_position(unsigned voice) { (void)voice; return 0; }
+void cycle_sound_debug_palette(void) {}
+void initialize_sound_backend_01(void) {}
+void initialize_sound_backend_02(void) {}
+void initialize_sound_backend_sb(void) {}
+void start_sound_backend_01(void) { platform_audio_start_playback(); }
+void start_sound_backend_02(void) { platform_audio_start_playback(); }
+void start_sound_backend_20(unsigned mode) { (void)mode; platform_audio_start_playback(); }
+void start_sound_backend_21(void) { platform_audio_start_playback(); }
+void start_sound_backend_sb(void) { platform_audio_start_playback(); }
+void stop_sound_backend_01(void) { platform_audio_stop_playback(); }
+void stop_sound_backend_02(void) { platform_audio_stop_playback(); }
+void stop_sound_backend_20(void) { platform_audio_stop_playback(); }
+void stop_sound_backend_21(void) { platform_audio_stop_playback(); }
+void stop_sound_backend_sb(void) { platform_audio_stop_playback(); }
 void driver_fatal_error(int code, ...)
 {
     fprintf(stderr, "Open Death Rally fatal error %d\n", code);

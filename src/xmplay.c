@@ -51,8 +51,10 @@ struct XmEnvState {
 };
 #pragma pack(pop)
 
-extern volatile unsigned char xm_tick_flag_a;
-extern unsigned char xm_tick_lock;
+extern volatile unsigned char s3m_row_triggered;
+extern unsigned char s3m_paused_flag;
+#define xm_tick_flag_a s3m_row_triggered
+#define xm_tick_lock s3m_paused_flag
 extern unsigned char xm_instrument_present[256];
 extern struct XmInstrumentData **xm_instruments;
 extern int xm_pattern_count;
@@ -107,78 +109,42 @@ extern unsigned char *xm_pattern_ptr;
 #define XM_ABS(v) ((v) > 0 ? (v) : -(v))
 
 /* Zero-byte Watcom 10.6 register/scheduling constraint annotations */
-extern void _ca(void);
-#pragma aux _ca = "" parm nomemory [] modify nomemory exact [eax];
-extern void _cb(void);
-#pragma aux _cb = "" parm nomemory [] modify nomemory exact [ebx];
-extern void _cbs(void);
-#pragma aux _cbs = "" parm nomemory [] modify nomemory exact [ebx esi];
-extern void _cc(void);
-#pragma aux _cc = "" parm nomemory [] modify nomemory exact [ecx];
-extern void _cd(void);
-#pragma aux _cd = "" parm nomemory [] modify nomemory exact [edx];
-extern void _cp(void);
-#pragma aux _cp = "" parm nomemory [] modify nomemory exact [ebp];
-extern void _cs(void);
-#pragma aux _cs = "" parm nomemory [] modify nomemory exact [esi];
-extern int _g0c(void);
-#pragma aux _g0c = "" parm nomemory [] value [ecx] modify nomemory exact [];
-extern void _g1c(int);
-#pragma aux _g1c = "" parm nomemory [ecx] modify nomemory exact [];
-extern void _k_adi(void);
-#pragma aux _k_adi = "" parm nomemory [] modify nomemory exact [eax edx edi];
-extern void _k_b(void);
-#pragma aux _k_b = "" parm nomemory [] modify nomemory exact [ebx];
-extern void _m_c(void);
-#pragma aux _m_c = "" modify nomemory exact [ecx];
-extern void _m_d(void);
-#pragma aux _m_d = "" modify nomemory exact [edx];
-extern void _nop(void);
-#pragma aux _nop = "" parm nomemory [] modify nomemory exact [];
-extern struct XmInstrumentData **_pa_in(struct XmInstrumentData **x);
-#pragma aux _pa_in = "" parm nomemory [eax] value [eax] modify nomemory exact [];
-extern unsigned char _pal(unsigned char);
-#pragma aux _pal = "" parm nomemory [al] value [al] modify nomemory exact [];
-extern unsigned short _pax(unsigned short);
-#pragma aux _pax = "" parm nomemory [ax] value [ax] modify nomemory exact [];
-extern unsigned char _pbl(unsigned char);
-#pragma aux _pbl = "" parm nomemory [bl] value [bl] modify nomemory exact [];
-extern unsigned char _pbl_u8(unsigned char x);
-#pragma aux _pbl_u8 = "" parm nomemory [bl] value [bl] modify nomemory exact [];
-extern void *_pd_ip(void *x);
-#pragma aux _pd_ip = "" parm nomemory [edx] value [edx] modify nomemory exact [];
-extern void _u_fs_d(unsigned short *);
-#pragma aux _u_fs_d = "" parm nomemory [edx] modify nomemory exact [];
-extern void _u_in_d(struct XmInstrumentData **);
-#pragma aux _u_in_d = "" parm nomemory [edx] modify nomemory exact [];
-extern void _u_ip_a(struct XmInstrumentData *);
-#pragma aux _u_ip_a = "" parm nomemory [eax] modify nomemory exact [];
-extern void _u_pp_d(unsigned char **);
-#pragma aux _u_pp_d = "" parm nomemory [edx] modify nomemory exact [];
-extern void _u_pr_b(unsigned short *);
-#pragma aux _u_pr_b = "" parm nomemory [ebx] modify nomemory exact [];
-extern void _u_sp_d(struct XmSampleHeader **);
-#pragma aux _u_sp_d = "" parm nomemory [edx] modify nomemory exact [];
-extern void _ua(int);
-#pragma aux _ua = "" parm nomemory [eax] modify nomemory exact [];
-extern void _ua_i(int);
-#pragma aux _ua_i = "" parm nomemory [eax] modify nomemory exact [];
-extern void _ua_nm(int);
-#pragma aux _ua_nm = "" parm nomemory [eax] modify nomemory exact [];
-extern void _ual(unsigned char);
-#pragma aux _ual = "" parm nomemory [al] modify nomemory exact [];
-extern void _uax_w(unsigned short);
-#pragma aux _uax_w = "" parm nomemory [ax] modify nomemory exact [];
-extern void _ub_i(int);
-#pragma aux _ub_i = "" parm nomemory [ebx] modify nomemory exact [];
-extern void _uc_i(int);
-#pragma aux _uc_i = "" parm nomemory [ecx] modify nomemory exact [];
-extern void _ud_i_nm(int x);
-#pragma aux _ud_i_nm = "" parm nomemory [edx] modify nomemory exact [];
-extern void _udl(unsigned char);
-#pragma aux _udl = "" parm nomemory [dl] modify nomemory exact [];
-extern void _usi_i_nm(int x);
-#pragma aux _usi_i_nm = "" parm nomemory [esi] modify nomemory exact [];
+static inline void _ca(void) {}
+static inline void _cb(void) {}
+static inline void _cbs(void) {}
+static inline void _cc(void) {}
+static inline void _cd(void) {}
+static inline void _cp(void) {}
+static inline void _cs(void) {}
+static inline int _g0c(void) { return (int)0; }
+static inline void _g1c(int _x) { (void)_x; }
+static inline void _k_adi(void) {}
+static inline void _k_b(void) {}
+static inline void _m_c(void) {}
+static inline void _m_d(void) {}
+static inline void _nop(void) {}
+static inline struct XmInstrumentData ** _pa_in(struct XmInstrumentData **x) { return (struct XmInstrumentData **)x; }
+static inline unsigned char _pal(unsigned char _x) { return (unsigned char)_x; }
+static inline unsigned short _pax(unsigned short _x) { return (unsigned short)_x; }
+static inline unsigned char _pbl(unsigned char _x) { return (unsigned char)_x; }
+static inline unsigned char _pbl_u8(unsigned char x) { return (unsigned char)x; }
+static inline void * _pd_ip(void *x) { return (void *)x; }
+static inline void _u_fs_d(unsigned short * _x) { (void)_x; }
+static inline void _u_in_d(struct XmInstrumentData ** _x) { (void)_x; }
+static inline void _u_ip_a(struct XmInstrumentData * _x) { (void)_x; }
+static inline void _u_pp_d(unsigned char ** _x) { (void)_x; }
+static inline void _u_pr_b(unsigned short * _x) { (void)_x; }
+static inline void _u_sp_d(struct XmSampleHeader ** _x) { (void)_x; }
+static inline void _ua(int _x) { (void)_x; }
+static inline void _ua_i(int _x) { (void)_x; }
+static inline void _ua_nm(int _x) { (void)_x; }
+static inline void _ual(unsigned char _x) { (void)_x; }
+static inline void _uax_w(unsigned short _x) { (void)_x; }
+static inline void _ub_i(int _x) { (void)_x; }
+static inline void _uc_i(int _x) { (void)_x; }
+static inline void _ud_i_nm(int x) { (void)x; }
+static inline void _udl(unsigned char _x) { (void)_x; }
+static inline void _usi_i_nm(int x) { (void)x; }
 
 void update_xm_music(void)
 {
@@ -731,7 +697,7 @@ void update_xm_music(void)
                 case 1:
                     if (!param)
                         param = (unsigned char)((xm_fx_param[ch] & 0x0f) | 0x10);
-                    if (((int *)(((int)(&xm_period[ch])) | (_cb(), 0)))[0] >= (param & 0x0f) + 1)
+                    if (xm_period[ch] >= (param & 0x0f) + 1)
                         xm_period[ch] -= param & 0x0f;
                     else
                         xm_period[ch] = 1;
@@ -1187,13 +1153,13 @@ void update_xm_music(void)
                 if (x1 != x0)
                     y0 = (xm_env[ch].vol_tick * y1 + (x1 - x0 - xm_env[ch].vol_tick) * y0) / (x1 - x0);
                 do {
-                    if (!((xm_instruments[((unsigned short *)(((int)(&xm_inst[ch])) | (_cd(), 0)))[0] + (_ca(), 0)]->vol_type & 2) && !xm_env[ch].key_off
+                    if (!((xm_instruments[xm_inst[ch]]->vol_type & 2) && !xm_env[ch].key_off
                           && xm_env[ch].vol_point == xm_instruments[xm_inst[ch]]->vol_sustain_point)) {
                         if (++xm_env[ch].vol_tick >= x1 - x0) {
                             if (xm_instruments[xm_inst[ch]]->vol_type & 4) {
-                                ((struct XmEnvState *)(((int)(&xm_env[ch])) | (_cd(), 0)))->vol_tick = 0;
+                                xm_env[ch].vol_tick = 0;
                                 if (++xm_env[ch].vol_point >= xm_instruments[xm_inst[ch]]->vol_loop_end)
-                                    { int _k = xm_inst[ch]; xm_env[(_ca(), ch)].vol_point = ((unsigned char *)(((int)(&xm_instruments[_k]->vol_loop_start)) | (_uc_i(_k), _m_d(), 0)))[0]; }
+                                    xm_env[ch].vol_point = xm_instruments[xm_inst[ch]]->vol_loop_start;
                             } else {
                                 if (++xm_env[ch].vol_point >= xm_instruments[xm_inst[ch]]->vol_point_count) {
                                     xm_env[ch].vol_point -= 1;
@@ -1226,12 +1192,12 @@ void update_xm_music(void)
                     if (!(((_cd(), xm_instruments)[xm_inst[ch]]->pan_type & 2) && !xm_env[ch].key_off
                           && xm_env[ch].pan_point == xm_instruments[xm_inst[ch]]->pan_sustain_point)) {
                         if (++xm_env[ch].pan_tick >= x1 - x0) {
-                            if (xm_instruments[(xm_inst[ch] | (_cd(), 0))]->pan_type & 4) {
-                                ((struct XmEnvState *)(((int)(&xm_env[ch])) | (_cc(), 0)))->pan_tick = 0;
-                                if (((unsigned char *)(((int)(&xm_instruments[xm_inst[ch]]->pan_loop_end)) | (_cd(), 0)))[0] <= ++xm_env[ch].pan_point)
-                                    { int _v = xm_instruments[xm_inst[ch]]->pan_loop_start; ((struct XmEnvState *)(((int)(&xm_env[ch])) | (_m_c(), 0)))->pan_point = _v; _ua_i(_v); }
+                            if (xm_instruments[xm_inst[ch]]->pan_type & 4) {
+                                xm_env[ch].pan_tick = 0;
+                                if (xm_instruments[xm_inst[ch]]->pan_loop_end <= ++xm_env[ch].pan_point)
+                                    xm_env[ch].pan_point = xm_instruments[xm_inst[ch]]->pan_loop_start;
                             } else {
-                                if (++xm_env[ch].pan_point >= xm_instruments[((unsigned short *)(((int)(&xm_inst[ch])) | (_cd(), 0)))[0]]->pan_point_count) {
+                                if (++xm_env[ch].pan_point >= xm_instruments[xm_inst[ch]]->pan_point_count) {
                                     xm_env[ch].pan_point -= 1;
                                     xm_env[ch].pan_tick -= 1;
                                 } else {
@@ -1255,7 +1221,7 @@ void update_xm_music(void)
                 if (xm_instruments[xm_inst[ch]]->vib_sweep > xm_env[ch].vib_sweep_pos)
                     xm_env[ch].vib_sweep_pos++;
                 if (xm_temp_period[ch] == -1)
-                    base_period = ((int *)(((int)(&xm_period[ch])) | (_cb(), 0)))[0];
+                    base_period = xm_period[ch];
                 else
                     base_period = xm_temp_period[ch];
                 switch (xm_instruments[xm_inst[ch]]->vib_type & 3) {
@@ -1278,8 +1244,8 @@ void update_xm_music(void)
                 if (xm_env[ch].vib_pos >= 0x40)
                     xm_env[ch].vib_pos -= 0x40;
                 mixer_channel_pitch[ch] = tracker_period_to_rate(
-                    base_period + (xm_instruments[xm_inst[ch] | (_ca(), 0)]->vib_sweep > 0
-                        ? (delta * xm_env[ch].vib_sweep_pos) / ((unsigned char *)(((int)(&xm_instruments[xm_inst[ch]]->vib_sweep)) | (_cc(), 0)))[0]
+                    base_period + (xm_instruments[xm_inst[ch]]->vib_sweep > 0
+                        ? (delta * xm_env[ch].vib_sweep_pos) / xm_instruments[xm_inst[ch]]->vib_sweep
                         : delta));
                 _g1c(_g0c());
             }

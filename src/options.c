@@ -6,7 +6,6 @@
 #include "cfgdefs.h"
 #include "network.h"
 #include "controls.h"
-#include <conio.h>
 #include "blit.h"
 #include "profile.h"
 #include "palette.h"
@@ -17,18 +16,7 @@
 #include "blit.h"
 #include "soundcfg.h"
 
-int measure_text(const char *text)
-{
-    int index, width;
-    width = 0;
-    index = 0;
-    for (; index < strlen(text); (++index)) {
-        {
-            width += font_widths[(unsigned char)(text[index])] & 0xff;
-        }
-    }
-    return width / 1;
-}
+/* measure_text is defined in shopgfx.c */
 
 int check_serial_port(int port)
 {
@@ -993,22 +981,14 @@ void draw_track_records(int track)
     }
 }
 extern char difficulty_labels[3][24];
-unsigned char gen_u1(void);
-#pragma aux gen_u1 = "" value [cl] modify exact [cl];
-void use_u1(unsigned char x);
-#pragma aux use_u1 = "" parm nomemory [cl] modify exact [cl];
-unsigned short gen_u2(void);
-#pragma aux gen_u2 = "" value [cx] modify exact [cx];
-void use_u2(unsigned short x);
-#pragma aux use_u2 = "" parm nomemory [cx] modify exact [cx];
-unsigned gen_u4(void);
-#pragma aux gen_u4 = "" value [ecx] modify exact [ecx];
-void use_u4(unsigned x);
-#pragma aux use_u4 = "" parm nomemory [ecx] modify exact [ecx];
-double gen_u8(void);
-#pragma aux gen_u8 = "" value [8087] modify exact [8087];
-void use_u8(double x);
-#pragma aux use_u8 = "" parm nomemory [8087] modify exact [8087];
+static inline unsigned char gen_u1(void) { return (unsigned char)0; }
+static inline void use_u1(unsigned char x) { (void)x; }
+static inline unsigned short gen_u2(void) { return (unsigned short)0; }
+static inline void use_u2(unsigned short x) { (void)x; }
+static inline unsigned gen_u4(void) { return (unsigned)0; }
+static inline void use_u4(unsigned x) { (void)x; }
+static inline double gen_u8(void) { return (double)0; }
+static inline void use_u8(double x) { (void)x; }
 void show_game_completion(void)
 {
     char text[40];
@@ -1131,21 +1111,14 @@ void play_ending_sequence(void)
     start_sound_playback();
     set_sound_toggle(1);
 }
-#pragma aux reg_avoid_edi = "" modify nomemory exact [edi];
-#pragma aux gen_u1 = "" value [al] modify nomemory exact [al];
-#pragma aux use_u1 = "" parm [al] modify nomemory exact [al];
-#pragma aux gen_u4 = "" value [eax] modify nomemory exact [eax];
-#pragma aux use_u4 = "" parm [eax] modify nomemory exact [eax];
-#pragma aux gen_u8 = "" value [8087] modify nomemory exact [8087];
-#pragma aux use_u8 = "" parm [8087] modify nomemory exact [8087];
 #ifdef __WATCOMC__
 #pragma aux copy_menu_words_sd = DWORD_RECTANGLE_CODE("add ebx,640") \
     parm [esi] [ebx] [edx] [ecx] modify [eax ebx ecx edx esi];
-void reg_avoid_edi(void);
+static inline void reg_avoid_edi(void) {}
 void copy_menu_words_sd(const unsigned char *source, unsigned char *destination,
                         unsigned width, unsigned height);
 #else
-void reg_avoid_edi(void);
+static inline void reg_avoid_edi(void) {}
 static void copy_menu_words_sd(const unsigned char *source, unsigned char *destination,
                                unsigned width, unsigned height)
 {
@@ -1380,32 +1353,18 @@ int read_network_message(unsigned char *data, int kind)
 }
 extern int menu_chat_active;
 extern int chat_prefix_width;
-#pragma aux gen_u2 = "" value [ax] modify nomemory exact [ax];
-#pragma aux use_u2 = "" parm [ax] modify nomemory exact [ax];
-#pragma aux reg_avoid_eax = "" modify nomemory exact [eax];
-#pragma aux reg_bar_eax = "" modify exact [eax];
-#pragma aux reg_avoid_ecx_edx = "" modify nomemory exact [ecx edx];
-#pragma aux reg_avoid_bcd = "" modify nomemory exact [ebx ecx edx];
-#pragma aux reg_avoid_cx_di = "" modify nomemory exact [ecx edi];
-#pragma aux reg_avoid_cx_si = "" modify nomemory exact [ecx esi];
-#pragma aux reg_only_esi = "" modify nomemory exact [eax ebx ecx edi];
-#pragma aux reg_use_esi = "" parm [esi] modify nomemory exact [];
-#pragma aux reg_use_ecx = "" parm [ecx] modify nomemory exact [];
-#pragma aux reg_use_ebx = "" parm [ebx] modify nomemory exact [];
-#pragma aux keep_c_esi = "" parm [esi] value [esi] modify nomemory exact [];
-#pragma aux keep_u4_cx = "" parm [ecx] value [ecx] modify nomemory exact [];
-void reg_avoid_eax(void);
-void reg_bar_eax(void);
-void reg_avoid_ecx_edx(void);
-void reg_avoid_bcd(void);
-void reg_avoid_cx_di(void);
-void reg_avoid_cx_si(void);
-void reg_only_esi(void);
-void reg_use_esi(const char *x);
-void reg_use_ecx(unsigned x);
-void reg_use_ebx(const char *x);
-char *keep_c_esi(char *p);
-unsigned keep_u4_cx(unsigned x);
+static inline void reg_avoid_eax(void) {}
+static inline void reg_bar_eax(void) {}
+static inline void reg_avoid_ecx_edx(void) {}
+static inline void reg_avoid_bcd(void) {}
+static inline void reg_avoid_cx_di(void) {}
+static inline void reg_avoid_cx_si(void) {}
+static inline void reg_only_esi(void) {}
+static inline void reg_use_esi(const char *x) { (void)x; }
+static inline void reg_use_ecx(unsigned x) { (void)x; }
+static inline void reg_use_ebx(const char *x) { (void)x; }
+static inline char * keep_c_esi(char *p) { return (char *)p; }
+static inline unsigned keep_u4_cx(unsigned x) { return (unsigned)x; }
 void show_menu_chat(void)
 {
     char input[152];
@@ -1560,16 +1519,10 @@ void show_menu_chat(void)
                     reg_only_esi();
                     memcpy(menu_screen_buffer + row * 640 + 12, s + row * 640 + 12, 610);
                 }
-                offset = keep_u4_cx((unsigned)menu_text[0]);
-                text = (const char *)offset + 150;
                 for (i = 0; i < 21; ++i) {
-                    strcpy((char *)offset, text);
-                    offset += 150;
+                    strcpy(menu_text[i], menu_text[i + 1]);
                     menu_item_states[i] = menu_item_states[i + 1];
-                    text += 150;
                 }
-                reg_use_ecx(offset);
-                reg_use_ebx(text);
                 strcpy(menu_text[21], "<");
                 strcat(menu_text[21], player_profiles[current_profile].name);
                 strcat(menu_text[21], "> ");

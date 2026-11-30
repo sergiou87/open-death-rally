@@ -22,22 +22,14 @@ static void copy_menu_frame_words_sd(const unsigned char *source, unsigned char 
 }
 #endif
 
-int ga(void);
-void ua(int x);
-int gi(void);
-void ui(int x);
-signed char gab(void);
-void uab(signed char x);
-short gaw(void);
-void uaw(short x);
-#pragma aux ga = "" value [eax] modify nomemory exact [eax];
-#pragma aux ua = "" parm nomemory [eax] modify nomemory exact [];
-#pragma aux gi = "" value [edi] modify nomemory exact [edi];
-#pragma aux ui = "" parm nomemory [edi] modify nomemory exact [];
-#pragma aux gab = "" value [al] modify nomemory exact [eax];
-#pragma aux uab = "" parm nomemory [al] modify nomemory exact [];
-#pragma aux gaw = "" value [ax] modify nomemory exact [eax];
-#pragma aux uaw = "" parm nomemory [ax] modify nomemory exact [];
+static inline int ga(void) { return (int)0; }
+static inline void ua(int x) { (void)x; }
+static inline int gi(void) { return (int)0; }
+static inline void ui(int x) { (void)x; }
+static inline signed char gab(void) { return (signed char)0; }
+static inline void uab(signed char x) { (void)x; }
+static inline short gaw(void) { return (short)0; }
+static inline void uaw(short x) { (void)x; }
 #define G1B() { signed char _t = gab(); uab(_t); }
 #define G1W() { short _t = gaw(); uaw(_t); }
 #define G1D() { int _t = ga(); ua(_t); }
@@ -359,14 +351,10 @@ G1W();
     return 0;
 }
 
-char *_sh_ebx(char *p);
-#pragma aux _sh_ebx = "" parm nomemory [ebx] value [ebx] modify nomemory exact [];
-char *_sh_ecx(char *p);
-#pragma aux _sh_ecx = "" parm nomemory [ecx] value [ecx] modify nomemory exact [];
-const char *_sh_cebx(const char *p);
-#pragma aux _sh_cebx = "" parm nomemory [ebx] value [ebx] modify nomemory exact [];
-const char *_sh_cecx(const char *p);
-#pragma aux _sh_cecx = "" parm nomemory [ecx] value [ecx] modify nomemory exact [];
+static inline char * _sh_ebx(char *p) { return (char *)p; }
+static inline char * _sh_ecx(char *p) { return (char *)p; }
+static inline const char * _sh_cebx(const char *p) { return (const char *)p; }
+static inline const char * _sh_cecx(const char *p) { return (const char *)p; }
 
 
 
@@ -383,9 +371,9 @@ int wait_network_game(int x, int y, int game)
     draw_bitmap_text(small_font_white, notice_font_widths, "Press ESC to leave netgame",
                      (y + 30) * 640 + x + 40);
     present_menu_buffer();
-    checksum = *(int *)0x46c;
-    for (item = 0; item < 30000; item += 2)
-        checksum += *(unsigned char *)item;
+    checksum = (int)platform_bios_ticks();
+    /* Original DOS code summed low real-mode memory 0..30000 for randomness. */
+    checksum ^= (int)rand();
     request[0] = 1;
     request[1] = checksum;
     request[2] = checksum >> 8;

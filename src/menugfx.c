@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include "drally.h"
 #include "network.h"
-#include <conio.h>
 #include <string.h>
 #include "anim.h"
 #include "soundcfg.h"
@@ -168,26 +167,16 @@ void wait_vga_retrace(void);
     "jnz w2" \
     "sti" \
     modify exact [eax edx];
-unsigned char gen_u1(void);
-#pragma aux gen_u1 = "" parm nomemory [] value [al] modify nomemory exact [al];
-void use_u1(unsigned char x);
-#pragma aux use_u1 = "" parm nomemory [al] modify nomemory exact [al];
-unsigned short gen_u2(void);
-#pragma aux gen_u2 = "" parm nomemory [] value [ax] modify nomemory exact [ax];
-void use_u2(unsigned short x);
-#pragma aux use_u2 = "" parm nomemory [ax] modify nomemory exact [ax];
-unsigned gen_u4(void);
-#pragma aux gen_u4 = "" parm nomemory [] value [ecx] modify nomemory exact [ecx];
-void use_u4(unsigned x);
-#pragma aux use_u4 = "" parm nomemory [ecx] modify nomemory exact [ecx];
-float gen_f4(void);
-#pragma aux gen_f4 = "" parm nomemory [] value [8087] modify nomemory exact [8087];
-void use_f4(float x);
-#pragma aux use_f4 = "" parm nomemory [8087] modify nomemory exact [8087];
-double gen_u8(void);
-#pragma aux gen_u8 = "" parm nomemory [] value [8087] modify nomemory exact [8087];
-void use_u8(double x);
-#pragma aux use_u8 = "" parm nomemory [8087] modify nomemory exact [8087];
+static inline unsigned char gen_u1(void) { return (unsigned char)0; }
+static inline void use_u1(unsigned char x) { (void)x; }
+static inline unsigned short gen_u2(void) { return (unsigned short)0; }
+static inline void use_u2(unsigned short x) { (void)x; }
+static inline unsigned gen_u4(void) { return (unsigned)0; }
+static inline void use_u4(unsigned x) { (void)x; }
+static inline float gen_f4(void) { return (float)0; }
+static inline void use_f4(float x) { (void)x; }
+static inline double gen_u8(void) { return (double)0; }
+static inline void use_u8(double x) { (void)x; }
 #define U1() use_u1(gen_u1())
 #define U2() use_u2(gen_u2())
 #define U4() use_u4(gen_u4())
@@ -280,9 +269,10 @@ void play_animation(const char *filename, unsigned char mode, const char *music,
             outp(VGA_DAC_DATA, animation_palette[j++]);
         }
         if (height == 100)
-            memcpy((void *)0xa3e80, animation_output, 32000);
+            memcpy(VGA_FRAMEBUFFER + 0x3e80, animation_output, 32000);
         else
-            memcpy((void *)0xa3200, animation_output, 38400);
+            memcpy(VGA_FRAMEBUFFER + 0x3200, animation_output, 38400);
+        platform_video_present();
         if (animation_sounds[animation_frame_index] > 0) {
             play_sound_effect((unsigned char)sound_channel, animation_sounds[animation_frame_index],
                               0, MIXER_FULL_VOLUME, 0x10000, 0x8000);
@@ -308,19 +298,7 @@ void play_animation(const char *filename, unsigned char mode, const char *music,
     free_memory(animation_delays);
 }
 
-void log_debug_printf(const char *fmt, ...)
-{
-    char buf[128];
-    va_list ap;
-    FILE *stream;
-
-    va_start(ap, fmt);
-    vsprintf(buf, fmt, ap);
-    va_end(ap);
-    stream = fopen("dr.log", "a");
-    fwrite(buf, 1, strlen(buf), stream);
-    fclose(stream);
-}
+/* log_debug_printf is defined in racemem.c */
 
 
 
@@ -363,24 +341,7 @@ void fatal_multiplayer_error(void)
 
 void detect_video_bank_kind(void)
 {
-    unsigned char rom[400];
-    int index;
-
-    memcpy(rom, (const void *)0xc0000, sizeof(rom));
-    for (index = 0; index < 400; ++index) {
-        if (rom[index] > 0x60 && rom[index] < 0x84) {
-            rom[index] -= 0x20;
-        }
-    }
     video_bank_kind = 0;
-    index = 0;
-    for (; index < 400; ++index) {
-        if (rom[index] == 'C' && rom[index + 1] == 'I'
-            && rom[index + 2] == 'R' && rom[index + 3] == 'R'
-            && rom[index + 4] == 'U' && rom[index + 5] == 'S') {
-            video_bank_kind = 2;
-        }
-    }
 }
 
 void build_menu_color_ramp(float red, float green, float blue)
@@ -830,50 +791,9 @@ void release_ui_buffers(void)
     free_memory(track_accept_snapshot);
 }
 
-void _svb_vesa(int bank);
-#pragma aux _svb_vesa = \
-    "push edx" \
-    "xor bx, bx" \
-    "mov ax, 0x4f05" \
-    "int 0x10" \
-    "pop edx" \
-    "inc bx" \
-    "mov ax, 0x4f05" \
-    "int 0x10" \
-    parm [edx] modify exact [eax ebx edx];
-void _svb_trident(int bank);
-#pragma aux _svb_trident = \
-    "push edx" \
-    "mov al, 0xe" \
-    "mov dx, 0x3c4" \
-    "out dx, al" \
-    "inc dx" \
-    "pop eax" \
-    "xor al, 2" \
-    "out dx, al" \
-    parm [edx] modify exact [eax edx];
-void _svb_cirrus(int bank);
-#pragma aux _svb_cirrus = \
-    "shl dl, 4" \
-    "push edx" \
-    "mov dx, 0x3ce" \
-    "mov al, 9" \
-    "out dx, al" \
-    "inc dx" \
-    "pop eax" \
-    "out dx, al" \
-    "dec dx" \
-    "mov al, 8" \
-    "out dx, al" \
-    parm [edx] modify exact [eax edx];
-
 void select_video_bank(int bank)
 {
-    switch (video_bank_kind) {
-    case 0: _svb_vesa(bank); break;
-    case 1: _svb_trident(bank); break;
-    case 2: _svb_cirrus(bank); break;
-    }
+    (void)bank;
 }
 
 
@@ -899,41 +819,7 @@ int probe_video_bank_alias(void)
     return 0;
 }
 
-void present_title_buffer(void)
-{
-    set_video_bank(0);
-    copy_dwords(VGA_FRAMEBUFFER, menu_screen_buffer, VGA_BANK_DWORDS);
-    set_video_bank(1);
-    copy_dwords(VGA_FRAMEBUFFER, menu_screen_buffer + VGA_BANK_SIZE, VGA_BANK_DWORDS);
-    set_video_bank(2);
-    copy_dwords(VGA_FRAMEBUFFER, menu_screen_buffer + 2 * VGA_BANK_SIZE, VGA_BANK_DWORDS);
-    set_video_bank(3);
-    copy_dwords(VGA_FRAMEBUFFER, menu_screen_buffer + 3 * VGA_BANK_SIZE, VGA_BANK_DWORDS);
-    set_video_bank(4);
-    copy_dwords(VGA_FRAMEBUFFER, menu_screen_buffer + 4 * VGA_BANK_SIZE, VGA_LAST_BANK_DWORDS);
-}
-
-void present_lower_banks(void)
-{
-    set_video_bank(3);
-    copy_dwords(VGA_FRAMEBUFFER, menu_screen_buffer + 3 * VGA_BANK_SIZE, VGA_BANK_DWORDS);
-    set_video_bank(4);
-    copy_dwords(VGA_FRAMEBUFFER, menu_screen_buffer + 4 * VGA_BANK_SIZE, VGA_LAST_BANK_DWORDS);
-}
-
-void present_menu_buffer(void)
-{
-    set_video_bank(0);
-    copy_dwords(VGA_FRAMEBUFFER, menu_screen_buffer, VGA_BANK_DWORDS);
-    set_video_bank(1);
-    copy_dwords(VGA_FRAMEBUFFER, menu_screen_buffer + VGA_BANK_SIZE, VGA_BANK_DWORDS);
-    set_video_bank(2);
-    copy_dwords(VGA_FRAMEBUFFER, menu_screen_buffer + 2 * VGA_BANK_SIZE, VGA_BANK_DWORDS);
-    set_video_bank(3);
-    copy_dwords(VGA_FRAMEBUFFER, menu_screen_buffer + 3 * VGA_BANK_SIZE, VGA_BANK_DWORDS);
-    set_video_bank(4);
-    copy_dwords(VGA_FRAMEBUFFER, menu_screen_buffer + 4 * VGA_BANK_SIZE, VGA_LAST_BANK_DWORDS);
-}
+/* present_title_buffer, present_lower_banks, present_menu_buffer are in platform/video_sdl.c */
 
 void draw_bitmap_text(const unsigned char *font, const char *widths,
                       const char *text, int offset)

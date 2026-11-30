@@ -11,8 +11,7 @@
 #include "palette.h"
 #include "soundcfg.h"
 
-int _p_ecx(int x);
-#pragma aux _p_ecx = "" parm nomemory [ecx] value [ecx] modify nomemory exact [ecx];
+static inline int _p_ecx(int x) { return (int)x; }
 
 
 char item_description_lines[5][6][40] = {

@@ -6,20 +6,13 @@
 #include "racerun.h"
 #include "raceblit.h"
 
-unsigned objdraw_gen_u4(void);
-void objdraw_use_u4(unsigned x);
-#pragma aux objdraw_gen_u4 = "" parm nomemory [] value [eax] modify nomemory exact [eax];
-#pragma aux objdraw_use_u4 = "" parm nomemory [eax] modify nomemory exact [eax];
-int objdraw_to_eax(int v);
-#pragma aux objdraw_to_eax = "" parm nomemory [eax] value [eax] modify nomemory exact [eax];
-int objdraw_to_edx(int v);
-#pragma aux objdraw_to_edx = "" parm nomemory [edx] value [edx] modify nomemory exact [edx];
-int objdraw_to_ecx(int v);
-#pragma aux objdraw_to_ecx = "" parm nomemory [ecx] value [ecx] modify nomemory exact [ecx];
-int objdraw_to_ecx_c3(int v);
-#pragma aux objdraw_to_ecx_c3 = "" parm nomemory [ecx] value [ecx] modify nomemory exact [ecx esi];
-void objdraw_clob_ecx(void);
-#pragma aux objdraw_clob_ecx = "" parm nomemory [] modify nomemory exact [ecx];
+static inline unsigned objdraw_gen_u4(void) { return (unsigned)0; }
+static inline void objdraw_use_u4(unsigned x) { (void)x; }
+static inline int objdraw_to_eax(int v) { return (int)v; }
+static inline int objdraw_to_edx(int v) { return (int)v; }
+static inline int objdraw_to_ecx(int v) { return (int)v; }
+static inline int objdraw_to_ecx_c3(int v) { return (int)v; }
+static inline void objdraw_clob_ecx(void) {}
 #define U4() objdraw_use_u4(objdraw_gen_u4())
 
 

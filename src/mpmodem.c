@@ -5,17 +5,13 @@
 #include "controls.h"
 #include "network.h"
 #include "profile.h"
-#include "netdos.h"
 #include "palette.h"
-#include "ipx.h"
 #include "cfgdefs.h"
 #include "fixed.h"
 #include "soundcfg.h"
 
-char *_mp_ecx0(char *p);
-#pragma aux _mp_ecx0 = "" parm nomemory [ecx] value [ecx] modify nomemory exact [];
-const char *_mp_ebx0(const char *p);
-#pragma aux _mp_ebx0 = "" parm nomemory [ebx] value [ebx] modify nomemory exact [];
+static inline char * _mp_ecx0(char *p) { return (char *)p; }
+static inline const char * _mp_ebx0(const char *p) { return (const char *)p; }
 
 void configure_multiplayer_game(int choice)
 {
@@ -388,10 +384,8 @@ void toggle_network_connection(void)
     }
 }
 
-int hh_eax(void);
-#pragma aux hh_eax = "" value [eax] modify exact [];
-void dd_eax(int v);
-#pragma aux dd_eax = "" parm nomemory [eax] modify exact [];
+static inline int hh_eax(void) { return (int)0; }
+static inline void dd_eax(int v) { (void)v; }
 void toggle_serial_connection(void)
 {
     int y, x;
@@ -728,22 +722,14 @@ void dial_modem(void)
     }
 }
 
-unsigned char gen_u1(void);
-#pragma aux gen_u1 = "" value [cl] modify exact [cl];
-void use_u1(unsigned char x);
-#pragma aux use_u1 = "" parm nomemory [cl] modify exact [cl];
-unsigned short gen_u2(void);
-#pragma aux gen_u2 = "" value [cx] modify exact [cx];
-void use_u2(unsigned short x);
-#pragma aux use_u2 = "" parm nomemory [cx] modify exact [cx];
-unsigned gen_u4(void);
-#pragma aux gen_u4 = "" value [ecx] modify exact [ecx];
-void use_u4(unsigned x);
-#pragma aux use_u4 = "" parm nomemory [ecx] modify exact [ecx];
-double gen_u8(void);
-#pragma aux gen_u8 = "" value [8087] modify exact [8087];
-void use_u8(double x);
-#pragma aux use_u8 = "" parm nomemory [8087] modify exact [8087];
+static inline unsigned char gen_u1(void) { return (unsigned char)0; }
+static inline void use_u1(unsigned char x) { (void)x; }
+static inline unsigned short gen_u2(void) { return (unsigned short)0; }
+static inline void use_u2(unsigned short x) { (void)x; }
+static inline unsigned gen_u4(void) { return (unsigned)0; }
+static inline void use_u4(unsigned x) { (void)x; }
+static inline double gen_u8(void) { return (double)0; }
+static inline void use_u8(double x) { (void)x; }
 void answer_modem(void)
 {
     int ticks;

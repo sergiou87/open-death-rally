@@ -1,11 +1,9 @@
 #include <string.h>
-#include "dpmi.h"
 #include "drally.h"
 #include "music.h"
 #include "soundcfg.h"
 #include "drvpool.h"
 #include "fixed.h"
-#include "dma.h"
 #include "network.h"
 
 struct XmHeader *load_xm_header(int activate, const char *entry,
@@ -60,20 +58,13 @@ struct XmHeader *load_xm_header(int activate, const char *entry,
     return header;
 }
 
-void touch_mode(int x);
-#pragma aux touch_mode = "" parm nomemory [eax] modify exact [esi];
-void touch_ptr_edx(unsigned char *p);
-#pragma aux touch_ptr_edx = "" parm nomemory [edx] modify exact [esi];
-int as_edx(int x);
-#pragma aux as_edx = "" parm nomemory [edx] value [edx] modify exact [edx];
-unsigned char id_bh(unsigned char x);
-#pragma aux id_bh = "" parm nomemory [bh] value [bh] modify exact [bh];
-unsigned char id_cl(unsigned char x);
-#pragma aux id_cl = "" parm nomemory [cl] value [cl] modify exact [cl];
-unsigned id_eax(unsigned x);
-#pragma aux id_eax = "" parm nomemory [eax] value [eax] modify exact [eax];
-void sink_eax(unsigned x);
-#pragma aux sink_eax = "" parm nomemory [eax] modify exact [eax];
+static inline void touch_mode(int x) { (void)x; }
+static inline void touch_ptr_edx(unsigned char *p) { (void)p; }
+static inline int as_edx(int x) { return (int)x; }
+static inline unsigned char id_bh(unsigned char x) { return (unsigned char)x; }
+static inline unsigned char id_cl(unsigned char x) { return (unsigned char)x; }
+static inline unsigned id_eax(unsigned x) { return (unsigned)x; }
+static inline void sink_eax(unsigned x) { (void)x; }
 void decode_delta_samples(void *buffer, int length, unsigned char wide)
 {
     int i;
@@ -143,13 +134,12 @@ void load_xm_sample(int mode, unsigned char *data, const struct XmSampleHeader *
         flags &= ~3;
     decode_delta_samples(data, header->length, (flags & 4) != 0);
     if (flags & 3)
-        end = loop_end = (int)end < (int)loop_end ? end : loop_end;
+        end = loop_end = end < loop_end ? end : loop_end;
     if (!mode) {
         b_one = id_bh(1);
         saved_mode = id_cl(music_linear_slides);
-        vals = id_eax((unsigned)sample_storage_values);
         music_linear_slides = b_one;
-        ((int *)vals)[index + 1] = header->volume << 10;
+        ((int *)sample_storage_values)[index + 1] = header->volume << 10;
         rate = tracker_period_to_rate(
             tracker_note_to_period((unsigned char)(header->relative_note + 49), header->fine));
         s0 = saved_mode; saved_mode = (unsigned char)s0;
@@ -174,21 +164,16 @@ void load_xm_sample(int mode, unsigned char *data, const struct XmSampleHeader *
     sink_eax(ret);
 }
 
-int to_eax_i0(int v);
-#pragma aux to_eax_i0 = "" parm nomemory [eax] value [eax] modify nomemory exact [];
-unsigned to_edi_u0(unsigned v);
-#pragma aux to_edi_u0 = "" parm nomemory [edi] value [edi] modify nomemory exact [];
-unsigned short *p_u16_eax_noall(unsigned short *v);
-#pragma aux p_u16_eax_noall = "" parm nomemory [eax] value [eax] modify nomemory exact [ecx edx esi edi];
-unsigned short *p_u16_ecx1(unsigned short *v);
-#pragma aux p_u16_ecx1 = "" parm nomemory [ecx] value [ecx] modify nomemory exact [ecx];
-unsigned short to_si1(unsigned short v);
-#pragma aux to_si1 = "" parm nomemory [si] value [si] modify nomemory exact [si];
-unsigned to_esi(unsigned v);
-#pragma aux to_esi = "" parm nomemory [esi] value [esi] modify nomemory exact [esi];
-int gen_eax(void);
-#pragma aux gen_eax = "" parm nomemory [] value [eax] modify exact [eax];
+static inline int to_eax_i0(int v) { return (int)v; }
+static inline unsigned to_edi_u0(unsigned v) { return (unsigned)v; }
+static inline unsigned short * p_u16_eax_noall(unsigned short *v) { return (unsigned short *)v; }
+static inline unsigned short * p_u16_ecx1(unsigned short *v) { return (unsigned short *)v; }
+static inline unsigned short to_si1(unsigned short v) { return (unsigned short)v; }
+static inline unsigned to_esi(unsigned v) { return (unsigned)v; }
+static inline int gen_eax(void) { return (int)0; }
+#ifdef __WATCOMC__
 void sink_eax(int v);
+#endif
 extern unsigned short xm_order_count, xm_restart_position, xm_flags;
 extern int xm_channel_count, xm_pattern_count, xm_instrument_count;
 extern unsigned char *xm_orders;

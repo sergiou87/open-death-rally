@@ -1,12 +1,10 @@
 #include <math.h>
 #include "race.h"
-#include <conio.h>
 #include "controls.h"
 #include "drally.h"
 #include "network.h"
 
-void _rc_bar(void);
-#pragma aux _rc_bar = "" modify exact [];
+static inline void _rc_bar(void) {}
 
 
 
@@ -24,10 +22,8 @@ void initialize_race_states(void)
 
 
 
-unsigned char to_cl0(unsigned char v);
-#pragma aux to_cl0 = "" parm nomemory [cl] value [cl] modify nomemory exact [];
-unsigned char to_ch1(unsigned char v);
-#pragma aux to_ch1 = "" parm nomemory [ch] value [ch] modify nomemory exact [ch];
+static inline unsigned char to_cl0(unsigned char v) { return (unsigned char)v; }
+static inline unsigned char to_ch1(unsigned char v) { return (unsigned char)v; }
 
 #pragma pack(push, 1)
 struct RaceInputCar {
@@ -38,10 +34,11 @@ struct RaceInputCar {
 };
 #pragma pack(pop)
 
-extern struct RaceInputCar rc_network_race_cars[];
+#define rc_network_race_cars ((struct RaceInputCar *)network_race_cars)
 extern int current_racer;
 extern int race_input_suspended;
-extern volatile int race_input_missed_ticks;
+extern volatile int race_control_pending;
+#define race_input_missed_ticks race_control_pending
 extern int race_network_output_active;
 extern int race_network_input_active;
 extern unsigned char joystick_state[8];

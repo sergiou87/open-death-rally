@@ -10,12 +10,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <fcntl.h>
-#include <io.h>
 #include "bpa.h"
 #include "objects.h"
-#include <conio.h>
-#include "netdos.h"
-#include "ipx.h"
 #include "palette.h"
 #include "soundcfg.h"
 #include "particle.h"
@@ -521,14 +517,10 @@ void draw_race_overlay_slide(void)
 
 
 extern int race_network_output_active;
-int hh_ebx(void);
-#pragma aux hh_ebx = "" value [ebx] modify exact [];
-void dd_ebx(int v);
-#pragma aux dd_ebx = "" parm nomemory [ebx] modify exact [];
-int hh_ecx(void);
-#pragma aux hh_ecx = "" value [ecx] modify exact [];
-void dd_ecx(int v);
-#pragma aux dd_ecx = "" parm nomemory [ecx] modify exact [];
+static inline int hh_ebx(void) { return (int)0; }
+static inline void dd_ebx(int v) { (void)v; }
+static inline int hh_ecx(void) { return (int)0; }
+static inline void dd_ecx(int v) { (void)v; }
 void draw_lamp_overlay(void)
 {
     unsigned char *destination;
@@ -634,22 +626,14 @@ void draw_small_text(int offset, const char *text)
         advance += 6;
     }
 }
-int id_esi(int v);
-#pragma aux id_esi = "" parm [esi] value [esi] modify exact [];
-int id_eax_i(int v);
-#pragma aux id_eax_i = "" parm [eax] value [eax] modify exact [];
-int id_edx(int v);
-#pragma aux id_edx = "" parm [edx] value [edx] modify exact [];
-int touch_ecx_d(int v);
-#pragma aux touch_ecx_d = "" parm nomemory [edx] value [edx] modify exact [ecx];
-int hh_esi(void);
-#pragma aux hh_esi = "" value [esi] modify exact [esi];
-void dd_esi(int s);
-#pragma aux dd_esi = "" parm nomemory [esi] modify exact [];
-int end_esi_d(int x, int s);
-#pragma aux end_esi_d = "" parm nomemory [edx] [esi] value [edx] modify exact [];
-void fence(void);
-#pragma aux fence = "" modify exact [];
+static inline int id_esi(int v) { return (int)v; }
+static inline int id_eax_i(int v) { return (int)v; }
+static inline int id_edx(int v) { return (int)v; }
+static inline int touch_ecx_d(int v) { return (int)v; }
+static inline int hh_esi(void) { return (int)0; }
+static inline void dd_esi(int s) { (void)s; }
+static inline int end_esi_d(int x, int s) { (void)x; (void)s; return (int)0; }
+static inline void fence(void) {}
 int draw_hud_number(const unsigned char *glyphs, int width, int height, int value,
                     int first_glyph, int offset, int align, int adjust)
 {
@@ -729,15 +713,6 @@ void load_track_assets(void)
     load_hud_graphics();
 }
 
-long get_file_length(const char *filename)
-{
-    int handle = open(filename, O_RDONLY | O_BINARY);
-    long length = filelength(handle);
-
-    close(handle);
-    return length;
-}
-
 extern void restore_text_mode(void);
 extern void shutdown_multiplayer(void);
 
@@ -761,53 +736,6 @@ void fatal_error(const char *message)
     printf("Please consult DRHELP.EXE for more information on how to resolve this problem.\n");
     restore_keyboard();
     exit(0x70);
-}
-
-void bpa_read(const char *archive, void *buffer, const char *entry)
-{
-    char error_message[80];
-    char encoded_name[16];
-    int found;
-    int count;
-    int index;
-    int offset;
-    FILE *stream;
-    strcpy(encoded_name, entry);
-    stream = fopen(archive, "rb");
-    fread(&count, 4, 1, stream);
-    fread(bpa_directory, sizeof(bpa_directory), 1, stream);
-    fclose(stream);
-    index = 0;
-    strupr(encoded_name);
-    for (; index < strlen(encoded_name); ++index) {
-        encoded_name[index] += 0x75 - 3 * index;
-    }
-    found = -1;
-    for (index = 0; index < count; ++index) {
-        if (strcmp(bpa_directory[index].name, encoded_name) == 0) {
-            found = index;
-        }
-        if (found != -1) {
-            break;
-        }
-    }
-    if (found == -1) {
-        strcpy(error_message, "Problems with [");
-        strcat(error_message, archive);
-        strcat(error_message, "] ");
-        strcat(error_message, entry);
-        strcat(error_message, " file!");
-        fatal_error(error_message);
-    }
-    stream = fopen(archive, "rb");
-    fseek(stream, 4 + sizeof(bpa_directory), SEEK_SET);
-    offset = 0;
-    for (index = 0; index < found; ++index) {
-        offset += bpa_directory[index].size;
-    }
-    fseek(stream, offset, SEEK_CUR);
-    fread(buffer, bpa_directory[found].size, 1, stream);
-    fclose(stream);
 }
 
 void load_hud_graphics(void)
@@ -1281,19 +1209,15 @@ void synchronize_race_peer_addresses(void)
 }
 
 extern int race_control_pending;
-extern volatile int race_sending_state;
+extern volatile int race_input_suspended;
+#define race_sending_state race_input_suspended
 void poll_race_controls(void);
 
-int to_ebx(int v);
-#pragma aux to_ebx = "" parm nomemory [ebx] value [ebx] modify nomemory exact [ebx];
-unsigned char to_bl_via_ebx(int v);
-#pragma aux to_bl_via_ebx = "" parm nomemory [ebx] value [bl] modify nomemory exact [ebx];
-unsigned char to_cl_via_ecx(int v);
-#pragma aux to_cl_via_ecx = "" parm nomemory [ecx] value [cl] modify nomemory exact [ecx];
-unsigned char to_cl(unsigned char v);
-#pragma aux to_cl = "" parm nomemory [cl] value [cl] modify nomemory exact [ecx];
-unsigned short to_bx(unsigned short v);
-#pragma aux to_bx = "" parm nomemory [bx] value [bx] modify nomemory exact [ebx];
+static inline int to_ebx(int v) { return (int)v; }
+static inline unsigned char to_bl_via_ebx(int v) { return (unsigned char)v; }
+static inline unsigned char to_cl_via_ecx(int v) { return (unsigned char)v; }
+static inline unsigned char to_cl(unsigned char v) { return (unsigned char)v; }
+static inline unsigned short to_bx(unsigned short v) { return (unsigned short)v; }
 
 #define PUSH(value) do { \
     outgoing_ring->data[outgoing_ring->write_index & 4095] = (value); \
@@ -1426,22 +1350,12 @@ void clear_race_network_buffers(void)
     memset(outgoing_ring->data, 0, sizeof(outgoing_ring->data));
 }
 
-void _wait_hblank_one(void);
-#pragma aux _wait_hblank_one = \
-    "mov dx, 0x3da" \
-    "l1: in al, dx" \
-    "test al, 1" \
-    "jnz l1" \
-    "l2: in al, dx" \
-    "test al, 1" \
-    "jz l2" \
-    modify exact [eax edx];
+static inline void _wait_hblank_one(void) {}
 
 void wait_vga_hblank(int count)
 {
-    int i;
-    for (i = 0; i < count; ++i)
-        _wait_hblank_one();
+    if (count > 0)
+        delay(count > 50 ? count / 50 : 1);
 }
 
 
@@ -1453,16 +1367,11 @@ extern int network_race_disconnected;
 extern int network_race_aborted;
 void wait_display_blank_intervals(int count);
 
-unsigned netin_gen_u4(void);
-void netin_use_u4(unsigned x);
-#pragma aux netin_gen_u4 = "" parm nomemory [] value [eax] modify nomemory exact [eax];
-#pragma aux netin_use_u4 = "" parm nomemory [eax] modify nomemory exact [eax];
-int netin_to_edx(int v);
-#pragma aux netin_to_edx = "" parm nomemory [edx] value [edx] modify nomemory exact [edx];
-void *netin_to_eax_p(void *v);
-#pragma aux netin_to_eax_p = "" parm nomemory [eax] value [eax] modify nomemory exact [eax];
-void netin_clob_eax(void);
-#pragma aux netin_clob_eax = "" parm nomemory [] modify nomemory exact [eax];
+static inline unsigned netin_gen_u4(void) { return 0; }
+static inline void netin_use_u4(unsigned x) { (void)x; }
+static inline int netin_to_edx(int v) { return (int)v; }
+static inline void * netin_to_eax_p(void *v) { return (void *)v; }
+static inline void netin_clob_eax(void) {}
 #define U4() netin_use_u4(netin_gen_u4())
 
 void receive_network_race_inputs(void)
@@ -1608,10 +1517,8 @@ void receive_network_race_inputs(void)
     race_network_input_active = 1;
 }
 
-int warp_demo_hold_eax(int v);
-#pragma aux warp_demo_hold_eax = "" parm [eax] value [eax] modify nomemory exact [];
-int warp_demo_hold_esi(int v);
-#pragma aux warp_demo_hold_esi = "" parm [esi] value [esi] modify nomemory exact [];
+static inline int warp_demo_hold_eax(int v) { return (int)v; }
+static inline int warp_demo_hold_esi(int v) { return (int)v; }
 
 void run_fullscreen_warp_demo_unused(void)
 {
@@ -1791,18 +1698,12 @@ next:
 
 extern int interlace_phase;
 
-int interlace_hold_ecx(int v);
-#pragma aux interlace_hold_ecx = "" parm [ecx] value [ecx] modify exact [];
-int interlace_hold_edx(int v);
-#pragma aux interlace_hold_edx = "" parm [edx] value [edx] modify exact [];
-int interlace_hold_eax(int v);
-#pragma aux interlace_hold_eax = "" parm [eax] value [eax] modify nomemory exact [];
-int interlace_barrier_eax(int v);
-#pragma aux interlace_barrier_eax = "" parm [eax] value [eax] modify exact [];
-int interlace_barrier_eax_edx(int v);
-#pragma aux interlace_barrier_eax_edx = "" parm [eax] value [eax] modify exact [edx];
-int interlace_hold_ebx(int v);
-#pragma aux interlace_hold_ebx = "" parm [ebx] value [ebx] modify nomemory exact [];
+static inline int interlace_hold_ecx(int v) { return (int)v; }
+static inline int interlace_hold_edx(int v) { return (int)v; }
+static inline int interlace_hold_eax(int v) { return (int)v; }
+static inline int interlace_barrier_eax(int v) { return (int)v; }
+static inline int interlace_barrier_eax_edx(int v) { return (int)v; }
+static inline int interlace_hold_ebx(int v) { return (int)v; }
 
 #ifdef __WATCOMC__
 void blit_interlaced_frame(int margin, int x0, int y0, const unsigned char *src, int dst_off);
@@ -2101,10 +2002,8 @@ static void clear_zoom_right(int row, int x)
 #endif
 
 /* Zero-byte N_TEMP ShellSort tie-break guides for Watcom 10.6. */
-double gen_u8(void);
-#pragma aux gen_u8 = "" value [8087] modify nomemory exact [8087];
-void use_u8(double x);
-#pragma aux use_u8 = "" parm [8087] modify nomemory exact [8087];
+static inline double gen_u8(void) { return (double)0; }
+static inline void use_u8(double x) { (void)x; }
 #define U8() use_u8(gen_u8())
 
 void play_race_intro_effect(void)
@@ -2250,10 +2149,7 @@ void play_race_intro_effect(void)
     U8(); U8(); U8(); U8(); U8();
 }
 
-void clear_vga(void)
-{
-    memset(VGA_FRAMEBUFFER, 0, SCREEN_SIZE);
-}
+/* clear_vga is implemented in platform/video_sdl.c */
 
 extern int outro_zoom_active;
 extern void *memset_call(void *dst, int val, unsigned len);
@@ -2343,12 +2239,9 @@ static void clear_outro_block(unsigned char *destination)
 #endif
 
 /* Zero-byte register & N_TEMP ShellSort tie-break guides for Watcom 10.6. */
-unsigned char *pin_eax_p(unsigned char *p);
-#pragma aux pin_eax_p = "" parm [eax] value [eax] modify nomemory exact [];
-unsigned char *pin_esi_p(unsigned char *p);
-#pragma aux pin_esi_p = "" parm [esi] value [esi] modify nomemory exact [];
-int pin_ecx_i(int x);
-#pragma aux pin_ecx_i = "" parm [ecx] value [ecx] modify nomemory exact [];
+static inline unsigned char * pin_eax_p(unsigned char *p) { return (unsigned char *)p; }
+static inline unsigned char * pin_esi_p(unsigned char *p) { return (unsigned char *)p; }
+static inline int pin_ecx_i(int x) { return (int)x; }
 double gen_u8(void);
 void use_u8(double x);
 #define U8() use_u8(gen_u8())
@@ -2427,11 +2320,11 @@ void play_race_outro_effect(void)
             zoom_row = 0xa0040;
             zoom_accum = zoom_step * 200;
             for (y = 0; y < 200; ++y)
-                memcpy((unsigned char *)(zoom_row - 64 + y * 320),
+                memcpy(VGA_FRAMEBUFFER + (zoom_row - 0xa0000 - 64 + y * 320),
                        &archive_scratch[y * 64 + 0xc940 - (int)(zoom_angle / 1.4)],
                        (int)(zoom_angle / 1.4));
             for (y = 0; y < 200; ++y)
-                memset((unsigned char *)(zoom_row - 64 + y * 320 + (int)(zoom_angle / 1.4)),
+                memset(VGA_FRAMEBUFFER + (zoom_row - 0xa0000 - 64 + y * 320 + (int)(zoom_angle / 1.4)),
                        0, zoom_hud_width - (int)(zoom_angle / 1.4));
             zoom_hud_width = (int)(zoom_angle / 1.4);
             for (y = 0; y < 200; zoom_row += 320, zoom_accum -= zoom_step, ++y) {

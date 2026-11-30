@@ -4,9 +4,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
-#include "sbprobe.h"
-
-
 int tracker_note_to_period(unsigned char note, signed char fine)
 {
     int index, second;

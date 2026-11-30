@@ -157,7 +157,8 @@ extern int network_race_disconnected;
 extern int overlay_slide_step;
 extern volatile int pending_race_ticks;
 extern int next_network_send_tick;
-extern volatile int race_network_sync_active;
+extern volatile int race_network_output_active;
+#define race_network_sync_active race_network_output_active
 extern volatile int race_network_input_active;
 extern volatile int race_total_ticks;
 extern volatile int race_frame_ticks;
@@ -300,10 +301,8 @@ void set_music_position(int position);
 void set_sound_rate(unsigned short rate);
 int set_sound_toggle(unsigned char enabled);
 
-int rl_gen(void);
-#pragma aux rl_gen = "" value [eax] modify exact [];
-void rl_use(int x);
-#pragma aux rl_use = "" parm [eax] modify exact [];
+static inline int rl_gen(void) { return (int)0; }
+static inline void rl_use(int x) { (void)x; }
 #define RL_SEGS_ROLL_1() rl_use(rl_gen())
 #define RL_SEGS_ROLL_5() RL_SEGS_ROLL_1(); RL_SEGS_ROLL_1(); RL_SEGS_ROLL_1(); RL_SEGS_ROLL_1(); RL_SEGS_ROLL_1()
 #define RL_SEGS_ROLL_22() RL_SEGS_ROLL_5(); RL_SEGS_ROLL_5(); RL_SEGS_ROLL_5(); RL_SEGS_ROLL_5(); RL_SEGS_ROLL_1(); RL_SEGS_ROLL_1()

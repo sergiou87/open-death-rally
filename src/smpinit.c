@@ -1,10 +1,8 @@
 #include <string.h>
 #include "drally.h"
-#include "dpmi.h"
 #include "soundcfg.h"
 #include "music.h"
 #include "fixed.h"
-#include "dma.h"
 #include "network.h"
 
 static unsigned align_sample_storage(unsigned bytes)

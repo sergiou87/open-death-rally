@@ -1,15 +1,12 @@
 #include <string.h>
-#include "dpmi.h"
 #include "drally.h"
 #include "music.h"
 #include "soundcfg.h"
 #include "drvpool.h"
 #include "fixed.h"
-#include "dma.h"
 #include "network.h"
 
-unsigned _s3_ebx(unsigned x);
-#pragma aux _s3_ebx = "" parm nomemory [ebx] value [ebx] modify nomemory exact [ebx];
+static inline unsigned _s3_ebx(unsigned x) { return (unsigned)x; }
 
 
 struct S3mHeader *load_s3m_header(int activate, const char *entry,
@@ -79,7 +76,7 @@ void load_s3m_instrument(int activate, const unsigned char *module, unsigned off
     loop_end = sample + instrument->loop_end - 1;
     flags = instrument->flags & 1;
     if (flags & 3) {
-        if ((int)end >= (int)loop_end)
+        if (end >= loop_end)
             end = loop_end;
         loop_end = end;
     }

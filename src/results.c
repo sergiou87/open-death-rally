@@ -484,22 +484,14 @@ void draw_race_statistics(void)
     race_exit_requested = 0;
 }
 int measure_text(const char *text);
-unsigned char *id_eax(unsigned char *p);
-#pragma aux id_eax = "" parm [eax] value [eax] modify exact [];
-unsigned char *id_ebx(unsigned char *p);
-#pragma aux id_ebx = "" parm [ebx] value [ebx] modify exact [];
-unsigned char gen_u1(void);
-#pragma aux gen_u1 = "" value [cl] modify exact [cl];
-void use_u1(unsigned char x);
-#pragma aux use_u1 = "" parm nomemory [cl] modify exact [cl];
-unsigned short gen_u2(void);
-#pragma aux gen_u2 = "" value [cx] modify exact [cx];
-void use_u2(unsigned short x);
-#pragma aux use_u2 = "" parm nomemory [cx] modify exact [cx];
-unsigned gen_u4(void);
-#pragma aux gen_u4 = "" value [ecx] modify exact [ecx];
-void use_u4(unsigned x);
-#pragma aux use_u4 = "" parm nomemory [ecx] modify exact [ecx];
+static inline unsigned char * id_eax(unsigned char *p) { return (unsigned char *)p; }
+static inline unsigned char * id_ebx(unsigned char *p) { return (unsigned char *)p; }
+static inline unsigned char gen_u1(void) { return (unsigned char)0; }
+static inline void use_u1(unsigned char x) { (void)x; }
+static inline unsigned short gen_u2(void) { return (unsigned short)0; }
+static inline void use_u2(unsigned short x) { (void)x; }
+static inline unsigned gen_u4(void) { return (unsigned)0; }
+static inline void use_u4(unsigned x) { (void)x; }
 void draw_statistics_rows(int count)
 {
     char text[20];
@@ -540,20 +532,13 @@ void draw_statistics_rows(int count)
     z24 = gen_u4(); use_u4(z24); z25 = gen_u4(); use_u4(z25); z26 = gen_u4(); use_u4(z26);
     z27 = gen_u4(); use_u4(z27); z28 = gen_u4(); use_u4(z28);
 }
-int to_ebx(int v);
-#pragma aux to_ebx = "" parm nomemory [ebx] value [ebx] modify nomemory exact [];
-int to_eax(int v);
-#pragma aux to_eax = "" parm nomemory [eax] value [eax] modify nomemory exact [];
-int to_edx(int v);
-#pragma aux to_edx = "" parm nomemory [edx] value [edx] modify nomemory exact [];
-void clob_edx(void);
-#pragma aux clob_edx = "" parm nomemory [] modify nomemory exact [edx];
-void bar0(void);
-#pragma aux bar0 = "" parm nomemory [] modify nomemory exact [];
-double gen_u8(void);
-#pragma aux gen_u8 = "" value [8087] modify exact [8087];
-void use_u8(double x);
-#pragma aux use_u8 = "" parm nomemory [8087] modify exact [8087];
+static inline int to_ebx(int v) { return (int)v; }
+static inline int to_eax(int v) { return (int)v; }
+static inline int to_edx(int v) { return (int)v; }
+static inline void clob_edx(void) {}
+static inline void bar0(void) {}
+static inline double gen_u8(void) { return (double)0; }
+static inline void use_u8(double x) { (void)x; }
 void draw_race_result_rows(int count, unsigned char *profiles)
 {
     char text[20];
@@ -581,7 +566,7 @@ void draw_race_result_rows(int count, unsigned char *profiles)
         copy_menu_frame_words(menu_screen_buffer + (y0 + 3 + i * gap) * 640 + 422,
                               driver_portraits[player_profiles[places[i]].portrait],
                               64, 64);
-        color = (unsigned char *)to_eax((int)(menu_screen_buffer + to_ebx(to_eax(y0 + i * gap) * 640))) + 490;
+        color = menu_screen_buffer + (y0 + i * gap) * 640 + 490;
         bar0();
         clob_edx();
         copy_menu_frame_words(color,

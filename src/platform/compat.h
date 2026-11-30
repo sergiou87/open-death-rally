@@ -2,6 +2,7 @@
 #define DRALLY_PLATFORM_COMPAT_H
 
 #include <ctype.h>
+#include <fcntl.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,6 +18,22 @@
 #ifndef __stdcall
 #define __stdcall
 #endif
+
+#ifndef __interrupt
+#define __interrupt
+#endif
+
+#ifndef _settextposition
+#define _settextposition(r, c) ((void)0)
+#endif
+
+void driver_fatal_error(int code, ...);
+void register_driver_cleanup(void (*fn)(void));
+void unregister_driver_cleanup(void (*fn)(void));
+void run_driver_cleanups(void);
+long query_free_memory(void);
+void set_video_mode_640x480(void);
+void platform_video_present(void);
 
 #ifndef O_BINARY
 #define O_BINARY 0
@@ -98,5 +115,10 @@ FILE *platform_fopen(const char *path, const char *mode);
 int platform_open(const char *path, int oflag, ...);
 long platform_filelength(int fd);
 #define filelength(fd) platform_filelength(fd)
+
+#ifndef DRALLY_PLATFORM_FS_IMPL
+#define fopen(path, mode) platform_fopen((path), (mode))
+#define open platform_open
+#endif
 
 #endif /* DRALLY_PLATFORM_COMPAT_H */

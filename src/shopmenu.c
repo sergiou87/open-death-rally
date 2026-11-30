@@ -18,18 +18,12 @@ extern int race_cheat_override;
 extern unsigned char key_f2_pressed;
 
 /* Zero-byte Watcom temp-sort / SEGS markers matching original TU temp layout */
-int shop_temp_gen_d(void);
-#pragma aux shop_temp_gen_d = "" value [eax] modify exact [];
-void shop_temp_use_d(int x);
-#pragma aux shop_temp_use_d = "" parm [eax] modify exact [];
-short shop_temp_gen_w(void);
-#pragma aux shop_temp_gen_w = "" value [ax] modify exact [];
-void shop_temp_use_w(short x);
-#pragma aux shop_temp_use_w = "" parm [ax] modify exact [];
-signed char shop_temp_gen_b(void);
-#pragma aux shop_temp_gen_b = "" value [al] modify exact [];
-void shop_temp_use_b(signed char x);
-#pragma aux shop_temp_use_b = "" parm [al] modify exact [];
+static inline int shop_temp_gen_d(void) { return (int)0; }
+static inline void shop_temp_use_d(int x) { (void)x; }
+static inline short shop_temp_gen_w(void) { return (short)0; }
+static inline void shop_temp_use_w(short x) { (void)x; }
+static inline signed char shop_temp_gen_b(void) { return (signed char)0; }
+static inline void shop_temp_use_b(signed char x) { (void)x; }
 #define SHOP_TEMP_D() { int _z = shop_temp_gen_d(); shop_temp_use_d(_z); }
 #define SHOP_TEMP_W() { short _z = shop_temp_gen_w(); shop_temp_use_w(_z); }
 #define SHOP_TEMP_B() { signed char _z = shop_temp_gen_b(); shop_temp_use_b(_z); }

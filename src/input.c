@@ -1,7 +1,5 @@
 #include "drally.h"
 #include "controls.h"
-#include <conio.h>
-
 void calibrate_joystick(void)
 {
     if (joystick_enabled > 0) {
@@ -43,7 +41,7 @@ int read_key_pair(void)
         read_joystick();
     }
     if (joystick_enabled > 0) {
-        now = *(int *)0x46c;
+        now = (int)platform_bios_ticks();
         if (!joystick_pair_key_time) {
             joystick_pair_key_time = now - 10;
         }
@@ -126,7 +124,7 @@ unsigned char read_key(void)
         read_joystick();
     }
     if (joystick_enabled > 0) {
-        now = *(int *)0x46c;
+        now = (int)platform_bios_ticks();
         if (!joystick_raw_key_time) {
             joystick_raw_key_time = now - 10;
         }
@@ -210,7 +208,7 @@ unsigned char read_extended_key(void)
         read_joystick();
     }
     if (joystick_enabled > 0) {
-        now = *(int *)0x46c;
+        now = (int)platform_bios_ticks();
         if (!joystick_ascii_key_time) {
             joystick_ascii_key_time = now - 10;
         }

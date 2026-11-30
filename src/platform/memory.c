@@ -8,21 +8,16 @@
 static void *g_heap_blocks[MAX_HEAP_BLOCKS];
 static int g_runtime_initialized = 0;
 
-unsigned query_free_memory(void)
+long get_free_memory(void)
 {
-    return 64u * 1024u * 1024u;
-}
-
-unsigned get_free_memory(void)
-{
-    return 64u * 1024u * 1024u;
+    return 64L * 1024L * 1024L;
 }
 
 void check_available_memory(void)
 {
 }
 
-void *heap_allocate(unsigned size, int flags)
+void *heap_allocate(unsigned size, unsigned char flags)
 {
     void *ptr;
     int i;
@@ -108,4 +103,36 @@ void shutdown_runtime(void)
     run_driver_cleanups();
     heap_free_all();
     g_runtime_initialized = 0;
+}
+
+/* Driver memory pool (originally drvpool.c in DOS) */
+static unsigned char *g_drv_pool_base = NULL;
+static unsigned g_drv_pool_cursor = 0;
+static unsigned g_drv_pool_size = 0;
+unsigned char driver_windows_mode = 0;
+
+int initialize_driver_pool(unsigned size)
+{
+    if (g_drv_pool_base)
+        free(g_drv_pool_base);
+    g_drv_pool_size = size ? size : 65536;
+    g_drv_pool_base = (unsigned char *)calloc(1, g_drv_pool_size);
+    g_drv_pool_cursor = 0;
+    return g_drv_pool_base != NULL;
+}
+
+void *allocate_driver_pool(unsigned size)
+{
+    void *ptr;
+    unsigned aligned = (size + 15u) & ~15u;
+    if (!g_drv_pool_base || g_drv_pool_cursor + aligned > g_drv_pool_size)
+        return calloc(1, size ? size : 1);
+    ptr = g_drv_pool_base + g_drv_pool_cursor;
+    g_drv_pool_cursor += aligned;
+    return ptr;
+}
+
+void finish_driver_pool(void)
+{
+    /* Pool stays allocated until runtime shutdown. */
 }

@@ -1,10 +1,8 @@
-#include "dpmi.h"
 #include "drally.h"
 #include "soundcfg.h"
 #include "music.h"
 #include "fixed.h"
 #include <string.h>
-#include "dma.h"
 #include "network.h"
 
 void load_mixer_context(unsigned char first, const char *entry, unsigned char third,

@@ -11,18 +11,13 @@
 extern char difficulty_labels[3][24];
 extern int chat_prefix_width;
 
-unsigned char gen_b(void);
-#pragma aux gen_b = "" value [dl] modify nomemory exact [dl];
-void use_b(unsigned char x);
-#pragma aux use_b = "" parm nomemory [dl] modify nomemory exact [dl];
+static inline unsigned char gen_b(void) { return (unsigned char)0; }
+static inline void use_b(unsigned char x) { (void)x; }
 #define G1B() use_b(gen_b());
-int gen_g(void);
-#pragma aux gen_g = "" value [edx] modify nomemory exact [edx];
-void use_g(int x);
-#pragma aux use_g = "" parm nomemory [edx] modify nomemory exact [edx];
+static inline int gen_g(void) { return (int)0; }
+static inline void use_g(int x) { (void)x; }
 #define G1() use_g(gen_g());
-int pin_ecx(int x);
-#pragma aux pin_ecx = "" parm nomemory [ecx] value [ecx] modify nomemory exact [];
+static inline int pin_ecx(int x) { return (int)x; }
 
 int configure_new_game(int mode)
 {

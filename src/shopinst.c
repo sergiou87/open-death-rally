@@ -59,7 +59,7 @@ void draw_shop_repair_panel(void)
     DRAW_SHOP_ROWS((shop_popup_lines + 4)[row]);
 }
 
-char help_lines_0[2][6][40] = {
+static char help_lines_0[2][6][40] = {
     {
         "[CONTINUE",
         "",

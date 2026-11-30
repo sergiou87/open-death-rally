@@ -3,8 +3,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
-#include "sbprobe.h"
-
 extern void start_sound_service(void);
 
 int get_music_position(void)

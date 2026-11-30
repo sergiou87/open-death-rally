@@ -10,12 +10,9 @@
 int center_record_text(const char *text);
 int center_notice_text(const char *text);
 
-unsigned gen_u4(void);
-#pragma aux gen_u4 = "" value [ecx] modify exact [ecx];
-void use_u4(unsigned x);
-#pragma aux use_u4 = "" parm nomemory [ecx] modify exact [ecx];
-int shopprof_id_eax(int x);
-#pragma aux shopprof_id_eax = "" parm nomemory [eax] value [eax] modify nomemory exact [];
+static inline unsigned gen_u4(void) { return (unsigned)0; }
+static inline void use_u4(unsigned x) { (void)x; }
+static inline int shopprof_id_eax(int x) { return (int)x; }
 #define U4() use_u4(gen_u4())
 
 void draw_shop_profile(void)

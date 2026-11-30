@@ -11,8 +11,6 @@
 #include <stdio.h>
 #include "fixed.h"
 #include "soundcfg.h"
-#include <i86.h>
-#include "dpmi.h"
 #include "rotbyte.h"
 
 void restore_menu_border(int x, int y, int width, int height)
@@ -651,19 +649,6 @@ void pulse_shop_palette(void)
         shop_pulse_brightness -= 3;
     else
         shop_pulse_brightness += 3;
-}
-
-long get_free_memory(void)
-{
-    struct DpmiMemoryInfo memory;
-    union REGS regs;
-    struct SREGS segments;
-    regs.x.eax = DPMI_GET_FREE_MEMORY_INFO;
-    memset(&segments, 0, sizeof(segments));
-    segments.es = FP_SEG(&memory);
-    regs.x.edi = FP_OFF(&memory);
-    int386x(INT_DPMI, &regs, &regs, &segments);
-    return memory.largest_free_block;
 }
 
 void log_debug_separator(void)

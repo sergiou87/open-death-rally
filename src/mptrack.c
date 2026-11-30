@@ -599,16 +599,11 @@ extern int mission_offer_chance;
 extern char courier_offer_lines[10][80];
 extern char hitman_offer_lines[10][80];
 
-void kill_esi(void);
-#pragma aux kill_esi = "" modify nomemory exact [esi];
-void kill_edi(void);
-#pragma aux kill_edi = "" modify nomemory exact [edi];
-void use_ebx(int x);
-#pragma aux use_ebx = "" parm [ebx] modify nomemory exact [];
-void use_ecx(int x);
-#pragma aux use_ecx = "" parm [ecx] modify nomemory exact [];
-int pass_ebx(int x);
-#pragma aux pass_ebx = "" parm [ebx] value [ebx] modify nomemory exact [];
+static inline void kill_esi(void) {}
+static inline void kill_edi(void) {}
+static inline void use_ebx(int x) { (void)x; }
+static inline void use_ecx(int x) { (void)x; }
+static inline int pass_ebx(int x) { return (int)x; }
 
 int show_race_event_popup(void)
 {
@@ -790,7 +785,7 @@ int show_sabotage_result(void)
         slot = 0;
         while (rank != player_profiles[lineup[slot]].rank)
             ++slot;
-        srand(*(int *)0x46c);
+        srand((int)platform_bios_ticks());
         damage = rand() % 25 + 25;
         player_profiles[lineup[slot]].damage = damage;
         itoa(damage, amount, 10);
@@ -832,10 +827,8 @@ void wipe_menu_background(void);
         (unsigned char)i)
 
 /* Zero-byte N_TEMP ShellSort tie-break guide for Watcom 10.6 (i @ 0x5c, volume @ 0x60). */
-double gen_u8(void);
-#pragma aux gen_u8 = "" value [8087] modify nomemory exact [8087];
-void use_u8(double x);
-#pragma aux use_u8 = "" parm [8087] modify nomemory exact [8087];
+static inline double gen_u8(void) { return (double)0; }
+static inline void use_u8(double x) { (void)x; }
 #define U8() use_u8(gen_u8())
 
 void run_singleplayer_signup(void)
