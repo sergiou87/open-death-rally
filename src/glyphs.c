@@ -654,7 +654,7 @@ void draw_input_hint_bar(int x, int y, int clear_w, const InputHintItem *items, 
         cur_x += draw_input_glyph(cur_x, y, items[i].action);
         if (items[i].label && items[i].label[0]) {
             draw_bitmap_text(small_font_yellow, notice_font_widths, items[i].label,
-                             (y + 1) * 640 + cur_x);
+                             (y - 1) * 640 + cur_x);
             cur_x += measure_small_text(items[i].label) + 14;
         }
     }

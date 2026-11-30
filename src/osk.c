@@ -108,13 +108,13 @@ static void osk_render(const char *title, const char *buf, int max_len,
     osk_draw_rect(field_x, field_y, field_w, 34, 196, 4);
     if (buf[0]) {
         draw_bitmap_text(big_font_yellow, help_font_widths, buf,
-                         (field_y + 2) * 640 + field_x + 8);
+                         (field_y - 1) * 640 + field_x + 8);
     }
     text_w = osk_measure_big_width(buf);
     if (blink_on && (int)strlen(buf) < max_len) {
         int cx = field_x + 8 + text_w + 2;
         if (cx + 4 < field_x + field_w - 4) {
-            for (r = 5; r < 27; ++r)
+            for (r = 7; r < 26; ++r)
                 memset(menu_screen_buffer + (field_y + r) * 640 + cx, 7, 3);
         }
     }
@@ -131,12 +131,12 @@ static void osk_render(const char *title, const char *buf, int max_len,
 
             label[0] = osk_grid[r][c];
             label[1] = 0;
-            osk_draw_rect(kx, ky, 40, 21, selected ? 4 : 196, selected ? 7 : 4);
+            osk_draw_rect(kx, ky, 40, 20, selected ? 4 : 196, selected ? 7 : 4);
             tw = osk_measure_small_width(label);
             draw_bitmap_text(selected ? small_font_white :
                              (enabled ? small_font_yellow : small_font_gray),
                              notice_font_widths, label,
-                             (ky + 4) * 640 + kx + (40 - tw) / 2);
+                             (ky + 2) * 640 + kx + (40 - tw) / 2);
         }
     }
 
@@ -159,7 +159,7 @@ static void osk_render(const char *title, const char *buf, int max_len,
         draw_bitmap_text(selected ? small_font_white :
                          (enabled ? small_font_yellow : small_font_gray),
                          notice_font_widths, osk_action_labels[c],
-                         (by + 5) * 640 + bx + (bw - tw) / 2);
+                         (by + 3) * 640 + bx + (bw - tw) / 2);
     }
 
     /* Dynamic hint bar */
