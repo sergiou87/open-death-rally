@@ -268,7 +268,7 @@ int select_menu_item(int menu)
     int key;
     int prev_input_method = (int)platform_input_get_last_method();
 
-    if (!multiplayer_enabled && strncmp(menu_text[20], "Use ", 4) == 0) {
+    if (!multiplayer_enabled && strstr(menu_text[20], "to change selection") != NULL) {
         char updated[150];
         format_menu_nav_hint(updated, sizeof(updated));
         if (strcmp(menu_text[20], updated) != 0) {
@@ -287,7 +287,7 @@ int select_menu_item(int menu)
         key = read_key();
         if (!multiplayer_enabled &&
             (int)platform_input_get_last_method() != prev_input_method &&
-            strncmp(menu_text[20], "Use ", 4) == 0) {
+            strstr(menu_text[20], "to change selection") != NULL) {
             prev_input_method = (int)platform_input_get_last_method();
             format_menu_nav_hint(menu_text[20], 150);
             draw_lower_menu_items();

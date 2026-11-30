@@ -365,7 +365,11 @@ static int measure_small_text(const char *s)
     int w = 0;
     while (*s) {
         unsigned char ch = (unsigned char)*s++;
-        if (ch >= 32)
+        if (ch == 250)
+            w += 1;
+        else if (ch >= GLYPH_TOKEN_BASE && ch <= GLYPH_TOKEN_MAX)
+            w += 15;
+        else if (ch >= 32)
             w += (unsigned char)notice_font_widths[ch - 30];
     }
     return w;
@@ -660,26 +664,54 @@ void draw_input_hint_bar(int x, int y, int clear_w, const InputHintItem *items, 
     }
 }
 
+static const char k_orig_menu_nav_hint[] =
+    "Use arrow keys to change selection and press enter to confirm.";
+
+/* Pad a bottom-panel hint string with spaces + 1px spacers (0xFA) so its
+ * horizontal center matches the original keyboard nav hint line. */
+static void format_centered_nav_hint(char *dst, int dst_size, const char *text)
+{
+    int ref_w = measure_small_text(k_orig_menu_nav_hint);
+    int text_w = measure_small_text(text);
+    int pad_px = (ref_w - text_w) / 2;
+    int space_w = (unsigned char)notice_font_widths[' ' - 30];
+    int pos = 0;
+
+    if (dst_size <= 0)
+        return;
+    if (space_w <= 0)
+        space_w = 10;
+    if (pad_px > 0) {
+        int spaces = pad_px / space_w;
+        int fine = pad_px % space_w;
+        while (spaces-- > 0 && pos < dst_size - 1)
+            dst[pos++] = ' ';
+        while (fine-- > 0 && pos < dst_size - 1)
+            dst[pos++] = (char)250;
+    }
+    snprintf(dst + pos, (size_t)(dst_size - pos), "%s", text);
+}
+
 void format_menu_nav_hint(char *dst, int dst_size)
 {
     if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
-        snprintf(dst, (size_t)dst_size,
-                 "Use " GLYPH_TOK_NAV " to change selection and press " GLYPH_TOK_CONFIRM " to confirm.");
+        format_centered_nav_hint(
+            dst, dst_size,
+            "Use " GLYPH_TOK_NAV " to change selection and press " GLYPH_TOK_CONFIRM " to confirm.");
     } else {
-        snprintf(dst, (size_t)dst_size,
-                 "Use arrow keys to change selection and press enter to confirm.");
+        snprintf(dst, (size_t)dst_size, "%s", k_orig_menu_nav_hint);
     }
 }
 
 void format_newgame_nav_hint(char *dst, int dst_size)
 {
     if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
-        snprintf(dst, (size_t)dst_size,
-                 "   " GLYPH_TOK_EDIT " Name    " GLYPH_TOK_NAV_UD " Driver    "
-                 GLYPH_TOK_NAV_LR " Color    " GLYPH_TOK_CONFIRM " OK    " GLYPH_TOK_BACK " Back");
+        format_centered_nav_hint(
+            dst, dst_size,
+            GLYPH_TOK_EDIT " Name    " GLYPH_TOK_NAV_UD " Driver    "
+            GLYPH_TOK_NAV_LR " Color    " GLYPH_TOK_CONFIRM " OK    " GLYPH_TOK_BACK " Back");
     } else {
-        snprintf(dst, (size_t)dst_size,
-                 "Use arrow keys to change selection and press enter to confirm.");
+        snprintf(dst, (size_t)dst_size, "%s", k_orig_menu_nav_hint);
     }
 }
 
