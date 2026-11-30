@@ -100,7 +100,7 @@ int load_s3m_instruments(int activate, struct S3mHeader *header, unsigned file_s
         s3m_instrument_volumes = allocate_driver_pool(instrument_count + 1);
         s3m_instrument_rates = allocate_driver_pool(instrument_count * 4 + 4);
         s3m_orders = header->orders;
-        s3m_patterns = allocate_driver_pool(s3m_pattern_count * 4);
+        s3m_patterns = allocate_driver_pool(s3m_pattern_count * sizeof(*s3m_patterns));
         instruments = (unsigned short *)(s3m_orders + s3m_order_count);
         patterns = instruments + instrument_count;
         for (index = 0; index < s3m_pattern_count; ++index) {

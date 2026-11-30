@@ -193,7 +193,7 @@ int load_xm_instruments(int activate, struct XmHeader *header, unsigned file_siz
         xm_initial_speed = header->initial_speed;
         xm_initial_tempo = header->initial_tempo;
         xm_orders = header->orders;
-        pattern = xm_pattern_count * 4;
+        pattern = xm_pattern_count * (int)sizeof(*xm_patterns);
         size = header->header_size;
         xm_patterns = allocate_driver_pool(pattern);
         cursor += size;
@@ -248,8 +248,8 @@ int load_xm_instruments(int activate, struct XmHeader *header, unsigned file_siz
         data += bytes;
     }
     if (activate) {
-        xm_samples = allocate_driver_pool(sample_total * 4);
-        xm_instruments = allocate_driver_pool(xm_instrument_count * 4);
+        xm_samples = allocate_driver_pool(sample_total * sizeof(*xm_samples));
+        xm_instruments = allocate_driver_pool(xm_instrument_count * sizeof(*xm_instruments));
         xm_instrument_first_sample = allocate_driver_pool(xm_instrument_count * 2);
         for (index = 0; index < 256; ++index)
             xm_instrument_present[index] = 0;

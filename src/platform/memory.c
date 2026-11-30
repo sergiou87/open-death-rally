@@ -1,4 +1,5 @@
 #include "drally.h"
+#include "drvpool.h"
 #include "soundcfg.h"
 #include <stdlib.h>
 #include <string.h>
@@ -125,22 +126,20 @@ static unsigned g_drv_pool_cursor = 0;
 static unsigned g_drv_pool_size = 0;
 unsigned char driver_windows_mode = 0;
 
-int initialize_driver_pool(unsigned size)
+void *initialize_driver_pool(unsigned size, unsigned char flags)
 {
-    if (g_drv_pool_base)
-        free(g_drv_pool_base);
     g_drv_pool_size = size ? size : 65536;
-    g_drv_pool_base = (unsigned char *)calloc(1, g_drv_pool_size);
+    g_drv_pool_base = (unsigned char *)heap_allocate(g_drv_pool_size, flags);
     g_drv_pool_cursor = 0;
-    return g_drv_pool_base != NULL;
+    return g_drv_pool_base;
 }
 
 void *allocate_driver_pool(unsigned size)
 {
     void *ptr;
-    unsigned aligned = (size + 15u) & ~15u;
+    unsigned aligned = (size + 7u) & ~7u;
     if (!g_drv_pool_base || g_drv_pool_cursor + aligned > g_drv_pool_size)
-        return calloc(1, size ? size : 1);
+        return heap_allocate(size ? size : 1, 0);
     ptr = g_drv_pool_base + g_drv_pool_cursor;
     g_drv_pool_cursor += aligned;
     return ptr;
@@ -148,5 +147,13 @@ void *allocate_driver_pool(unsigned size)
 
 void finish_driver_pool(void)
 {
-    /* Pool stays allocated until runtime shutdown. */
+    if (!g_drv_pool_base)
+        return;
+    if (g_drv_pool_cursor == 0) {
+        heap_free(g_drv_pool_base);
+        g_drv_pool_base = NULL;
+        g_drv_pool_size = 0;
+    } else {
+        heap_resize(g_drv_pool_base, g_drv_pool_cursor);
+    }
 }
