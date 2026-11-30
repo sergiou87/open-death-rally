@@ -1184,6 +1184,13 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
     prev_input_method = (int)platform_input_get_last_method();
     if (third) {
         draw_newgame_input_hints();
+        if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
+            if (run_osk_text_input("Enter driver name", buffer, length, width, allowed)) {
+                advance = redraw_edit_label_field(buffer, x, y, width);
+            }
+            draw_newgame_input_hints();
+            prev_input_method = (int)platform_input_get_last_method();
+        }
     } else if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
         /* Non-newgame text field entered via gamepad: open OSK directly. */
         if (run_osk_text_input("Enter text", buffer, length, width, allowed)) {
