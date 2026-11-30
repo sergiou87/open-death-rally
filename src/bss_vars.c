@@ -33,7 +33,8 @@ unsigned char *animation_sounds;
 unsigned char *animation_stack;
 unsigned char *animation_suffix;
 char archive_directory[404];
-unsigned char archive_scratch[150080];
+/* Must hold largest MENU.BPA entry (CREDIT1.BPK is 171,989 bytes; original DOS overflowed into adjacent unused race HUD buffers). */
+unsigned char archive_scratch[262144];
 int argument_count;
 char *arguments[10];
 unsigned char *armor_slot_base;
