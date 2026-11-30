@@ -14,6 +14,8 @@ static SDL_Joystick *g_joystick = NULL;
 static unsigned char pending_scan_code = 0;
 static unsigned char pending_ascii_code = 0;
 static int g_scan_pressed_this_pump = 0;
+static SDL_Scancode g_dos_to_sdl[256];
+static unsigned char g_sdl_key_down[256];
 
 static void key_latch_clear(void)
 {
@@ -25,6 +27,26 @@ static void key_latch_clear(void)
 void platform_input_begin_pump(void)
 {
     g_scan_pressed_this_pump = 0;
+}
+
+void platform_input_end_pump(void)
+{
+    int num_keys = 0;
+    const Uint8 *sdl_keys = SDL_GetKeyboardState(&num_keys);
+    int dos;
+
+    if (!sdl_keys)
+        return;
+
+    for (dos = 1; dos < 256; ++dos) {
+        if (g_sdl_key_down[dos]) {
+            SDL_Scancode sc = g_dos_to_sdl[dos];
+            if (sc > 0 && (int)sc < num_keys && !sdl_keys[sc]) {
+                g_sdl_key_down[dos] = 0;
+                keyboard_state[dos] = 0;
+            }
+        }
+    }
 }
 
 static unsigned char sdl_scancode_to_dos(SDL_Scancode sc)
@@ -209,6 +231,19 @@ int platform_input_init(void)
 {
     int i, count = SDL_NumJoysticks();
 
+    /* Disable SDL text input so macOS Press-and-Hold accent popups (e.g. holding 'E')
+     * do not intercept arrow keys or swallow SDL_KEYUP events during races. */
+    SDL_StopTextInput();
+
+    memset(g_dos_to_sdl, 0, sizeof(g_dos_to_sdl));
+    memset(g_sdl_key_down, 0, sizeof(g_sdl_key_down));
+    for (i = 0; i < SDL_NUM_SCANCODES; ++i) {
+        unsigned char dos = sdl_scancode_to_dos((SDL_Scancode)i);
+        if (dos) {
+            g_dos_to_sdl[dos] = (SDL_Scancode)i;
+        }
+    }
+
     for (i = 0; i < count; ++i) {
         if (SDL_IsGameController(i)) {
             g_controller = SDL_GameControllerOpen(i);
@@ -244,6 +279,7 @@ void platform_input_handle_event(const void *sdl_event)
         unsigned char dos = sdl_scancode_to_dos(ev->key.keysym.scancode);
         if (dos) {
             keyboard_state[dos] = 1;
+            g_sdl_key_down[dos] = 1;
             pending_scan_code = dos;
             pending_ascii_code = sdl_key_to_ascii(&ev->key.keysym);
             g_scan_pressed_this_pump = 1;
@@ -252,6 +288,7 @@ void platform_input_handle_event(const void *sdl_event)
         unsigned char dos = sdl_scancode_to_dos(ev->key.keysym.scancode);
         if (dos) {
             keyboard_state[dos] = 0;
+            g_sdl_key_down[dos] = 0;
             /* Match DOS kbdirq.s .Lbreak: release clears the scan latch but leaves ASCII intact. */
             if (!g_scan_pressed_this_pump) {
                 pending_scan_code = 0;
@@ -260,6 +297,7 @@ void platform_input_handle_event(const void *sdl_event)
     } else if (ev->type == SDL_WINDOWEVENT &&
                ev->window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
         memset((void *)keyboard_state, 0, sizeof(keyboard_state));
+        memset(g_sdl_key_down, 0, sizeof(g_sdl_key_down));
         key_latch_clear();
     } else if (ev->type == SDL_CONTROLLERDEVICEADDED && !g_controller) {
         g_controller = SDL_GameControllerOpen(ev->cdevice.which);
@@ -289,12 +327,14 @@ void platform_input_handle_event(const void *sdl_event)
 void install_keyboard(void)
 {
     memset((void *)keyboard_state, 0, sizeof(keyboard_state));
+    memset(g_sdl_key_down, 0, sizeof(g_sdl_key_down));
     key_latch_clear();
 }
 
 void restore_keyboard(void)
 {
     memset((void *)keyboard_state, 0, sizeof(keyboard_state));
+    memset(g_sdl_key_down, 0, sizeof(g_sdl_key_down));
     key_latch_clear();
 }
 

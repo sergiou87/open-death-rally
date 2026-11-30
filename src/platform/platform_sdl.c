@@ -59,7 +59,6 @@ void platform_pump_events(void)
 {
     SDL_Event ev;
 
-    platform_timer_update();
     platform_input_begin_pump();
 
     while (SDL_PollEvent(&ev)) {
@@ -79,6 +78,9 @@ void platform_pump_events(void)
         }
         platform_input_handle_event(&ev);
     }
+
+    platform_input_end_pump();
+    platform_timer_update();
 }
 
 int platform_should_quit(void)
