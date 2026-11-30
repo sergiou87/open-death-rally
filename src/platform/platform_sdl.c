@@ -6,6 +6,19 @@
 static int g_platform_initialized = 0;
 static int g_should_quit = 0;
 
+static unsigned int g_rng_state = 1;
+
+void platform_srand(unsigned int seed)
+{
+    g_rng_state = seed;
+}
+
+int platform_rand(void)
+{
+    g_rng_state = g_rng_state * 1103515245u + 12345u;
+    return (int)((g_rng_state >> 16) & 0x7fffu);
+}
+
 int platform_init(void)
 {
     if (g_platform_initialized)

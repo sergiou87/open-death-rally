@@ -93,6 +93,13 @@ static inline char *itoa(int value, char *str, int base)
 }
 #endif
 
+/* Watcom-compatible 15-bit RNG (RAND_MAX == 32767).
+ * Game physics (skidmark.c, racecore.c) and S3M vibrato (s3mplay.c) assume 0..32767. */
+void platform_srand(unsigned int seed);
+int platform_rand(void);
+#define srand(s) platform_srand((unsigned int)(s))
+#define rand() platform_rand()
+
 /* Emulated VGA DAC & Gameport I/O ports (implemented in platform layer). */
 int platform_inp(unsigned port);
 void platform_outp(unsigned port, int value);
