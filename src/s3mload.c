@@ -26,23 +26,6 @@ struct S3mHeader *load_s3m_header(int activate, const char *entry,
     return header;
 }
 
-#ifdef __WATCOMC__
-unsigned scale_s3m_rate(int speed, int period);
-#pragma aux scale_s3m_rate = \
-    "xor eax,eax" \
-    "or ebx,ebx" \
-    "jz rate_done" \
-    "mov eax,6d3bh" \
-    "imul ecx" \
-    "shld edx,eax,13" \
-    "shl eax,13" \
-    "imul ebx,5780h" \
-    "idiv ebx" \
-    "shr eax,1" \
-    "adc eax,0" \
-    "rate_done:" \
-    parm [ecx] [ebx] value [eax] modify [ebx edx];
-#else
 #include <stdint.h>
 
 static unsigned scale_s3m_rate(int speed, int period)
@@ -58,7 +41,6 @@ static unsigned scale_s3m_rate(int speed, int period)
     q = (uint32_t)(int32_t)(dividend / (int64_t)divisor);
     return (q >> 1) + (q & 1u);
 }
-#endif
 void load_s3m_instrument(int activate, const unsigned char *module, unsigned offset,
                          unsigned index)
 {

@@ -177,38 +177,6 @@ void update_race_clock(void)
 extern int race_lap_count;
 extern int overlay_frame_step;
 extern int display_new_orders[4];
-#ifdef __WATCOMC__
-void clear_speedometer_ray(unsigned char *destination, int target_x, int start_x,
-                           int height, int value);
-#pragma aux clear_speedometer_ray = \
-    "mov ch,cl" \
-    "mov cl,bl" \
-    "sub al,dl" \
-    "shl ax,8" \
-    "cwd" \
-    "idiv bx" \
-    "mov si,ax" \
-    "xor eax,eax" \
-    "step:" \
-    "add ax,si" \
-    "cwd" \
-    "shl edx,16" \
-    "cwd" \
-    "mov dl,ah" \
-    "cmp byte ptr [edi+edx],64" \
-    "jl skip1" \
-    "mov [edi+edx],ch" \
-    "skip1:" \
-    "inc edi" \
-    "cmp byte ptr [edi+edx],64" \
-    "jl skip2" \
-    "mov [edi+edx],ch" \
-    "skip2:" \
-    "add edi,511" \
-    "dec cl" \
-    "jnz step" \
-    parm [edi] [eax] [edx] [ebx] [ecx] modify [eax ebx ecx edx esi edi];
-#else
 #include <stdint.h>
 
 static void clear_speedometer_ray(unsigned char *destination, int target_x, int start_x,
@@ -232,35 +200,11 @@ static void clear_speedometer_ray(unsigned char *destination, int target_x, int 
         destination += 511;
     } while (--rows != 0);
 }
-#endif
-#ifdef __WATCOMC__
-void copy_race_glyph_sd(const unsigned char *source, unsigned char *destination,
-                        unsigned width, unsigned height);
-#pragma aux copy_race_glyph_sd = \
-    "row:" \
-    "mov ch,dl" \
-    "column:" \
-    "mov al,[esi]" \
-    "or al,al" \
-    "jz transparent" \
-    "mov [ebx],al" \
-    "transparent:" \
-    "inc ebx" \
-    "inc esi" \
-    "dec ch" \
-    "jnz column" \
-    "add ebx,512" \
-    "sub ebx,edx" \
-    "dec cl" \
-    "jnz row" \
-    parm [esi] [ebx] [edx] [ecx] modify [eax ebx ecx esi];
-#else
 static void copy_race_glyph_sd(const unsigned char *source, unsigned char *destination,
                                unsigned width, unsigned height)
 {
     copy_race_glyph(destination, source, width, height);
 }
-#endif
 void draw_race_hud(void)
 {
     int i;
@@ -475,28 +419,6 @@ void draw_flash_overlay_left(void)
         flash_overlay_frame = 0;
 }
 
-#ifdef __WATCOMC__
-void copy_race_frame_words(unsigned char *destination, const unsigned char *source,
-                           unsigned width, unsigned height);
-#pragma aux copy_race_frame_words = \
-    "shr dl,2" \
-    "row:" \
-    "mov ch,dl" \
-    "column:" \
-    "mov eax,[esi]" \
-    "mov [ebx],eax" \
-    "add ebx,4" \
-    "add esi,4" \
-    "dec ch" \
-    "jnz column" \
-    "add ebx,512" \
-    "shl dl,2" \
-    "sub ebx,edx" \
-    "shr dl,2" \
-    "dec cl" \
-    "jnz row" \
-    parm [ebx] [esi] [edx] [ecx] modify [eax ebx ecx edx esi];
-#endif
 
 void draw_race_overlay_slide(void)
 {
@@ -580,34 +502,11 @@ void draw_lamp_overlay(void)
     }
 }
 
-#ifdef __WATCOMC__
-void copy_small_glyph(unsigned char *destination, const unsigned char *source,
-                       unsigned width, unsigned height);
-#pragma aux copy_small_glyph = \
-    "row:" \
-    "mov ch,dl" \
-    "column:" \
-    "mov al,[esi]" \
-    "or al,al" \
-    "jz transparent" \
-    "mov [ebx],al" \
-    "transparent:" \
-    "inc ebx" \
-    "inc esi" \
-    "dec ch" \
-    "jnz column" \
-    "add ebx,512" \
-    "sub ebx,edx" \
-    "dec cl" \
-    "jnz row" \
-    parm [ebx] [esi] [edx] [ecx] modify [eax ebx ecx esi];
-#else
 static void copy_small_glyph(unsigned char *destination, const unsigned char *source,
                              unsigned width, unsigned height)
 {
     copy_race_glyph(destination, source, width, height);
 }
-#endif
 void draw_small_text(int offset, const char *text)
 {
     const char *current;
@@ -1598,37 +1497,17 @@ void release_auxiliary_buffers(void)
 
 extern int warp_phase;
 
-#ifdef __WATCOMC__
-void copy_warp_block(const unsigned char *source, unsigned char *destination);
-#pragma aux copy_warp_block = \
-    "movsw" \
-    "add edi,318" \
-    "add esi,510" \
-    "movsw" \
-    parm [esi] [edi] modify [esi edi];
-#else
 static void copy_warp_block(const unsigned char *source, unsigned char *destination)
 {
     memcpy(destination, source, 2);
     memcpy(destination + 320, source + 512, 2);
 }
-#endif
 
-#ifdef __WATCOMC__
-void clear_warp_block(unsigned char *destination);
-#pragma aux clear_warp_block = \
-    "xor ax,ax" \
-    "stosw" \
-    "add edi,318" \
-    "stosw" \
-    parm [edi] modify [eax edi];
-#else
 static void clear_warp_block(unsigned char *destination)
 {
     memset(destination, 0, 2);
     memset(destination + 320, 0, 2);
 }
-#endif
 
 void draw_warped_view(void)
 {
@@ -1705,37 +1584,6 @@ static inline int interlace_barrier_eax(int v) { return (int)v; }
 static inline int interlace_barrier_eax_edx(int v) { return (int)v; }
 static inline int interlace_hold_ebx(int v) { return (int)v; }
 
-#ifdef __WATCOMC__
-void blit_interlaced_frame(int margin, int x0, int y0, const unsigned char *src, int dst_off);
-#pragma aux blit_interlaced_frame = \
-    "mov ecx, 201" \
-    "sub ecx, edi" \
-    "mov edi, 320" \
-    "add ebx, edx" \
-    "sub edi, eax" \
-    "add ebx, 0a0000h" \
-    "add edi, edx" \
-    "sar ecx, 1" \
-    "sar edi, 1" \
-    "row_loop:" \
-    "mov edx, edi" \
-    "col_loop:" \
-    "mov ch, [esi]" \
-    "mov [ebx], ch" \
-    "inc esi" \
-    "inc esi" \
-    "inc ebx" \
-    "inc ebx" \
-    "dec edx" \
-    "jnz col_loop" \
-    "add ebx, 320" \
-    "add ebx, eax" \
-    "add esi, 704" \
-    "add esi, eax" \
-    "dec cl" \
-    "jnz row_loop" \
-    parm [eax] [edx] [edi] [esi] [ebx] modify [eax ebx ecx edx esi edi];
-#else
 static void blit_interlaced_frame(int margin, int x0, int y0, const unsigned char *src, int dst_off)
 {
     unsigned char *dst = VGA_FRAMEBUFFER + dst_off + x0;
@@ -1753,7 +1601,6 @@ static void blit_interlaced_frame(int margin, int x0, int y0, const unsigned cha
         src += 704 + margin;
     } while (--rows != 0);
 }
-#endif
 
 void present_interlaced_race_frame(void)
 {
@@ -1905,23 +1752,6 @@ extern float zoom_angle;
 extern int zoom_width, zoom_step, zoom_row, zoom_scale, zoom_accum, zoom_span;
 extern volatile int race_frame_ticks, race_total_ticks, next_network_send_tick;
 
-#ifdef __WATCOMC__
-void clear_zoom_left(int row, int x);
-#pragma aux clear_zoom_left = \
-    "add ebx,edx" \
-    "mov cl,10" \
-    "xor al,al" \
-    "left:" \
-    "or dx,dx" \
-    "jl skip" \
-    "mov [ebx],al" \
-    "skip:" \
-    "inc ebx" \
-    "inc dx" \
-    "dec cl" \
-    "jnz left" \
-    parm [ebx] [edx] modify [eax ebx ecx edx esi];
-#else
 static void clear_zoom_left(int row, int x)
 {
     unsigned char *dst = VGA_FRAMEBUFFER + (row - 0xa0000) + x;
@@ -1935,22 +1765,7 @@ static void clear_zoom_left(int row, int x)
         ++cur;
     }
 }
-#endif
 
-#ifdef __WATCOMC__
-void scale_zoom_row(int dest, const unsigned char *source, int step);
-#pragma aux scale_zoom_row = \
-    "mov ecx,256" \
-    "pixel:" \
-    "mov al,[ebx]" \
-    "add dh,dl" \
-    "mov [edi],al" \
-    "adc edi,0" \
-    "inc ebx" \
-    "dec ecx" \
-    "jnz pixel" \
-    parm [edi] [ebx] [edx] modify [eax ebx ecx edx esi edi];
-#else
 static void scale_zoom_row(int dest, const unsigned char *source, int step)
 {
     unsigned char *dst = VGA_FRAMEBUFFER + (dest - 0xa0000);
@@ -1966,25 +1781,7 @@ static void scale_zoom_row(int dest, const unsigned char *source, int step)
             ++dst;
     }
 }
-#endif
 
-#ifdef __WATCOMC__
-void clear_zoom_right(int row, int x);
-#pragma aux clear_zoom_right = \
-    "add ebx,edx" \
-    "mov cl,10" \
-    "xor al,al" \
-    "right:" \
-    "cmp dx,255" \
-    "jg done" \
-    "mov [ebx],al" \
-    "inc ebx" \
-    "inc dx" \
-    "dec cl" \
-    "jnz right" \
-    "done:" \
-    parm [ebx] [edx] modify [eax ebx ecx edx];
-#else
 static void clear_zoom_right(int row, int x)
 {
     unsigned char *dst = VGA_FRAMEBUFFER + (row - 0xa0000) + x;
@@ -1999,7 +1796,6 @@ static void clear_zoom_right(int row, int x)
         ++cur;
     }
 }
-#endif
 
 /* Zero-byte N_TEMP ShellSort tie-break guides for Watcom 10.6. */
 static inline double gen_u8(void) { return (double)0; }
@@ -2206,37 +2002,17 @@ extern int zoom_hud_width;
 
 
 
-#ifdef __WATCOMC__
-void copy_outro_block(const unsigned char *source, unsigned char *destination);
-#pragma aux copy_outro_block = \
-    "movsw" \
-    "add edi,318" \
-    "add esi,318" \
-    "movsw" \
-    parm [esi] [edi] modify [esi edi];
-#else
 static void copy_outro_block(const unsigned char *source, unsigned char *destination)
 {
     memcpy(destination, source, 2);
     memcpy(destination + 320, source + 320, 2);
 }
-#endif
 
-#ifdef __WATCOMC__
-void clear_outro_block(unsigned char *destination);
-#pragma aux clear_outro_block = \
-    "xor ax,ax" \
-    "stosw" \
-    "add edi,318" \
-    "stosw" \
-    parm [edi] modify [eax edi];
-#else
 static void clear_outro_block(unsigned char *destination)
 {
     memset(destination, 0, 2);
     memset(destination + 320, 0, 2);
 }
-#endif
 
 /* Zero-byte register & N_TEMP ShellSort tie-break guides for Watcom 10.6. */
 static inline unsigned char * pin_eax_p(unsigned char *p) { return (unsigned char *)p; }

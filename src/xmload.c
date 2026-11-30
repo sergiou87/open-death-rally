@@ -171,9 +171,6 @@ static inline unsigned short * p_u16_ecx1(unsigned short *v) { return (unsigned 
 static inline unsigned short to_si1(unsigned short v) { return (unsigned short)v; }
 static inline unsigned to_esi(unsigned v) { return (unsigned)v; }
 static inline int gen_eax(void) { return (int)0; }
-#ifdef __WATCOMC__
-void sink_eax(int v);
-#endif
 extern unsigned short xm_order_count, xm_restart_position, xm_flags;
 extern int xm_channel_count, xm_pattern_count, xm_instrument_count;
 extern unsigned char *xm_orders;

@@ -81,11 +81,7 @@ unsigned short get_mixer_output_rate(void);
 unsigned get_mixer_channel_position(unsigned char voice);
 unsigned get_software_mixer_position(unsigned voice);
 void service_gus_channels(void);
-#ifdef __WATCOMC__
-extern unsigned soft_history_a[32];
-#else
 extern unsigned char *soft_history_a[32];
-#endif
 extern unsigned char soft_history_flags[32];
 void release_s3m_music(void);
 void release_xm_music(void);

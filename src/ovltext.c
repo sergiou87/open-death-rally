@@ -3,30 +3,6 @@
 #include "race.h"
 #include "drally.h"
 
-#ifdef __WATCOMC__
-void copy_small_glyph(unsigned char *destination, const unsigned char *source,
-                       unsigned width, unsigned height);
-
-/* Original glyph kernel packs its row/column counters into CL/CH. */
-#pragma aux copy_small_glyph = \
-    "row:" \
-    "mov ch,dl" \
-    "column:" \
-    "mov al,[esi]" \
-    "or al,al" \
-    "jz transparent" \
-    "mov [edi],al" \
-    "transparent:" \
-    "inc edi" \
-    "inc esi" \
-    "dec ch" \
-    "jnz column" \
-    "add edi,204" \
-    "sub edi,edx" \
-    "dec cl" \
-    "jnz row" \
-    parm [edi] [esi] [edx] [ecx] modify [eax ecx esi edi];
-#else
 static void copy_small_glyph(unsigned char *destination, const unsigned char *source,
                              unsigned width, unsigned height)
 {
@@ -42,7 +18,6 @@ static void copy_small_glyph(unsigned char *destination, const unsigned char *so
         destination = destination + 204 - width;
     } while (--rows != 0);
 }
-#endif
 
 void draw_overlay_text(int x, int y, const char *text)
 {

@@ -16,47 +16,17 @@ void adjust_pit_period(void);
 void set_vesa_640x480(void);
 #pragma aux set_vesa_640x480 = "mov ax,4F02h" "mov bx,101h" "int 10h" modify [eax ebx];
 
-#ifdef __WATCOMC__
-void copy_menu_frame_pixels_sd(const unsigned char *source, unsigned char *destination,
-                                unsigned width, unsigned height);
-#pragma aux copy_menu_frame_pixels_sd = \
-    "row:" \
-    "mov edi,edx" \
-    "column:" \
-    "mov al,[esi]" \
-    "or al,al" \
-    "jz transparent" \
-    "mov [ebx],al" \
-    "transparent:" \
-    "inc ebx" \
-    "inc esi" \
-    "dec edi" \
-    "jnz column" \
-    "add ebx,640" \
-    "sub ebx,edx" \
-    "dec ecx" \
-    "jnz row" \
-    parm [esi] [ebx] [edx] [ecx] modify [eax ebx ecx esi edi];
-#else
 static void copy_menu_frame_pixels_sd(const unsigned char *source, unsigned char *destination,
                                       unsigned width, unsigned height)
 {
     copy_menu_frame_pixels(destination, source, width, height);
 }
-#endif
 
-#ifdef __WATCOMC__
-void copy_menu_frame_words_sd(const unsigned char *source, unsigned char *destination,
-                               unsigned width, unsigned height);
-#pragma aux copy_menu_frame_words_sd = DWORD_RECTANGLE_CODE("add ebx,640") \
-    parm [esi] [ebx] [edx] [ecx] modify [eax ebx ecx edx esi];
-#else
 static void copy_menu_frame_words_sd(const unsigned char *source, unsigned char *destination,
                                      unsigned width, unsigned height)
 {
     copy_menu_frame_words(destination, source, width, height);
 }
-#endif
 
 struct TrackRecord {
     int minutes;

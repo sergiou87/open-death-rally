@@ -21,28 +21,6 @@ static inline void use_u1(unsigned char x) { (void)x; }
 static inline int hold_ebx(void) { return (int)0; }
 static inline void drop_ebx(int v) { (void)v; }
 
-#ifdef __WATCOMC__
-void copy_small_glyph(unsigned char *destination, const unsigned char *source,
-                       unsigned width, unsigned height);
-#pragma aux copy_small_glyph = \
-    "row:" \
-    "mov ch,dl" \
-    "column:" \
-    "mov al,[esi]" \
-    "or al,al" \
-    "jz transparent" \
-    "mov [edi],al" \
-    "transparent:" \
-    "inc edi" \
-    "inc esi" \
-    "dec ch" \
-    "jnz column" \
-    "add edi,320" \
-    "sub edi,edx" \
-    "dec cl" \
-    "jnz row" \
-    parm [edi] [esi] [edx] [ecx] modify [eax ecx esi edi];
-#else
 static void copy_small_glyph(unsigned char *destination, const unsigned char *source,
                              unsigned width, unsigned height)
 {
@@ -58,7 +36,6 @@ static void copy_small_glyph(unsigned char *destination, const unsigned char *so
         destination = destination + 320 - width;
     } while (--rows != 0);
 }
-#endif
 void draw_small_menu_text(unsigned char *buffer, const char *text)
 {
     int index = 0;
@@ -1502,39 +1479,6 @@ extern int race_hit_cy;
 extern unsigned char *mask_buffer;
 #define CP_RC ((struct PhysicsRaceCarVisual *)race_cars)
 #define CP_NRC ((struct PhysicsRaceCar *)network_race_cars)
-#ifdef __WATCOMC__
-int check_car_wall_mask(unsigned char *mask_ptr, unsigned char *spr_ptr);
-#pragma aux check_car_wall_mask = \
-    "mov esi, 15" \
-    "xor edx, edx" \
-    "xor eax, eax" \
-    "row_loop:" \
-    "xor ecx, ecx" \
-    "col_loop:" \
-    "cmp byte ptr [ebx], 3" \
-    "jle next_px" \
-    "mov al, [edi]" \
-    "and al, 15" \
-    "cmp al, 4" \
-    "jge next_px" \
-    "mov esi, eax" \
-    "mov race_hit_cx, ecx" \
-    "mov race_hit_cy, edx" \
-    "jmp done_chk" \
-    "next_px:" \
-    "inc edi" \
-    "inc ebx" \
-    "inc ecx" \
-    "cmp ecx, 40" \
-    "jnz col_loop" \
-    "add edi, mask_width" \
-    "sub edi, 40" \
-    "inc edx" \
-    "cmp edx, 40" \
-    "jnz row_loop" \
-    "done_chk:" \
-    parm [edi] [ebx] value [esi] modify [eax ebx ecx edx esi edi];
-#else
 static int check_car_wall_mask(unsigned char *mask_ptr, unsigned char *spr_ptr)
 {
     int row, col;
@@ -1555,7 +1499,6 @@ static int check_car_wall_mask(unsigned char *mask_ptr, unsigned char *spr_ptr)
     }
     return 15;
 }
-#endif
 
 /* Zero-byte Watcom 10.6 temp-list / SEGS / FinalSortTemps scheduling hints. */
 static inline int _g0d(void) { return (int)0; }
@@ -3191,26 +3134,6 @@ void check_track_obstacle_hits(void)
     }
 }
 
-#ifdef __WATCOMC__
-void blit_obstacle_16(unsigned char *dst, const unsigned char *src, unsigned rows);
-#pragma aux blit_obstacle_16 = \
-    "row:" \
-    "mov ch,16" \
-    "col:" \
-    "mov al,[ebx]" \
-    "or al,al" \
-    "jz skip" \
-    "mov [edi],al" \
-    "skip:" \
-    "inc ebx" \
-    "inc edi" \
-    "dec ch" \
-    "jnz col" \
-    "add edi,496" \
-    "dec cl" \
-    "jnz row" \
-    parm [edi] [ebx] [ecx] modify [eax ebx ecx edi];
-#else
 static void blit_obstacle_16(unsigned char *dst, const unsigned char *src, unsigned rows)
 {
     unsigned char r = (unsigned char)rows;
@@ -3225,7 +3148,6 @@ static void blit_obstacle_16(unsigned char *dst, const unsigned char *src, unsig
         dst += 496;
     } while (--r != 0);
 }
-#endif
 
 static inline const unsigned char * pk_p_eax(const unsigned char *p) { return (const unsigned char *)p; }
 static inline const unsigned char * pk_p_edi(const unsigned char *p) { return (const unsigned char *)p; }

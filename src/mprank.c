@@ -548,32 +548,6 @@ void end_windows_critical_section(void)
 {
 }
 
-#ifdef __WATCOMC__
-void copy_masked_menu_tile(const unsigned char *mask, const unsigned char *background,
-                          unsigned char *destination, unsigned width, unsigned height);
-#pragma aux copy_masked_menu_tile = \
-    "row:" \
-    "mov ch,dl" \
-    "column:" \
-    "mov al,[esi]" \
-    "or al,al" \
-    "jz transparent" \
-    "mov al,[edi]" \
-    "mov [ebx],al" \
-    "transparent:" \
-    "inc ebx" \
-    "inc esi" \
-    "inc edi" \
-    "dec ch" \
-    "jnz column" \
-    "add ebx,640" \
-    "sub ebx,edx" \
-    "add edi,640" \
-    "sub edi,edx" \
-    "dec cl" \
-    "jnz row" \
-    parm [esi] [edi] [ebx] [edx] [ecx] modify [eax ebx ecx esi edi];
-#else
 static void copy_masked_menu_tile(const unsigned char *mask, const unsigned char *background,
                                   unsigned char *destination, unsigned width, unsigned height)
 {
@@ -591,7 +565,6 @@ static void copy_masked_menu_tile(const unsigned char *mask, const unsigned char
         background = background + 640 - width;
     } while (--rows != 0);
 }
-#endif
 
 void wipe_menu_background(void)
 {

@@ -26,20 +26,6 @@ int tracker_note_to_period(unsigned char note, signed char fine)
 }
 
 
-#ifdef __WATCOMC__
-unsigned reciprocal_tracker_rate(unsigned period);
-#pragma aux reciprocal_tracker_rate = \
-    "xor eax,eax" \
-    "or ebx,ebx" \
-    "jz rate_done" \
-    "xor edx,edx" \
-    "mov eax,ebx" \
-    "shr eax,1" \
-    "add eax,2820000h" \
-    "idiv ebx" \
-    "rate_done:" \
-    parm [ebx] value [eax] modify [edx];
-#else
 #include <stdint.h>
 
 static unsigned reciprocal_tracker_rate(unsigned period)
@@ -48,7 +34,6 @@ static unsigned reciprocal_tracker_rate(unsigned period)
         return 0;
     return (unsigned)(int32_t)((int64_t)(uint32_t)((period >> 1) + 0x2820000u) / (int32_t)period);
 }
-#endif
 unsigned tracker_period_to_rate(unsigned period)
 {
     unsigned value;
