@@ -191,21 +191,14 @@ void initialize_control_names(void)
     int key;
 
     strcpy(joystick_names[joystick_cancel_action], "-           ");
-    strcpy(joystick_names[joystick_actions[0]], "left        ");
-    strcpy(joystick_names[joystick_actions[1]], "right       ");
-    strcpy(joystick_names[joystick_actions[2]], "up          ");
-    strcpy(joystick_names[joystick_actions[3]], "down        ");
-    if (platform_input_get_gamepad_type() == PLATFORM_GAMEPAD_PLAYSTATION) {
-        strcpy(joystick_names[joystick_actions[4]], "cross       ");
-        strcpy(joystick_names[joystick_actions[5]], "circle      ");
-        strcpy(joystick_names[joystick_actions[6]], "square      ");
-        strcpy(joystick_names[joystick_actions[7]], "triangle    ");
-    } else {
-        strcpy(joystick_names[joystick_actions[4]], "a button    ");
-        strcpy(joystick_names[joystick_actions[5]], "b button    ");
-        strcpy(joystick_names[joystick_actions[6]], "x button    ");
-        strcpy(joystick_names[joystick_actions[7]], "y button    ");
-    }
+    strcpy(joystick_names[joystick_actions[0]], GLYPH_TOK_DPAD_LEFT "           ");
+    strcpy(joystick_names[joystick_actions[1]], GLYPH_TOK_DPAD_RIGHT "           ");
+    strcpy(joystick_names[joystick_actions[2]], GLYPH_TOK_DPAD_UP "           ");
+    strcpy(joystick_names[joystick_actions[3]], GLYPH_TOK_DPAD_DOWN "           ");
+    strcpy(joystick_names[joystick_actions[4]], GLYPH_TOK_CONFIRM "           ");
+    strcpy(joystick_names[joystick_actions[5]], GLYPH_TOK_BACK "           ");
+    strcpy(joystick_names[joystick_actions[6]], GLYPH_TOK_EDIT "           ");
+    strcpy(joystick_names[joystick_actions[7]], GLYPH_TOK_ALT "           ");
     for (key = 0; key < 256; ++key)
         strcpy(keyboard_names[key], "UNAVAILABLE ");
     strcpy(keyboard_names[1], "esc         ");

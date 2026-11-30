@@ -35,16 +35,42 @@ static void copy_small_glyph(unsigned char *destination, const unsigned char *so
 void draw_small_menu_text(unsigned char *buffer, const char *text)
 {
     int index = 0;
-    unsigned char *destination;
-    int glyph;
     const char *current = text;
-    for (; index < (int)strlen(text); ++index) {
-        const unsigned char *glyph_ptr = small_font_graphics + (*current - 32) * 36;
-        destination = buffer;
-        copy_small_glyph(destination, glyph_ptr, 6, 6);
-        ++current;
-        buffer += 6;
+    int len = (int)strlen(text);
+
+    for (; index < len; ++index, ++current) {
+        unsigned char ch = (unsigned char)*current;
+        if (ch >= GLYPH_TOKEN_BASE && ch <= GLYPH_TOKEN_MAX) {
+            int rel = (int)(buffer - VGA_FRAMEBUFFER);
+            int gx = rel % 320;
+            int gy = rel / 320;
+            int gw = draw_race_glyph(VGA_FRAMEBUFFER, 320, 200,
+                                     gx, gy - 1, race_palette,
+                                     (InputAction)(ch - GLYPH_TOKEN_BASE));
+            buffer += gw + 1;
+        } else {
+            const unsigned char *glyph_ptr = small_font_graphics + (ch - 32) * 36;
+            copy_small_glyph(buffer, glyph_ptr, 6, 6);
+            buffer += 6;
+        }
     }
+}
+
+static void draw_race_info_row(int y, const char *left_str, const char *right_str)
+{
+    int x0 = 60 + 18;
+    int x_end = 60 + 29 * 6;
+    int lw = measure_race_text(left_str);
+    int rw = measure_race_text(right_str);
+    int rx = x_end - rw;
+    int dot_x = x0 + lw;
+
+    draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + x0, left_str);
+    while (dot_x + 6 <= rx) {
+        draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + dot_x, ".");
+        dot_x += 6;
+    }
+    draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + rx, right_str);
 }
 void show_race_key_definitions(void)
 {
@@ -172,86 +198,85 @@ void show_race_key_definitions(void)
     bpa_read("ENGINE.BPA", archive_scratch, "KEYCOM3.BPK");
     bpk_decode(VGA_FRAMEBUFFER, archive_scratch);
     bpa_read("ENGINE.BPA", race_palette, "KEYCOM3.PAL");
-    offset = 8 * 320 + 60;
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, "     GLOBAL KEY-DEFINITIONS");
-    offset += 12 * 320;
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, "   TAB.............STATUS BAR");
-    offset += 6 * 320;
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, "   F1.............INFO SCREEN");
-    offset += 6 * 320;
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, "   F2............MUSIC ON/OFF");
-    offset += 6 * 320;
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, "   F3..............SFX ON/OFF");
-    offset += 6 * 320;
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, "   F4................TEXTURES");
-    offset += 6 * 320;
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, "   F5.................SHADOWS");
-    offset += 6 * 320;
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, "   P....................PAUSE");
-    offset += 16 * 320;
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, "      KEYBOARD DEFINITIONS");
-    offset += 12 * 320;
-    strcpy(text, "   ACCELERATE...");
-    strcat(text, race_keyboard_names[keyboard_accelerate]);
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   BRAKE........");
-    strcat(text, race_keyboard_names[keyboard_brake]);
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   STEER LEFT...");
-    strcat(text, race_keyboard_names[keyboard_left]);
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   STEER RIGHT..");
-    strcat(text, race_keyboard_names[keyboard_right]);
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   TURBO BOOST..");
-    strcat(text, race_keyboard_names[keyboard_turbo]);
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   MACHINE GUN..");
-    strcat(text, race_keyboard_names[keyboard_gun]);
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   DROP MINE....");
-    strcat(text, race_keyboard_names[keyboard_mine]);
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   HORN.........");
-    strcat(text, race_keyboard_names[keyboard_horn]);
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 16 * 320;
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, "      GAMEPAD DEFINITIONS");
-    offset += 12 * 320;
-    strcpy(text, "   ACCELERATE...");
-    strcat(text, input_gamepad_race_label(joystick_accelerate));
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   BRAKE........");
-    strcat(text, input_gamepad_race_label(joystick_brake));
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   STEER LEFT...");
-    strcat(text, input_gamepad_race_label(joystick_left));
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   STEER RIGHT..");
-    strcat(text, input_gamepad_race_label(joystick_right));
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   TURBO BOOST..");
-    strcat(text, input_gamepad_race_label(joystick_turbo));
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   MACHINE GUN..");
-    strcat(text, input_gamepad_race_label(joystick_gun));
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
-    offset += 6 * 320;
-    strcpy(text, "   DROP MINE....");
-    strcat(text, input_gamepad_race_label(joystick_mine));
-    draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
+    {
+        int y = 6;
+        int is_pad = (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD);
+
+        draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "     GLOBAL KEY-DEFINITIONS");
+        y += 9;
+        draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "   TAB.............STATUS BAR");
+        y += 7;
+        if (is_pad)
+            draw_race_info_row(y, GLYPH_TOK_INFO, "INFO SCREEN");
+        else
+            draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "   F1.............INFO SCREEN");
+        y += 7;
+        draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "   F2............MUSIC ON/OFF");
+        y += 7;
+        draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "   F3..............SFX ON/OFF");
+        y += 7;
+        draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "   F4................TEXTURES");
+        y += 7;
+        draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "   F5.................SHADOWS");
+        y += 7;
+        if (is_pad)
+            draw_race_info_row(y, GLYPH_TOK_PAUSE, "PAUSE");
+        else
+            draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "   P....................PAUSE");
+
+        y += 11;
+        draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "      KEYBOARD DEFINITIONS");
+        y += 9;
+        offset = y * 320 + 60;
+        strcpy(text, "   ACCELERATE...");
+        strcat(text, race_keyboard_names[keyboard_accelerate]);
+        draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
+        offset += 6 * 320;
+        strcpy(text, "   BRAKE........");
+        strcat(text, race_keyboard_names[keyboard_brake]);
+        draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
+        offset += 6 * 320;
+        strcpy(text, "   STEER LEFT...");
+        strcat(text, race_keyboard_names[keyboard_left]);
+        draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
+        offset += 6 * 320;
+        strcpy(text, "   STEER RIGHT..");
+        strcat(text, race_keyboard_names[keyboard_right]);
+        draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
+        offset += 6 * 320;
+        strcpy(text, "   TURBO BOOST..");
+        strcat(text, race_keyboard_names[keyboard_turbo]);
+        draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
+        offset += 6 * 320;
+        strcpy(text, "   MACHINE GUN..");
+        strcat(text, race_keyboard_names[keyboard_gun]);
+        draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
+        offset += 6 * 320;
+        strcpy(text, "   DROP MINE....");
+        strcat(text, race_keyboard_names[keyboard_mine]);
+        draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
+        offset += 6 * 320;
+        strcpy(text, "   HORN.........");
+        strcat(text, race_keyboard_names[keyboard_horn]);
+        draw_small_menu_text(VGA_FRAMEBUFFER + offset, text);
+
+        y = (offset / 320) + 12;
+        draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "      GAMEPAD DEFINITIONS");
+        y += 9;
+        draw_race_info_row(y, "ACCELERATE", input_gamepad_race_glyph(joystick_accelerate));
+        y += 8;
+        draw_race_info_row(y, "BRAKE", input_gamepad_race_glyph(joystick_brake));
+        y += 8;
+        draw_race_info_row(y, "STEER LEFT", input_gamepad_race_glyph(joystick_left));
+        y += 8;
+        draw_race_info_row(y, "STEER RIGHT", input_gamepad_race_glyph(joystick_right));
+        y += 8;
+        draw_race_info_row(y, "TURBO BOOST", input_gamepad_race_glyph(joystick_turbo));
+        y += 8;
+        draw_race_info_row(y, "MACHINE GUN", input_gamepad_race_glyph(joystick_gun));
+        y += 8;
+        draw_race_info_row(y, "DROP MINE", input_gamepad_race_glyph(joystick_mine));
+    }
     race_palette_fade_step = 0;
     normalize_race_palette();
     for (i = 0; i < 63; ++i) {

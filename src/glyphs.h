@@ -14,6 +14,10 @@ typedef enum {
     INPUT_ACTION_NAV,           /* Arrows / D-Pad */
     INPUT_ACTION_NAV_UD,        /* Up/Down / D-Pad */
     INPUT_ACTION_NAV_LR,        /* Left/Right / D-Pad */
+    INPUT_ACTION_DPAD_UP,       /* D-Pad Up */
+    INPUT_ACTION_DPAD_DOWN,     /* D-Pad Down */
+    INPUT_ACTION_DPAD_LEFT,     /* D-Pad Left */
+    INPUT_ACTION_DPAD_RIGHT,    /* D-Pad Right */
     INPUT_ACTION_ANY            /* any key / any button */
 } InputAction;
 
@@ -22,20 +26,25 @@ typedef struct {
     const char *label;
 } InputHintItem;
 
-/* Control-byte tokens recognized inline by draw_bitmap_text / draw_menu_text
- * to render controller button glyphs directly inside menu strings. */
-#define GLYPH_TOKEN_BASE 1
-#define GLYPH_TOKEN_MAX  10
-#define GLYPH_TOK_CONFIRM "\x01"
-#define GLYPH_TOK_BACK    "\x02"
-#define GLYPH_TOK_EDIT    "\x03"
-#define GLYPH_TOK_ALT     "\x04"
-#define GLYPH_TOK_START   "\x05"
-#define GLYPH_TOK_INFO    "\x06"
-#define GLYPH_TOK_PAUSE   "\x07"
-#define GLYPH_TOK_NAV     "\x08"
-#define GLYPH_TOK_NAV_UD  "\x09"
-#define GLYPH_TOK_NAV_LR  "\x0A"
+/* Control-byte tokens recognized inline by draw_bitmap_text / draw_menu_text /
+ * draw_overlay_text / draw_small_menu_text to render controller button glyphs
+ * directly inside menu and race strings. */
+#define GLYPH_TOKEN_BASE  1
+#define GLYPH_TOKEN_MAX   14
+#define GLYPH_TOK_CONFIRM    "\x01"
+#define GLYPH_TOK_BACK       "\x02"
+#define GLYPH_TOK_EDIT       "\x03"
+#define GLYPH_TOK_ALT        "\x04"
+#define GLYPH_TOK_START      "\x05"
+#define GLYPH_TOK_INFO       "\x06"
+#define GLYPH_TOK_PAUSE      "\x07"
+#define GLYPH_TOK_NAV        "\x08"
+#define GLYPH_TOK_NAV_UD     "\x09"
+#define GLYPH_TOK_NAV_LR     "\x0A"
+#define GLYPH_TOK_DPAD_UP    "\x0B"
+#define GLYPH_TOK_DPAD_DOWN  "\x0C"
+#define GLYPH_TOK_DPAD_LEFT  "\x0D"
+#define GLYPH_TOK_DPAD_RIGHT "\x0E"
 
 /* Text label for the given action matching last input method and gamepad family. */
 const char *input_glyph_label(InputAction action);
@@ -70,7 +79,14 @@ void format_press_action_prompt(char *dst, int dst_size, const char *prefix,
  * on keyboard, or only the Confirm (A/Cross) button on a controller. */
 int read_continue_input(void);
 
-/* Dynamic gamepad button label for race F1 info screen (indices 0..7 match joystick_names). */
-const char *input_gamepad_race_label(int joy_index);
+/* Compact 7px-tall controller glyphs for 320x200 race overlays and F1 info screen. */
+int draw_race_glyph(unsigned char *buf, int stride, int buf_h, int x, int y,
+                    const unsigned char *pal, InputAction action);
+int measure_race_glyph(InputAction action);
+int measure_race_text(const char *text);
+
+/* Dynamic gamepad button label/glyph for race F1 info screen (matches joystick_actions[]). */
+const char *input_gamepad_race_label(int joy_action);
+const char *input_gamepad_race_glyph(int joy_action);
 
 #endif /* DRALLY_GLYPHS_H */

@@ -68,6 +68,7 @@ extern unsigned char small_font_graphics[];
 void draw_small_text(int offset, const char *text);
 void draw_small_menu_text(unsigned char *buffer, const char *text);
 void draw_overlay_text(int x, int y, const char *text);
+void draw_overlay_text_px(int px, int y, const char *text);
 extern unsigned char position_number_graphics[];
 extern unsigned char own_number_graphics[];
 extern unsigned char other_number_graphics[];

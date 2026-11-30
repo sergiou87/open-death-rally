@@ -229,6 +229,7 @@ void draw_zoomed_horizon(void);
 void play_race_outro_effect(void);
 void copy_overlay_buffer(void);
 void draw_overlay_text(int x, int y, const char *text);
+void draw_overlay_text_px(int px, int y, const char *text);
 void show_picture_explosion(int auto_exit);
 void run_picture_explosion(int mode);
 void show_race_key_definitions(void);
@@ -295,17 +296,11 @@ int set_sound_toggle(unsigned char enabled);
 
 static void draw_centered_overlay_line(int row, const char *text)
 {
-    char line[33];
-    int len = (int)strlen(text);
-    int pad;
-
-    if (len > 32)
-        len = 32;
-    pad = (32 - len) / 2;
-    memset(line, ' ', 32);
-    memcpy(line + pad, text, (size_t)len);
-    line[32] = 0;
-    draw_overlay_text(0, row, line);
+    int w = measure_race_text(text);
+    int px = (192 - w) / 2;
+    if (px < 0)
+        px = 0;
+    draw_overlay_text_px(px, row, text);
 }
 
 void run_race(int player_index, int car_count)
@@ -725,7 +720,7 @@ void run_race(int player_index, int car_count)
             {
                 char prompt[40];
                 snprintf(prompt, sizeof(prompt), "PRESS %s TO CONTINUE",
-                         input_glyph_short_label(INPUT_ACTION_CONFIRM));
+                         input_inline_glyph(INPUT_ACTION_CONFIRM, "ENTER"));
                 draw_centered_overlay_line(8, prompt);
             }
             show_picture_explosion(0);
@@ -807,7 +802,7 @@ void run_race(int player_index, int car_count)
             {
                 char prompt[40];
                 snprintf(prompt, sizeof(prompt), "PRESS %s TO CONTINUE",
-                         input_glyph_short_label(INPUT_ACTION_CONFIRM));
+                         input_inline_glyph(INPUT_ACTION_CONFIRM, "ENTER"));
                 draw_centered_overlay_line(8, prompt);
             }
             if (race_cheat_override) show_picture_explosion(1); else show_picture_explosion(0);
@@ -884,11 +879,7 @@ void run_race(int player_index, int car_count)
                     "      A B O R T   R A C E !     ");
                 draw_overlay_text(0, 4, "                                ");
                 if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
-                    char yn[40];
-                    snprintf(yn, sizeof(yn), "%s:YES / %s:NO",
-                             input_glyph_short_label(INPUT_ACTION_CONFIRM),
-                             input_glyph_short_label(INPUT_ACTION_BACK));
-                    draw_centered_overlay_line(5, yn);
+                    draw_centered_overlay_line(5, GLYPH_TOK_CONFIRM ":YES / " GLYPH_TOK_BACK ":NO");
                 } else {
                     draw_overlay_text(0, 5, "             Y / N              ");
                 }
@@ -932,7 +923,7 @@ void run_race(int player_index, int car_count)
             {
                 char prompt[40];
                 snprintf(prompt, sizeof(prompt), "PRESS %s TO ABORT",
-                         input_glyph_short_label(INPUT_ACTION_CONFIRM));
+                         input_inline_glyph(INPUT_ACTION_CONFIRM, "ENTER"));
                 draw_centered_overlay_line(8, prompt);
             }
             run_picture_explosion(0);
@@ -948,12 +939,8 @@ void run_race(int player_index, int car_count)
                 draw_overlay_text(0, 1, "                                ");
                 draw_overlay_text(0, 2, " PRESS                          ");
                 if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
-                    snprintf(line, sizeof(line), "%s-INFO SCREEN",
-                             input_glyph_short_label(INPUT_ACTION_INFO));
-                    draw_centered_overlay_line(3, line);
-                    snprintf(line, sizeof(line), "%s-PAUSE",
-                             input_glyph_short_label(INPUT_ACTION_PAUSE));
-                    draw_centered_overlay_line(4, line);
+                    draw_centered_overlay_line(3, GLYPH_TOK_INFO " - INFO SCREEN");
+                    draw_centered_overlay_line(4, GLYPH_TOK_PAUSE " - PAUSE");
                     draw_overlay_text(0, 5, "                                ");
                     draw_overlay_text(0, 6, "                                ");
                 } else {
@@ -964,7 +951,7 @@ void run_race(int player_index, int car_count)
                 }
                 draw_overlay_text(0, 7, "                                ");
                 snprintf(line, sizeof(line), "PRESS %s TO CONTINUE",
-                         input_glyph_short_label(INPUT_ACTION_CONFIRM));
+                         input_inline_glyph(INPUT_ACTION_CONFIRM, "ENTER"));
                 draw_centered_overlay_line(8, line);
                 if (race_cheat_override) show_picture_explosion(1); else show_picture_explosion(0);
             }

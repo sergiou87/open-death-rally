@@ -803,9 +803,7 @@ void draw_bitmap_text(const unsigned char *font, const char *widths,
         } else if (ch >= GLYPH_TOKEN_BASE && ch <= GLYPH_TOKEN_MAX) {
             int gx = offset % 640;
             int gy = offset / 640;
-            int dy = (height > 16) ? (height - 15) / 2 - 2 : 0;
-            if (dy < 0)
-                dy = 0;
+            int dy = (height > 16) ? (height - 15) / 2 + 2 : 0;
             offset += draw_input_glyph_inline(gx, gy + dy,
                                               (InputAction)(ch - GLYPH_TOKEN_BASE));
         } else {
