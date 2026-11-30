@@ -4,6 +4,8 @@
 #include "blit.h"
 #include "drally.h"
 #include "controls.h"
+#include "glyphs.h"
+#include "osk.h"
 #include "profile.h"
 #include "popup.h"
 #include "missions.h"
@@ -1065,10 +1067,51 @@ void update_text_entry_cursor(int x, int y, int advance, int animate, int origin
     }
     text_cursor_toggle = 0;
 }
+static int redraw_edit_label_field(const char *buffer, int x, int y, int width)
+{
+    int i, advance = 0;
+
+    for (i = 0; i < 32; ++i)
+        memset(menu_screen_buffer + (y + i) * 640 + x, 196, (size_t)(width + 16));
+    draw_bitmap_text(big_font_yellow, help_font_widths, buffer, y * 640 + x);
+    for (i = 0; i < (int)strlen(buffer); ++i)
+        advance += (unsigned char)help_font_widths[(unsigned char)buffer[i] - 30];
+    present_menu_rectangle(y * 640 + x, menu_screen_buffer + y * 640 + x, width + 16, 32);
+    return advance;
+}
+
+static void draw_newgame_input_hints(void)
+{
+    InputHintItem hints[5];
+
+    hints[0].action = INPUT_ACTION_EDIT;
+    hints[0].label = "Name";
+    hints[1].action = INPUT_ACTION_NAV_UD;
+    hints[1].label = "Driver";
+    hints[2].action = INPUT_ACTION_NAV_LR;
+    hints[2].label = "Color";
+    hints[3].action = INPUT_ACTION_CONFIRM;
+    hints[3].label = "OK";
+    hints[4].action = INPUT_ACTION_BACK;
+    hints[4].label = "Back";
+    draw_input_hint_bar(63, 92, 530, hints, 5);
+    present_menu_rectangle(92 * 640 + 63, menu_screen_buffer + 92 * 640 + 63, 530, 16);
+}
+
+static void clear_newgame_input_hints(void)
+{
+    int row;
+    for (row = 0; row < 16; ++row)
+        memcpy(menu_screen_buffer + (92 + row) * 640 + 63,
+               menu_background + (92 + row) * 640 + 63, 530);
+    present_menu_rectangle(92 * 640 + 63, menu_screen_buffer + 92 * 640 + 63, 530, 16);
+}
+
 int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
                     int length, int width, int first, int second, int third)
 {
     int origin_x, origin_y, advance, i, key, done, color, face;
+    int prev_input_method;
     unsigned char *rgb;
     unsigned char *destination;
     const unsigned char *source;
@@ -1123,16 +1166,41 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
     character[1] = 107;
     character[1] = 0;
     strcpy(buffer, text);
-    advance = 0;
-    draw_bitmap_text(big_font_yellow, help_font_widths, buffer, y * 640 + x);
-    for (i = 0; i < strlen(buffer); ++i)
-        advance += (unsigned char)help_font_widths[(unsigned char)buffer[i - 30]];
-    present_menu_rectangle(y * 640 + x, menu_screen_buffer + y * 640 + x, advance, 32);
+    advance = redraw_edit_label_field(buffer, x, y, width);
     done = 0;
     face = 0;
     color = 128;
+    platform_input_clear_buttons();
+    prev_input_method = (int)platform_input_get_last_method();
+    if (third) {
+        draw_newgame_input_hints();
+    } else if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
+        /* Non-newgame text field entered via gamepad: open OSK directly. */
+        if (run_osk_text_input("Enter text", buffer, length, width, allowed)) {
+            advance = redraw_edit_label_field(buffer, x, y, width);
+            if (strlen(buffer) > 0) {
+                strcpy(text, buffer);
+                return 1;
+            }
+        } else if (second) {
+            return 0;
+        }
+    }
     while (!done) {
         update_text_entry_cursor(x, y, advance, third, origin_x, origin_y);
+        if (third && (int)platform_input_get_last_method() != prev_input_method) {
+            prev_input_method = (int)platform_input_get_last_method();
+            draw_newgame_input_hints();
+        }
+        if (platform_input_consume_button(PLATFORM_BTN_X)) {
+            const char *osk_title = third ? "Enter driver name" : "Enter text";
+            if (run_osk_text_input(osk_title, buffer, length, width, allowed)) {
+                advance = redraw_edit_label_field(buffer, x, y, width);
+            }
+            if (third)
+                draw_newgame_input_hints();
+            continue;
+        }
         key = read_key();
         switch (key) {
         case 59:
@@ -1238,11 +1306,23 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
             }
             break;
         case 1:
-            if (second)
+            if (second) {
+                if (third)
+                    clear_newgame_input_hints();
                 return 0;
+            }
             break;
         case 28:
         case 156:
+            if (strlen(buffer) == 0 && platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
+                const char *osk_title = third ? "Enter driver name" : "Enter text";
+                if (run_osk_text_input(osk_title, buffer, length, width, allowed)) {
+                    advance = redraw_edit_label_field(buffer, x, y, width);
+                }
+                if (third)
+                    draw_newgame_input_hints();
+                break;
+            }
             if (strlen(buffer) > 0)
                 done = -1;
             if (third)
@@ -1252,18 +1332,18 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
             break;
         case 14:
             if (strlen(buffer) > 0) {
-                advance -= (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1 - 30]];
+                advance -= (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1] - 30];
                 for (i = 0; i < 32; ++i)
                     memset(menu_screen_buffer + (y + i) * 640 + x + advance, 196,
-                           (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1 - 30]] + 20);
+                           (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1] - 30] + 20);
                 present_menu_rectangle(y * 640 + x + advance,
                                        menu_screen_buffer + y * 640 + x + advance,
-                                       (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1 - 30]] + 20, 32);
+                                       (unsigned char)help_font_widths[(unsigned char)buffer[strlen(buffer) - 1] - 30] + 20, 32);
                 buffer[strlen(buffer) - 1] = 0;
             }
             break;
         default:
-            if (allowed[text_entry_scancode_map[key]] == 1 && strlen(buffer) < length && advance < width) {
+            if (allowed[text_entry_scancode_map[key]] == 1 && (int)strlen(buffer) < length && advance < width) {
                 character[0] = text_entry_scancode_map[key];
                 if (character[0] > 64 && character[0] < 91)
                     character[0] += 32;
@@ -1274,12 +1354,14 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
                                  y * 640 + x + (advance));
                 present_menu_rectangle(y * 640 + x + advance,
                                        menu_screen_buffer + y * 640 + x + advance,
-                                       (unsigned char)help_font_widths[(unsigned char)character[0 - 30]], 32);
-                advance += (unsigned char)help_font_widths[(unsigned char)character[0 - 30]];
+                                       (unsigned char)help_font_widths[(unsigned char)character[0] - 30], 32);
+                advance += (unsigned char)help_font_widths[(unsigned char)character[0] - 30];
             }
             break;
         }
     }
+    if (third)
+        clear_newgame_input_hints();
     if (key != KEY_ESC)
         strcpy(text, buffer);
     return 1;

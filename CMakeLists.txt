@@ -46,6 +46,7 @@ set(DRALLY_SOURCES
     src/fontdata.c
     src/gamevars.c
     src/globals.c
+    src/glyphs.c
     src/input.c
     src/joinwait.c
     src/keymaps.c
@@ -77,6 +78,7 @@ set(DRALLY_SOURCES
     src/newgame.c
     src/objdraw.c
     src/options.c
+    src/osk.c
     src/ovltext.c
     src/paldata.c
     src/partdata.c
