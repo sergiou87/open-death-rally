@@ -909,21 +909,12 @@ void run_options_menu(void)
             configure_keyboard();
             break;
         case 3:
-            configure_gamepad();
+            if (!joystick_enabled)
+                show_gamepad_error();
+            else
+                configure_gamepad();
             break;
         case 4:
-            joystick_enabled = !joystick_enabled;
-            if (joystick_enabled == 1) {
-                read_joystick();
-                if (!joystick_enabled)
-                    show_gamepad_error();
-                calibrate_joystick();
-                strcpy(menu_labels[3][4], "Gamepad/Joystick Enabled");
-            }
-            if (!joystick_enabled)
-                strcpy(menu_labels[3][4], "Gamepad/Joystick Disabled");
-            break;
-        case 5:
             choice = -1;
             menu_layouts[3].selection = 0;
             while (!menu_item_enabled[3][menu_layouts[3].selection]) {

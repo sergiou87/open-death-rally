@@ -68,7 +68,6 @@ void load_configuration(void)
         memcpy(&menu_sound_volume, data + 4, 4);
         memcpy(&configuration_serial_port, data + 8, 4);
         memcpy(&game_difficulty, data + 12, 4);
-        memcpy(&joystick_enabled, data + 16, 4);
         memcpy(modem_initial_string, data + 20, 21);
         memcpy(modem_reset_command, data + 41, 21);
         memcpy(&modem_tone_dialing, data + 62, 4);
@@ -194,7 +193,6 @@ void initialize_default_configuration(void)
     network_serial_port = 0x3f8;
     network_serial_irq = 4;
     game_difficulty = 1;
-    joystick_enabled = 0;
     modem_tone_dialing = 1;
     game_launch_count = 0;
     strcpy(modem_initial_string, "");
@@ -960,12 +958,6 @@ void run_game(void)
     selected_tracks[2] = track_selection_order[2];
     selected_tracks[3] = track_selection_order[3];
     selected_track_count = 4;
-    if (joystick_enabled == 1 || joystick_enabled == 2) {
-        calibrate_joystick();
-        strcpy(menu_labels[3][4], "Gamepad/Joystick Enabled");
-    } else {
-        strcpy(menu_labels[3][4], "Gamepad/Joystick Disabled");
-    }
     if (modem_tone_dialing == 0)
         strcpy(menu_labels[7][6], "Pulse Dialing");
     srand((int)platform_bios_ticks());

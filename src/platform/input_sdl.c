@@ -245,6 +245,15 @@ static unsigned char sdl_key_to_ascii(const SDL_Keysym *ks)
     }
 }
 
+static void sync_joystick_availability(void)
+{
+    joystick_enabled = (g_controller != NULL || g_joystick != NULL) ? 1 : 0;
+    if (joystick_enabled) {
+        joystick_center_x = 512;
+        joystick_center_y = 512;
+    }
+}
+
 int platform_input_init(void)
 {
     int i, count = SDL_NumJoysticks();
@@ -259,6 +268,7 @@ int platform_input_init(void)
     if (!g_controller && count > 0) {
         g_joystick = SDL_JoystickOpen(0);
     }
+    sync_joystick_availability();
     return 0;
 }
 
@@ -272,6 +282,7 @@ void platform_input_shutdown(void)
         SDL_JoystickClose(g_joystick);
         g_joystick = NULL;
     }
+    sync_joystick_availability();
 }
 
 void platform_input_handle_event(const void *sdl_event)
@@ -297,19 +308,23 @@ void platform_input_handle_event(const void *sdl_event)
         sync_special_keys();
     } else if (ev->type == SDL_CONTROLLERDEVICEADDED && !g_controller) {
         g_controller = SDL_GameControllerOpen(ev->cdevice.which);
+        sync_joystick_availability();
     } else if (ev->type == SDL_CONTROLLERDEVICEREMOVED && g_controller) {
         if (SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(g_controller)) == ev->cdevice.which) {
             SDL_GameControllerClose(g_controller);
             g_controller = NULL;
+            sync_joystick_availability();
         }
     } else if (ev->type == SDL_JOYDEVICEADDED && !g_controller && !g_joystick) {
         if (!SDL_IsGameController(ev->jdevice.which)) {
             g_joystick = SDL_JoystickOpen(ev->jdevice.which);
+            sync_joystick_availability();
         }
     } else if (ev->type == SDL_JOYDEVICEREMOVED && g_joystick) {
         if (SDL_JoystickInstanceID(g_joystick) == ev->jdevice.which) {
             SDL_JoystickClose(g_joystick);
             g_joystick = NULL;
+            sync_joystick_availability();
         }
     }
 }
