@@ -47,11 +47,16 @@ static void recreate_texture(int width, int height)
         SDL_TEXTUREACCESS_STREAMING,
         width,
         height);
-    SDL_RenderSetLogicalSize(g_renderer, 640, 480);
+    SDL_RenderSetLogicalSize(g_renderer, width, height);
+    SDL_RenderSetIntegerScale(g_renderer, SDL_TRUE);
 }
 
 int platform_video_init(void)
 {
+    SDL_Rect usable;
+    int win_w = 640;
+    int win_h = 480;
+
     if (!sdl_vga_framebuffer) {
         sdl_vga_framebuffer = (unsigned char *)calloc(1, 640 * 480);
         if (!sdl_vga_framebuffer)
@@ -65,17 +70,28 @@ int platform_video_init(void)
 
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
 
+    if (SDL_GetDisplayUsableBounds(0, &usable) == 0) {
+        if (usable.w >= 1280 && usable.h >= 960) {
+            win_w = 1280;
+            win_h = 960;
+        } else if (usable.w >= 960 && usable.h >= 720) {
+            win_w = 960;
+            win_h = 720;
+        }
+    }
+
     g_window = SDL_CreateWindow(
         "Open Death Rally",
         SDL_WINDOWPOS_CENTERED,
         SDL_WINDOWPOS_CENTERED,
-        960,
-        720,
+        win_w,
+        win_h,
         SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
     if (!g_window) {
         fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
         return -1;
     }
+    SDL_SetWindowMinimumSize(g_window, 640, 480);
 
     g_renderer = SDL_CreateRenderer(
         g_window,
@@ -150,6 +166,7 @@ void platform_video_present(void)
     }
 
     SDL_UpdateTexture(g_texture, NULL, g_rgba_buffer, g_mode_width * (int)sizeof(uint32_t));
+    SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
     SDL_RenderCopy(g_renderer, g_texture, NULL, NULL);
     SDL_RenderPresent(g_renderer);
