@@ -13,7 +13,7 @@ int mixer_channel_volume[32];
 unsigned char mixer_channel_flags[32];
 struct MixerSample *mixer_channel_sample[32];
 
-unsigned soft_history_a[32];
+unsigned char *soft_history_a[32];
 unsigned soft_history_b[32];
 unsigned char soft_history_flags[32];
 unsigned soft_tick_accumulator;
@@ -137,7 +137,7 @@ static void test_reset_software_mixer(void) {
         exit(1);
     }
     for (int i = 0; i < 32; i++) {
-        if (asm_ha[i] != soft_history_a[i] ||
+        if ((uintptr_t)asm_ha[i] != (uintptr_t)soft_history_a[i] ||
             asm_hb[i] != soft_history_b[i] ||
             asm_flg[i] != soft_history_flags[i]) {
             fprintf(stderr, "FAIL reset_software_mixer(ch=%d)\n", i);

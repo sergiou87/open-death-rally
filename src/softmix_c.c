@@ -79,7 +79,7 @@ static unsigned char fetch_sample(const unsigned char *pos, uint32_t frac,
     if (!interpolated)
         return pos[0];
     int32_t diff = (int32_t)pos[1] - (int32_t)pos[0];
-    int32_t idx = (diff << 5) | (int32_t)(frac >> 27);
+    int32_t idx = (int32_t)(((uint32_t)diff << 5) | (frac >> 27));
     return (unsigned char)((uint8_t)pos[0] + (uint8_t)soft_round_table[0x1fe0 + idx]);
 }
 

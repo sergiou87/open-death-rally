@@ -122,9 +122,63 @@ static uint32_t sym_soft_interp, sym_soft_flag_a, sym_soft_flag_b, sym_soft_flag
 static uint32_t sym_soft_tick_acc, sym_soft_hist_a, sym_soft_hist_b, sym_soft_hist_flags;
 
 static uint32_t c_cb_count_a = 0, c_cb_count_b = 0;
+static int dynamic_cb_mode = 0;
 
-static void c_callback_a(void) { ++c_cb_count_a; }
+static void c_callback_a(void) {
+    ++c_cb_count_a;
+    if (!dynamic_cb_mode) return;
+    if (c_cb_count_a == 1) {
+        mixer_sample_ids[1] = 2;
+        mixer_channel_pitch[1] = 0x16000;
+        mixer_channel_volume[1] = 0x0e000;
+        mixer_channel_gain[1] = 0x10000;
+        mixer_channel_pan[1] = 0x3000;
+    } else if (c_cb_count_a == 2) {
+        mixer_channel_volume[0] = 0;
+        mixer_channel_pan[1] = 0xd000;
+        mixer_channel_pitch[1] = 0x0c000;
+        mixer_sample_ids[2] = 3;
+        mixer_channel_pitch[2] = 0x11000;
+        mixer_channel_volume[2] = 0x0b000;
+        mixer_channel_gain[2] = 0x10000;
+        mixer_channel_pan[2] = 0x8000;
+    } else if (c_cb_count_a == 3) {
+        mixer_sample_ids[1] = 0xffffu;
+    }
+}
 static void c_callback_b(void) { ++c_cb_count_b; }
+
+static void guest_cb_a_hook(uc_engine *uc, uint64_t address, uint32_t size, void *user_data) {
+    (void)address; (void)size; (void)user_data;
+    if (!dynamic_cb_mode) return;
+    uint32_t cnt = 0;
+    uc_mem_read(uc, G_CB_COUNTER, &cnt, 4);
+    uint32_t tick = cnt + 1; /* fires before inc [G_CB_COUNTER] */
+    if (tick == 1) {
+        uint16_t sid = 2;
+        int32_t pitch = 0x16000, vol = 0x0e000, gain = 0x10000, pan = 0x3000;
+        uc_mem_write(uc, G_MIXER_SAMPLE_IDS + 1 * 2, &sid, 2);
+        uc_mem_write(uc, G_MIXER_CHANNEL_PITCH + 1 * 4, &pitch, 4);
+        uc_mem_write(uc, G_MIXER_CHANNEL_VOL + 1 * 4, &vol, 4);
+        uc_mem_write(uc, G_MIXER_CHANNEL_GAIN + 1 * 4, &gain, 4);
+        uc_mem_write(uc, G_MIXER_CHANNEL_PAN + 1 * 4, &pan, 4);
+    } else if (tick == 2) {
+        uint16_t sid2 = 3;
+        int32_t vol0 = 0, pan1 = 0xd000, pitch1 = 0x0c000;
+        int32_t pitch2 = 0x11000, vol2 = 0x0b000, gain2 = 0x10000, pan2 = 0x8000;
+        uc_mem_write(uc, G_MIXER_CHANNEL_VOL + 0 * 4, &vol0, 4);
+        uc_mem_write(uc, G_MIXER_CHANNEL_PAN + 1 * 4, &pan1, 4);
+        uc_mem_write(uc, G_MIXER_CHANNEL_PITCH + 1 * 4, &pitch1, 4);
+        uc_mem_write(uc, G_MIXER_SAMPLE_IDS + 2 * 2, &sid2, 2);
+        uc_mem_write(uc, G_MIXER_CHANNEL_PITCH + 2 * 4, &pitch2, 4);
+        uc_mem_write(uc, G_MIXER_CHANNEL_VOL + 2 * 4, &vol2, 4);
+        uc_mem_write(uc, G_MIXER_CHANNEL_GAIN + 2 * 4, &gain2, 4);
+        uc_mem_write(uc, G_MIXER_CHANNEL_PAN + 2 * 4, &pan2, 4);
+    } else if (tick == 3) {
+        uint16_t sid1 = 0xffffu;
+        uc_mem_write(uc, G_MIXER_SAMPLE_IDS + 1 * 2, &sid1, 2);
+    }
+}
 
 static void init_tables_host(int32_t gain) {
     memset(c_vol_buf, 0, sizeof(c_vol_buf));
@@ -219,6 +273,10 @@ static void init_guest_callbacks(x86_ctx_t *ctx) {
     uint32_t pa = G_CB_STUB_A, pb = G_CB_STUB_B;
     uc_mem_write(ctx->uc, G_MIXER_CB_A, &pa, 4);
     uc_mem_write(ctx->uc, G_MIXER_CB_B, &pb, 4);
+
+    uc_hook h;
+    uc_hook_add(ctx->uc, &h, UC_HOOK_CODE, (void *)guest_cb_a_hook, NULL,
+                G_CB_STUB_A, G_CB_STUB_A);
 }
 
 static uint32_t host_ptr_to_guest_sample(const struct MixerSample *s) {
@@ -616,6 +674,85 @@ int main(void) {
         if (!run_case(&ctx, lbl, 95, 3)) return 1;
         ++passed;
     }
+
+    /* 4. Ping-pong quot > span vs quot <= span, non-zero initial soft_history_b,
+          and high-pitch fast ping-pong wrap */
+    for (int f = 0; f < 5; ++f) {
+        clear_channels();
+        sound_rate = 22050;
+        mixer_tick_period = 120;
+        mixer_channel_count = 3;
+        soft_flag_a = fmts[f][0];
+        soft_flag_b = fmts[f][1];
+        soft_flag_c = fmts[f][2];
+        soft_interpolation_enabled = 1;
+
+        /* Ch 0: ping-pong start offset hitting quot > span (.Lstop_channel_4, reflects backward) */
+        mixer_sample_ids[0] = 3; /* loop_start=8, loop_end=48 (span=40, 2*span=80) */
+        mixer_channel_mode[0] = 8 + 41 * 80 + 10; /* diff=3290 -> quot=41 > 40, rem=10, pos=loop_start+30 */
+        mixer_channel_pitch[0] = 0x18000;
+        mixer_channel_volume[0] = 0x0c000;
+        mixer_channel_gain[0] = 0x10000;
+        mixer_channel_pan[0] = 0x3000;
+
+        /* Ch 1: ping-pong start offset hitting quot <= span (stays forward) */
+        mixer_sample_ids[1] = 3;
+        mixer_channel_mode[1] = 48 + 20; /* excess=20 -> quot=20 <= 40 */
+        mixer_channel_pitch[1] = 0x18000;
+        mixer_channel_volume[1] = 0x0c000;
+        mixer_channel_gain[1] = 0x10000;
+        mixer_channel_pan[1] = 0xc000;
+
+        /* Ch 2: pre-active channel with non-zero fractional soft_history_b */
+        mixer_sample_ids[2] = 0;
+        mixer_channel_flags[2] = 0;
+        mixer_channel_sample[2] = &c_samples[2];
+        soft_history_a[2] = c_sample_pool[2] + 10;
+        soft_history_b[2] = 0xdeadbeefU;
+        mixer_channel_pitch[2] = 0x0f123;
+        mixer_channel_volume[2] = 0x0e000;
+        mixer_channel_gain[2] = 0x10000;
+        mixer_channel_pan[2] = 0x8000;
+
+        /* Ch 3: high-pitch ping-pong bouncing multiple times per buffer */
+        mixer_sample_ids[3] = 3;
+        mixer_channel_pitch[3] = 0x30000;
+        mixer_channel_volume[3] = 0x09000;
+        mixer_channel_gain[3] = 0x10000;
+        mixer_channel_pan[3] = 0x6000;
+
+        char lbl[64];
+        snprintf(lbl, sizeof(lbl), "pingpong_frac_%s", fmt_names[f]);
+        ++total;
+        if (!run_case(&ctx, lbl, 64, 4)) return 1;
+        ++passed;
+    }
+
+    /* 5. Dynamic mid-render callback mutation (triggers/mutes/stops channels mid-buffer) */
+    dynamic_cb_mode = 1;
+    for (int f = 0; f < 5; ++f) {
+        clear_channels();
+        sound_rate = 22050;
+        mixer_tick_period = 200; /* ~110 frames/tick -> 4 ticks across 450 frames */
+        mixer_channel_count = 3;
+        soft_flag_a = fmts[f][0];
+        soft_flag_b = fmts[f][1];
+        soft_flag_c = fmts[f][2];
+        soft_interpolation_enabled = 1;
+
+        mixer_sample_ids[0] = 2;
+        mixer_channel_pitch[0] = 0x12000;
+        mixer_channel_volume[0] = 0x0c000;
+        mixer_channel_gain[0] = 0x10000;
+        mixer_channel_pan[0] = 0x4000;
+
+        char lbl[64];
+        snprintf(lbl, sizeof(lbl), "dynamic_cb_%s", fmt_names[f]);
+        ++total;
+        if (!run_case(&ctx, lbl, 150, 3)) return 1;
+        ++passed;
+    }
+    dynamic_cb_mode = 0;
 
     printf("render_software_mixer: %d/%d cases matched bit-for-bit!\n", passed, total);
     x86_close(&ctx);

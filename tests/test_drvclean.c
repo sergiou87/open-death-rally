@@ -107,8 +107,9 @@ static void test_register_driver_cleanup(void) {
     uint64_t tested = 0;
 
     /* Test registering into empty, partially filled, duplicate, and with trailing gaps */
-    for (int fill = 0; fill < 63; fill += 3) {
-        for (int s = 0; s < 4; s++) {
+    for (int fill = 0; fill <= 64; fill += (fill < 60 ? 3 : 1)) {
+        for (int s = 0; s < 5; s++) {
+            void (*target)(void) = (s < 4) ? stubs[s] : NULL;
             memset(tbl_asm, 0, sizeof(tbl_asm));
             memset(driver_cleanup_callbacks, 0, sizeof(driver_cleanup_callbacks));
             for (int i = 0; i < fill; i++) {
@@ -124,11 +125,11 @@ static void test_register_driver_cleanup(void) {
 
             uc_mem_write(ctx.uc, X86_DATA_ADDR, tbl_asm, sizeof(tbl_asm));
             x86_regs_t r = {0};
-            r.eax = ptr_to_u32(stubs[s]);
+            r.eax = ptr_to_u32(target);
             x86_call_func(&ctx, fn, &r, NULL, 0);
             uc_mem_read(ctx.uc, X86_DATA_ADDR, tbl_asm, sizeof(tbl_asm));
 
-            register_driver_cleanup(stubs[s]);
+            register_driver_cleanup(target);
             for (int i = 0; i < 64; i++) tbl_c[i] = ptr_to_u32(driver_cleanup_callbacks[i]);
 
             if (memcmp(tbl_asm, tbl_c, sizeof(tbl_asm)) != 0) {
@@ -151,8 +152,9 @@ static void test_unregister_driver_cleanup(void) {
     uint32_t tbl_asm[64], tbl_c[64];
     uint64_t tested = 0;
 
-    for (int fill = 0; fill < 63; fill += 3) {
-        for (int s = 0; s < 4; s++) {
+    for (int fill = 0; fill <= 64; fill += (fill < 60 ? 3 : 1)) {
+        for (int s = 0; s < 5; s++) {
+            void (*target)(void) = (s < 4) ? stubs[s] : NULL;
             memset(tbl_asm, 0, sizeof(tbl_asm));
             memset(driver_cleanup_callbacks, 0, sizeof(driver_cleanup_callbacks));
             for (int i = 0; i < fill; i++) {
@@ -167,11 +169,11 @@ static void test_unregister_driver_cleanup(void) {
 
             uc_mem_write(ctx.uc, X86_DATA_ADDR, tbl_asm, sizeof(tbl_asm));
             x86_regs_t r = {0};
-            r.eax = ptr_to_u32(stubs[s]);
+            r.eax = ptr_to_u32(target);
             x86_call_func(&ctx, fn, &r, NULL, 0);
             uc_mem_read(ctx.uc, X86_DATA_ADDR, tbl_asm, sizeof(tbl_asm));
 
-            unregister_driver_cleanup(stubs[s]);
+            unregister_driver_cleanup(target);
             for (int i = 0; i < 64; i++) tbl_c[i] = ptr_to_u32(driver_cleanup_callbacks[i]);
 
             if (memcmp(tbl_asm, tbl_c, sizeof(tbl_asm)) != 0) {

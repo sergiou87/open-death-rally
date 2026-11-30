@@ -13,7 +13,7 @@ extern int mixer_channel_volume[32];
 extern unsigned char mixer_channel_flags[32];
 extern struct MixerSample *mixer_channel_sample[32];
 
-extern unsigned soft_history_a[32];
+extern unsigned char *soft_history_a[32];
 extern unsigned soft_history_b[32];
 extern unsigned char soft_history_flags[32];
 extern unsigned soft_tick_accumulator;
@@ -40,7 +40,7 @@ void reset_software_mixer(void)
     int i;
 
     for (i = 0; i < 32; ++i) {
-        soft_history_a[i] = 0;
+        soft_history_a[i] = NULL;
         soft_history_b[i] = 0;
         soft_history_flags[i] = 0;
     }

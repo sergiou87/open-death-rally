@@ -506,6 +506,47 @@ static void test_copy_outro_block(void) {
     printf("PASS copy_outro_block: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
 }
 
+static void clear_outro_block_c(uint8_t *destination) {
+    memset(destination, 0, 2);
+    memset(destination + 320, 0, 2);
+}
+
+static void test_clear_outro_block(void) {
+    x86_ctx_t ctx;
+    x86_init(&ctx);
+    x86_asm_snippet(&ctx,
+        "cld\n"
+        "xor ax, ax\n"
+        "stosw\n"
+        "add edi, 318\n"
+        "stosw\n", NULL);
+
+    enum { BUF_SZ = 320 * 4 };
+    static uint8_t dst_asm[BUF_SZ], dst_c[BUF_SZ];
+    uint32_t dst_addr = X86_DATA_ADDR;
+    uint64_t tested = 0;
+
+    for (unsigned off = 0; off < 64; off++) {
+        fill_pattern(dst_asm, BUF_SZ);
+        memcpy(dst_c, dst_asm, BUF_SZ);
+        uc_mem_write(ctx.uc, dst_addr, dst_asm, BUF_SZ);
+
+        x86_regs_t r = {0};
+        r.edi = dst_addr + off;
+        x86_run_inline(&ctx, &r);
+        uc_mem_read(ctx.uc, dst_addr, dst_asm, BUF_SZ);
+
+        clear_outro_block_c(dst_c + off);
+        if (memcmp(dst_asm, dst_c, BUF_SZ) != 0) {
+            fprintf(stderr, "FAIL clear_outro_block(off=%u)\n", off);
+            exit(1);
+        }
+        tested++;
+    }
+    x86_close(&ctx);
+    printf("PASS clear_outro_block: %llu cases matched byte-for-byte\n", (unsigned long long)tested);
+}
+
 int main(void) {
     test_clear_speedometer_ray();
     test_copy_warp_block();
@@ -515,5 +556,6 @@ int main(void) {
     test_scale_zoom_row();
     test_clear_zoom_right();
     test_copy_outro_block();
+    test_clear_outro_block();
     return 0;
 }

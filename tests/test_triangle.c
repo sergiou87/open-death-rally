@@ -59,6 +59,9 @@ static void test_draw_solid_triangle(void) {
         { 0x77, 10, 325, 50, 350, 100, 330 }, /* completely right */
         { 0xAA, 0, 0, 200, 320, 0, 320 },     /* full screen right-top half */
         { 0xBB, 10, 318, 20, 322, 30, 319 },  /* straddles x=320 boundary */
+        { 0xCC, 50, 50, 50, 50, 50, 50 },     /* single degenerate point */
+        { 0xDD, 10, 80, 50, 80, 90, 80 },     /* collinear vertical line */
+        { 0xEE, 10, 10, 50, 50, 90, 90 },     /* collinear diagonal line */
     };
 
     uint64_t tested = 0;
@@ -130,6 +133,18 @@ static void test_draw_shaded_triangle(void) {
         } else if (t == 3) {
             /* vertical clip top & bottom */
             s1 = 30; y1 = -20; x1 = 50; s2 = 150; y2 = 100; x2 = 250; s3 = 220; y3 = 220; x3 = 100;
+        } else if (t == 4) {
+            /* collinear vertical (dx == 0) */
+            s1 = 0; y1 = 10; x1 = 100; s2 = 128; y2 = 50; x2 = 100; s3 = 255; y3 = 90; x3 = 100;
+        } else if (t == 5) {
+            /* single degenerate point */
+            s1 = 42; y1 = 50; x1 = 50; s2 = 42; y2 = 50; x2 = 50; s3 = 42; y3 = 50; x3 = 50;
+        } else if (t == 6) {
+            /* completely above screen (ty[1] <= 0) */
+            s1 = 10; y1 = -50; x1 = 20; s2 = 100; y2 = -20; x2 = 80; s3 = 200; y3 = -5; x3 = 140;
+        } else if (t == 7) {
+            /* completely below screen (ty[0] >= 200) */
+            s1 = 10; y1 = 205; x1 = 20; s2 = 100; y2 = 220; x2 = 80; s3 = 200; y3 = 250; x3 = 140;
         } else {
             rng = rng * 1664525u + 1013904223u; s1 = (int)((rng >> 24) & 0xff);
             rng = rng * 1664525u + 1013904223u; y1 = (int)(rng % 260) - 30;
@@ -189,6 +204,12 @@ static void test_draw_shadow_triangle(void) {
         } else if (t == 1) {
             /* Straddles right_limit=319 */
             y1 = 10; x1 = 315; y2 = 20; x2 = 325; y3 = 30; x3 = 318;
+        } else if (t == 2) {
+            /* Completely above screen (ty[1] <= 0) */
+            y1 = -50; x1 = 20; y2 = -20; x2 = 80; y3 = -5; x3 = 140;
+        } else if (t == 3) {
+            /* All same y (ty[0] == ty[1]) */
+            y1 = 50; x1 = 10; y2 = 50; x2 = 100; y3 = 50; x3 = 200;
         } else {
             rng = rng * 1664525u + 1013904223u; y1 = (int)(rng % 280) - 40;
             rng = rng * 1664525u + 1013904223u; x1 = (int)(rng % 400) - 40;

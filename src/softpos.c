@@ -36,11 +36,11 @@ static unsigned native_software_position(unsigned voice)
     if (!sample)
         return 0;
     if (soft_history_flags[voice] != 0) {
-        uint32_t loop_end = (uint32_t)(uintptr_t)sample->loop_end;
-        uint32_t cur = (uint32_t)soft_history_a[voice];
-        return (unsigned)(uint32_t)((0u - (cur - loop_end)) + loop_end);
+        uintptr_t loop_end = (uintptr_t)sample->loop_end;
+        uintptr_t cur = (uintptr_t)soft_history_a[voice];
+        return (unsigned)((0u - (cur - loop_end)) + loop_end);
     }
-    return (unsigned)((uint32_t)soft_history_a[voice] - (uint32_t)(uintptr_t)sample->start);
+    return (unsigned)((uintptr_t)soft_history_a[voice] - (uintptr_t)sample->start);
 }
 #endif
 unsigned get_software_mixer_position(unsigned voice)

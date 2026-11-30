@@ -207,10 +207,10 @@ static void test_bpk_decode(void) {
             len = 1024;
             for (size_t i = 0; i < len; i++) raw[i] = (uint8_t)(i & 0xff);
         } else if (tc == 259) {
-            len = 8000;
+            len = 14000;
             for (size_t i = 0; i < len; i++) {
                 rng = rng * 1664525u + 1013904223u;
-                raw[i] = (uint8_t)((rng >> 24) & 0x3f);
+                raw[i] = (uint8_t)((rng >> 24) & 0xff);
             }
         } else if (tc == 260) {
             len = 1500;
@@ -244,9 +244,14 @@ static void test_bpk_decode(void) {
         uc_mem_read(ctx.uc, X86_DATA_ADDR + BUF_OUT, out_asm, len + 32);
 
         bpk_decode(out_c, pkt);
+        uint32_t asm_out_cnt = 0;
+        uc_mem_read(ctx.uc, X86_DATA_ADDR + G_OUT_CNT, &asm_out_cnt, 4);
 
-        if (memcmp(out_asm, out_c, len + 32) != 0 || (len > 0 && memcmp(out_c, raw, len) != 0)) {
-            fprintf(stderr, "FAIL bpk_decode(tc=%d, len=%zu)\n", tc, len);
+        if (memcmp(out_asm, out_c, len + 32) != 0 ||
+            (len > 0 && memcmp(out_c, raw, len) != 0) ||
+            asm_out_cnt != bpk_output_count) {
+            fprintf(stderr, "FAIL bpk_decode(tc=%d, len=%zu, asm_cnt=%u, c_cnt=%u)\n",
+                    tc, len, asm_out_cnt, bpk_output_count);
             exit(1);
         }
         tested++;
@@ -263,17 +268,17 @@ static void test_bpk_decode_slice(void) {
     load_bpk_asm(&ctx);
     uint32_t fn = x86_sym("_bpk_decode_slice@16");
 
-    enum { RAW_LEN = 3000, MAX_PKT = 12000 };
+    enum { RAW_LEN = 12000, MAX_PKT = 36000 };
     static uint8_t raw[RAW_LEN], pkt[MAX_PKT], out_asm[RAW_LEN + 64], out_c[RAW_LEN + 64];
     uint32_t rng = 0x13572468u;
     for (int i = 0; i < RAW_LEN; i++) {
         rng = rng * 1664525u + 1013904223u;
-        raw[i] = (i >= 100 && i < 250) ? 0x33 : (uint8_t)((rng >> 24) & 0x3f);
+        raw[i] = (i >= 100 && i < 250) ? 0x33 : (uint8_t)((rng >> 24) & 0xff);
     }
-    size_t pkt_len = bpk_encode(pkt, raw, RAW_LEN, 400);
+    size_t pkt_len = bpk_encode(pkt, raw, RAW_LEN, 4096); /* crosses 9->10->11->12-bit saturation */
     uc_mem_write(ctx.uc, X86_DATA_ADDR + BUF_IN, pkt, pkt_len);
 
-    int skips[] = {0, 1, 7, 99, 100, 249, 500, 1500, 2999, 3000};
+    int skips[] = {0, 1, 7, 99, 100, 249, 500, 1500, 4500, 5999, 6000, 6500};
     int sizes[] = {0, 1, 4, 16, 100, 768, 2500};
     uint64_t tested = 0;
 
@@ -294,8 +299,15 @@ static void test_bpk_decode_slice(void) {
             uc_mem_read(ctx.uc, X86_DATA_ADDR + BUF_OUT, out_asm, sizeof(out_asm));
 
             bpk_decode_slice(size, skip, out_c, pkt);
-            if (memcmp(out_asm, out_c, sizeof(out_asm)) != 0) {
-                fprintf(stderr, "FAIL bpk_decode_slice(size=%d, skip=%d)\n", size, skip);
+            uint32_t asm_out_cnt = 0;
+            int32_t asm_dec_cnt = 0;
+            uc_mem_read(ctx.uc, X86_DATA_ADDR + G_OUT_CNT, &asm_out_cnt, 4);
+            uc_mem_read(ctx.uc, X86_DATA_ADDR + G_DEC_CNT, &asm_dec_cnt, 4);
+            if (memcmp(out_asm, out_c, sizeof(out_asm)) != 0 ||
+                asm_out_cnt != bpk_output_count ||
+                asm_dec_cnt != bpk_decoded_count) {
+                fprintf(stderr, "FAIL bpk_decode_slice(size=%d, skip=%d, out=%u/%u, dec=%d/%d)\n",
+                        size, skip, asm_out_cnt, bpk_output_count, asm_dec_cnt, bpk_decoded_count);
                 exit(1);
             }
             tested++;
