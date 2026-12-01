@@ -173,6 +173,9 @@ struct NetworkRaceCar {
 extern struct NetworkRaceCar network_race_cars[];
 extern int network_racer;
 extern int race_car_count;
+
+typedef void (*RaceOverlayRedrawFn)(void);
+void set_race_overlay_redraw(RaceOverlayRedrawFn fn);
 void apply_network_race_packet(void);
 void update_player_car_order(void);
 extern unsigned char *race_frame_buffer;

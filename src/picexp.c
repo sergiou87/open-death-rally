@@ -16,6 +16,26 @@
 #include "platform/platform.h"
 
 extern unsigned char *particle_background;
+static RaceOverlayRedrawFn g_overlay_redraw_fn = NULL;
+
+void set_race_overlay_redraw(RaceOverlayRedrawFn fn)
+{
+    g_overlay_redraw_fn = fn;
+}
+
+static void refresh_overlay_particles_from_buffer(void)
+{
+    int i;
+    for (i = 0; i < 969; ++i) {
+        if (sprite_particles[i].phase != 100) {
+            int sx = (i / 19) * 4;
+            int sy = (i % 19) * 4;
+            copy_particle_rows(&sprite_particles[i].pixels[0][0],
+                               message_overlay_buffer + sy * 204 + sx, 4, 204);
+        }
+    }
+}
+
 void show_picture_explosion(int auto_exit)
 {
     int done;
@@ -26,6 +46,8 @@ void show_picture_explosion(int auto_exit)
     int pressed;
     int saved_f1;
     int heights[204];
+    PlatformInputMethod last_method;
+    PlatformGamepadType last_pad;
     saved_f1 = 0;
     particle_source_x = 0;
     particle_source_y = 0;
@@ -55,12 +77,24 @@ void show_picture_explosion(int auto_exit)
     pressed = 0;
     done = 0;
     particle_settled_count = 0;
+    last_method = platform_input_get_last_method();
+    last_pad = platform_input_get_gamepad_type();
     do {
         if (particle_settled_count >= 968 && !done) {
             stop_mixer_channel(5);
             done = 1;
         }
         poll_joystick_keys();
+        if (g_overlay_redraw_fn) {
+            PlatformInputMethod cur_method = platform_input_get_last_method();
+            PlatformGamepadType cur_pad = platform_input_get_gamepad_type();
+            if (cur_method != last_method || cur_pad != last_pad) {
+                last_method = cur_method;
+                last_pad = cur_pad;
+                g_overlay_redraw_fn();
+                refresh_overlay_particles_from_buffer();
+            }
+        }
         if (keyboard_state[KEY_ENTER] || keyboard_state[KEY_KP_ENTER])
             pressed = 1;
         if (race_quit_state == -1 && (keyboard_state[KEY_Y] || keyboard_state[KEY_N]))
@@ -151,6 +185,7 @@ void show_picture_explosion(int auto_exit)
     race_total_ticks = 0;
     race_total_ticks = next_network_send_tick;
     last_overlay_tick = race_total_ticks;
+    g_overlay_redraw_fn = NULL;
     if (saved_f1)
         keyboard_state[KEY_F1] = 1;
 }
@@ -201,6 +236,8 @@ void run_picture_explosion(int mode)
     int i;
     int pressed;
     int heights[204];
+    PlatformInputMethod last_method;
+    PlatformGamepadType last_pad;
     race_network_sync_active = 0;
     particle_source_x = 0;
     particle_source_y = 0;
@@ -229,7 +266,19 @@ void run_picture_explosion(int mode)
     pressed = 0;
     particle_settled_count = 0;
     done = 0;
+    last_method = platform_input_get_last_method();
+    last_pad = platform_input_get_gamepad_type();
     do {
+        if (g_overlay_redraw_fn) {
+            PlatformInputMethod cur_method = platform_input_get_last_method();
+            PlatformGamepadType cur_pad = platform_input_get_gamepad_type();
+            if (cur_method != last_method || cur_pad != last_pad) {
+                last_method = cur_method;
+                last_pad = cur_pad;
+                g_overlay_redraw_fn();
+                refresh_overlay_particles_from_buffer();
+            }
+        }
         if (particle_settled_count >= 968) {
             if (!done) {
                 stop_mixer_channel(5);
@@ -323,6 +372,7 @@ void run_picture_explosion(int mode)
     race_total_ticks = 0;
     race_total_ticks = next_network_send_tick;
     last_overlay_tick = race_total_ticks;
+    g_overlay_redraw_fn = NULL;
     race_frame_ticks = 0;
     clear_race_network_buffers();
     race_network_sync_active = 1;
