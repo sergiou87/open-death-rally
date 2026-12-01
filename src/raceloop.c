@@ -711,24 +711,34 @@ void run_race(int player_index, int car_count)
             copy_overlay_buffer();
             draw_overlay_text(0, 0, "                                ");
             draw_overlay_text(0, 1, "                                ");
-            draw_overlay_text(0, 2, "                                ");
-            draw_overlay_text(0, 3, "     G A M E   P A U S E D !    ");
+            draw_overlay_text(0, 2, "     G A M E   P A U S E D !    ");
+            draw_overlay_text(0, 3, "                                ");
             draw_overlay_text(0, 4, "                                ");
-            draw_overlay_text(0, 5, "                                ");
-            draw_overlay_text(0, 6, "                                ");
-            draw_overlay_text(0, 7, "                                ");
             {
                 char prompt[40];
                 snprintf(prompt, sizeof(prompt), "PRESS %s TO CONTINUE",
                          input_inline_glyph(INPUT_ACTION_CONFIRM, "ENTER"));
-                draw_centered_overlay_line(8, prompt);
+                draw_centered_overlay_line(5, prompt);
+                draw_overlay_text(0, 6, "                                ");
+                snprintf(prompt, sizeof(prompt), "PRESS %s TO ABORT %s",
+                         input_inline_glyph(INPUT_ACTION_BACK, "ESC"),
+                         race_cheat_override ? "DEMO" : "RACE");
+                draw_centered_overlay_line(7, prompt);
             }
+            draw_overlay_text(0, 8, "                                ");
+            race_quit_state = -2;
             show_picture_explosion(0);
             if (horizon_view_enabled == 1)
                 clear_vga();
             set_music_position(saved_pos);
             set_master_gain(0x10000);
-            play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25), 0, 0x10000, 0x28000, 0x8000);
+            if (race_quit_state == -1) {
+                race_quit_state = 0;
+                key_esc_pressed = 1;
+            } else {
+                race_quit_state = 0;
+                play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25), 0, 0x10000, 0x28000, 0x8000);
+            }
         }
         update_race_camera();
         update_track_object_visibility();

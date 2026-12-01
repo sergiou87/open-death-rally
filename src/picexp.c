@@ -61,9 +61,14 @@ void show_picture_explosion(int auto_exit)
             done = 1;
         }
         poll_joystick_keys();
-        if (keyboard_state[KEY_ENTER] || keyboard_state[KEY_KP_ENTER] ||
-            keyboard_state[KEY_Y] || keyboard_state[KEY_N])
+        if (keyboard_state[KEY_ENTER] || keyboard_state[KEY_KP_ENTER])
             pressed = 1;
+        if (race_quit_state == -1 && (keyboard_state[KEY_Y] || keyboard_state[KEY_N]))
+            pressed = 1;
+        if (race_quit_state == -2 && keyboard_state[KEY_ESC]) {
+            pressed = 1;
+            race_quit_state = -1;
+        }
         if (platform_input_consume_button(PLATFORM_BTN_A) ||
             platform_input_consume_button(PLATFORM_BTN_START)) {
             pressed = 1;
@@ -73,6 +78,10 @@ void show_picture_explosion(int auto_exit)
         if (platform_input_consume_button(PLATFORM_BTN_B)) {
             if (race_quit_state == -1)
                 pressed = 1;
+            else if (race_quit_state == -2) {
+                pressed = 1;
+                race_quit_state = -1;
+            }
         }
         if (keyboard_state[KEY_F1] || platform_input_consume_button(PLATFORM_BTN_BACK)) {
             pressed = 1;
