@@ -445,36 +445,62 @@ static void init_split_screen_profiles(void)
     }
 }
 
+static PlatformMenuOwner split_input_to_menu_owner(int dev)
+{
+    if (dev == SPLIT_INPUT_KB_ARROWS)
+        return PLATFORM_MENU_OWNER_KB_ARROWS;
+    if (dev == SPLIT_INPUT_KB_WASD)
+        return PLATFORM_MENU_OWNER_KB_WASD;
+    if (dev >= 0 && dev < PLATFORM_MAX_GAMEPADS)
+        return (PlatformMenuOwner)(PLATFORM_MENU_OWNER_GAMEPAD_0 + dev);
+    return PLATFORM_MENU_OWNER_ANY;
+}
+
 static void show_player_turn_banner(int orig_player, int profile_idx)
 {
     char title[48];
     char sub[64];
+    const char *confirm_str;
+    int dev = split_screen_input_devices[orig_player];
     unsigned char key;
 
     menu_screen_buffer = menu_primary_buffer;
     prepare_profile_menu_palette();
     apply_menu_palette();
+    if (strstr(menu_text[20], "to change selection") != NULL)
+        format_menu_nav_hint(menu_text[20], 150);
     memcpy(menu_screen_buffer, menu_background, 640 * 480);
     restore_menu_panel(0, 371, 639, 109);
     draw_lower_menu_items();
     draw_menu_box(130, 175, 380, 100, 1);
+
     snprintf(title, sizeof(title), "PLAYER %d (%s) - SHOP TURN",
              orig_player + 1, player_profiles[profile_idx].name);
-    draw_bitmap_text(small_font_white, notice_font_widths, title, 196 * 640 + 155);
-    snprintf(sub, sizeof(sub), "Cash: $%d   Input: %s",
-             player_profiles[profile_idx].money,
-             split_screen_input_label(split_screen_input_devices[orig_player]));
-    draw_bitmap_text(small_font_yellow, notice_font_widths, sub, 218 * 640 + 155);
-    snprintf(sub, sizeof(sub), "Press %s to enter shop...",
-             input_inline_glyph(INPUT_ACTION_CONFIRM, "Enter"));
-    draw_bitmap_text(small_font_yellow, notice_font_widths, sub, 244 * 640 + 155);
+    draw_bitmap_text(small_font_white, notice_font_widths, title,
+                     196 * 640 + 320 - measure_help_text(title) / 2);
+
+    snprintf(sub, sizeof(sub), "Cash: $%d",
+             player_profiles[profile_idx].money);
+    draw_bitmap_text(small_font_yellow, notice_font_widths, sub,
+                     218 * 640 + 320 - measure_help_text(sub) / 2);
+
+    if (dev == SPLIT_INPUT_KB_WASD)
+        confirm_str = "SPACE";
+    else if (dev == SPLIT_INPUT_KB_ARROWS)
+        confirm_str = "Enter";
+    else
+        confirm_str = input_inline_glyph(INPUT_ACTION_CONFIRM, "Enter");
+
+    snprintf(sub, sizeof(sub), "Press %s to enter shop...", confirm_str);
+    draw_bitmap_text(small_font_yellow, notice_font_widths, sub,
+                     244 * 640 + 320 - measure_help_text(sub) / 2);
     present_menu_buffer();
 
     read_key();
     for (;;) {
         update_menu_frame();
         key = read_key();
-        if (key == 0x1c || key == 0x9c || key == 0x39 || key == 1)
+        if (key == 0x1c || key == 0x9c || key == 0x39)
             break;
     }
 }
@@ -512,6 +538,8 @@ static void run_split_screen_match(void)
         for (p = 0; p < split_screen_player_count; ++p) {
             int prof = race_network_order[p];
             current_profile = prof;
+            platform_input_set_menu_owner(
+                split_input_to_menu_owner(split_screen_input_devices[p]));
             show_player_turn_banner(p, prof);
             split_screen_shop_turn_done = 0;
             enter_shop();
@@ -522,6 +550,7 @@ static void run_split_screen_match(void)
                 break;
             }
         }
+        platform_input_set_menu_owner(PLATFORM_MENU_OWNER_ANY);
         if (!split_screen_active)
             break;
 
@@ -529,6 +558,7 @@ static void run_split_screen_match(void)
         run_race_sequence(split_screen_player_count);
     }
 
+    platform_input_set_menu_owner(PLATFORM_MENU_OWNER_ANY);
     split_screen_active = 0;
     multiplayer_enabled = 0;
     multiplayer_results_pending = 0;

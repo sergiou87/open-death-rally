@@ -79,9 +79,20 @@ int platform_input_init(void);
 void platform_input_shutdown(void);
 #define PLATFORM_MAX_GAMEPADS 4
 
+typedef enum {
+    PLATFORM_MENU_OWNER_ANY = -1,
+    PLATFORM_MENU_OWNER_KB_ARROWS = 0,
+    PLATFORM_MENU_OWNER_KB_WASD = 1,
+    PLATFORM_MENU_OWNER_GAMEPAD_0 = 2,
+    PLATFORM_MENU_OWNER_GAMEPAD_1 = 3,
+    PLATFORM_MENU_OWNER_GAMEPAD_2 = 4,
+    PLATFORM_MENU_OWNER_GAMEPAD_3 = 5
+} PlatformMenuOwner;
+
 void platform_input_begin_pump(void);
 void platform_input_handle_event(const void *sdl_event);
 void platform_input_end_pump(void);
+void platform_input_set_menu_owner(PlatformMenuOwner owner);
 int platform_read_gameport_buttons(void);
 PlatformInputMethod platform_input_get_last_method(void);
 PlatformGamepadType platform_input_get_gamepad_type(void);
