@@ -776,8 +776,12 @@ int platform_input_gamepad_is_connected(int pad_index)
 int platform_input_read_gamepad_controls(int pad_index)
 {
     int controls = 0;
+    unsigned char state[13] = { 0 };
     SDL_GameController *ctrl;
     SDL_Joystick *joy;
+    int x = 512, y = 512;
+    int cx = joystick_center_x ? joystick_center_x : 512;
+    int cy = joystick_center_y ? joystick_center_y : 512;
 
     if (pad_index < 0 || pad_index >= PLATFORM_MAX_GAMEPADS)
         return 0;
@@ -791,42 +795,76 @@ int platform_input_read_gamepad_controls(int pad_index)
         int lt = SDL_GameControllerGetAxis(ctrl, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
         int rt = SDL_GameControllerGetAxis(ctrl, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
 
-        if (lx < -8000 || SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_LEFT))
-            controls |= 4;
-        if (lx > 8000 || SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_RIGHT))
-            controls |= 8;
-        if (ly < -8000 || SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_UP))
-            controls |= 1;
-        if (ly > 8000 || SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_DOWN))
-            controls |= 2;
+        if (lx > -4096 && lx < 4096) lx = 0;
+        if (ly > -4096 && ly < 4096) ly = 0;
+        x = 512 + (lx * 512) / 32768;
+        y = 512 + (ly * 512) / 32768;
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_LEFT))
+            x = 0;
+        else if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_RIGHT))
+            x = 1024;
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_UP))
+            y = 0;
+        else if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_DOWN))
+            y = 1024;
 
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_A) || rt > 10000)
-            controls |= 1; /* Accelerate */
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_B) || lt > 10000)
-            controls |= 2; /* Brake */
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_X) ||
-            SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))
-            controls |= 0x20; /* Fire gun */
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_Y) ||
-            SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_LEFTSHOULDER))
-            controls |= 0x10; /* Turbo */
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_BACK))
-            controls |= 0x40; /* Drop mine */
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_RIGHTSTICK))
-            controls |= 0x40; /* Drop mine */
+        if (cx - 50 > x) state[joystick_actions[0]] = 1;
+        if (cx + 50 < x) state[joystick_actions[1]] = 1;
+        if (cy - 50 > y) state[joystick_actions[2]] = 1;
+        if (cy + 50 < y) state[joystick_actions[3]] = 1;
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_A))
+            state[joystick_actions[4]] = 1;
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_B))
+            state[joystick_actions[5]] = 1;
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_X))
+            state[joystick_actions[6]] = 1;
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_Y))
+            state[joystick_actions[7]] = 1;
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_LEFTSHOULDER))
+            state[joystick_actions[8]] = 1;
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))
+            state[joystick_actions[9]] = 1;
+        if (lt > 10000)
+            state[joystick_actions[10]] = 1;
+        if (rt > 10000)
+            state[joystick_actions[11]] = 1;
     } else if (joy) {
         int lx = SDL_JoystickGetAxis(joy, 0);
         int ly = SDL_JoystickGetAxis(joy, 1);
-        if (lx < -8000) controls |= 4;
-        if (lx > 8000) controls |= 8;
-        if (ly < -8000) controls |= 1;
-        if (ly > 8000) controls |= 2;
-        if (SDL_JoystickGetButton(joy, 0)) controls |= 1;
-        if (SDL_JoystickGetButton(joy, 1)) controls |= 2;
-        if (SDL_JoystickGetButton(joy, 2)) controls |= 0x20;
-        if (SDL_JoystickGetButton(joy, 3)) controls |= 0x10;
-        if (SDL_JoystickGetButton(joy, 4)) controls |= 0x40;
+
+        if (lx > -4096 && lx < 4096) lx = 0;
+        if (ly > -4096 && ly < 4096) ly = 0;
+        x = 512 + (lx * 512) / 32768;
+        y = 512 + (ly * 512) / 32768;
+
+        if (cx - 50 > x) state[joystick_actions[0]] = 1;
+        if (cx + 50 < x) state[joystick_actions[1]] = 1;
+        if (cy - 50 > y) state[joystick_actions[2]] = 1;
+        if (cy + 50 < y) state[joystick_actions[3]] = 1;
+        if (SDL_JoystickGetButton(joy, 0)) state[joystick_actions[4]] = 1;
+        if (SDL_JoystickGetButton(joy, 1)) state[joystick_actions[5]] = 1;
+        if (SDL_JoystickGetButton(joy, 2)) state[joystick_actions[6]] = 1;
+        if (SDL_JoystickGetButton(joy, 3)) state[joystick_actions[7]] = 1;
+        if (SDL_JoystickGetButton(joy, 4)) state[joystick_actions[8]] = 1;
+        if (SDL_JoystickGetButton(joy, 5)) state[joystick_actions[9]] = 1;
+        if (SDL_JoystickGetButton(joy, 6)) state[joystick_actions[10]] = 1;
+        if (SDL_JoystickGetButton(joy, 7)) state[joystick_actions[11]] = 1;
     }
+
+    if (joystick_accelerate >= 0 && joystick_accelerate < 13 && state[joystick_accelerate])
+        controls |= 1;
+    if (joystick_brake >= 0 && joystick_brake < 13 && state[joystick_brake])
+        controls |= 2;
+    if (joystick_left >= 0 && joystick_left < 13 && state[joystick_left])
+        controls |= 4;
+    if (joystick_right >= 0 && joystick_right < 13 && state[joystick_right])
+        controls |= 8;
+    if (joystick_turbo >= 0 && joystick_turbo < 13 && state[joystick_turbo])
+        controls |= 0x10;
+    if (joystick_gun >= 0 && joystick_gun < 13 && state[joystick_gun])
+        controls |= 0x20;
+    if (joystick_mine >= 0 && joystick_mine < 13 && state[joystick_mine])
+        controls |= 0x40;
 
     return controls;
 }
