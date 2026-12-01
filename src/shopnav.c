@@ -798,7 +798,7 @@ void update_menu_frame(void)
             set_palette_bgr((unsigned char)(blue * item), (unsigned char)(green * item),
                             (unsigned char)(red * item), (unsigned char)(item + 192));
     }
-    if (multiplayer_enabled) {
+    if (multiplayer_enabled && !split_screen_active) {
         reset_network_driver();
         if (read_network_message(message, 1)) {
             for (item = 0; item < 21; ++item) {

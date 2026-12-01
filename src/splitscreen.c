@@ -481,6 +481,9 @@ static void run_split_screen_match(void)
     if (starting_money < 1000)
         starting_money = 5000;
 
+    for (i = 0; i < selected_track_count && i < 256; ++i)
+        multiplayer_race_tracks[i] = selected_tracks[i];
+
     for (i = 0; i < 4; ++i)
         race_network_order[i] = (unsigned char)i;
 

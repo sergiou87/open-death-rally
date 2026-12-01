@@ -13,6 +13,7 @@
 #include "palette.h"
 #include "controls.h"
 #include "assets.h"
+#include "splitscreen.h"
 #include "glyphs.h"
 #include "platform/platform.h"
 
@@ -603,7 +604,7 @@ void show_race_pause_menu(void)
 int consume_network_marker(unsigned char value)
 {
     int peer, block, index, matches;
-    if (multiplayer_enabled) {
+    if (multiplayer_enabled && !split_screen_active && incoming_rings[0] != NULL) {
         poll_network_input();
         for (peer = 0; peer < race_car_count; ++peer) {
             for (block = 0; block < 10; ++block) {
@@ -627,7 +628,7 @@ int consume_network_marker(unsigned char value)
 void repeat_network_byte(unsigned char value)
 {
     int index;
-    if (multiplayer_enabled) {
+    if (multiplayer_enabled && !split_screen_active && outgoing_ring != NULL) {
         for (index = 0; index < 10; ++index) {
             outgoing_ring->data[outgoing_ring->write_index & 4095] = value;
             ++outgoing_ring->write_index;

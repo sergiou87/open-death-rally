@@ -14,6 +14,7 @@
 #include "fixed.h"
 #include "soundcfg.h"
 #include "platform/platform.h"
+#include "splitscreen.h"
 
 #pragma function(inp)
 #include "blit.h"
@@ -1322,7 +1323,7 @@ void draw_short_menu_items(void)
 void write_network_message(const unsigned char *data, int size, int kind)
 {
     int index;
-    if (multiplayer_enabled) {
+    if (multiplayer_enabled && !split_screen_active && outgoing_ring != NULL) {
         outgoing_ring->data[outgoing_ring->write_index & 4095] = kind * 10;
         ++outgoing_ring->write_index;
         outgoing_ring->data[outgoing_ring->write_index & 4095] = kind * 10 + 1;
@@ -1343,7 +1344,7 @@ void write_network_message(const unsigned char *data, int size, int kind)
 int read_network_message(unsigned char *data, int kind)
 {
     int distance, index, length;
-    if (multiplayer_enabled) {
+    if (multiplayer_enabled && !split_screen_active && network_receive_ring != NULL) {
         reset_network_driver();
         for (distance = 0; distance < 1000; ++distance) {
             length = network_receive_ring->data[(network_receive_ring->write_index - distance - 3) & 4095];
@@ -1383,6 +1384,8 @@ void show_menu_chat(void)
     int x;
     int saved_connected;
     char ch[2];
+    if (split_screen_active)
+        return;
     ch[1] = 0;
     menu_chat_active = 1;
     saved_connected = (network_connected != 0);
