@@ -805,6 +805,18 @@ void format_menu_nav_hint(char *dst, int dst_size)
     }
 }
 
+void sync_menu_nav_hints(void)
+{
+    int i;
+    char updated[150];
+
+    format_menu_nav_hint(updated, sizeof(updated));
+    for (i = 0; i < 22; ++i) {
+        if (strstr(menu_text[i], "to change selection") != NULL)
+            strcpy(menu_text[i], updated);
+    }
+}
+
 void format_newgame_nav_hint(char *dst, int dst_size)
 {
     if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {

@@ -1261,6 +1261,7 @@ void draw_lower_menu_items(void)
 {
     int row, item, offset;
     const char *text;
+    sync_menu_nav_hints();
     for (row = 380; row < 469; ++row) {
         memcpy(menu_screen_buffer + row * 640 + 0,
                menu_background + row * 640 + 0, 640);
@@ -1282,6 +1283,7 @@ void draw_menu_items(void)
 {
     int row, item, offset;
     const char *text;
+    sync_menu_nav_hints();
     for (row = 120; row < 470; ++row) {
         memcpy(menu_screen_buffer + row * 640 + 12,
                menu_background + row * 640 + 12, 630);
@@ -1303,6 +1305,7 @@ void draw_short_menu_items(void)
 {
     int row, item, offset;
     const char *text;
+    sync_menu_nav_hints();
     for (row = 120; row < 452; ++row) {
         memcpy(menu_screen_buffer + row * 640 + 12,
                menu_background + row * 640 + 12, 630);

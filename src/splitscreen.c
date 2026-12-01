@@ -970,8 +970,6 @@ static int show_player_turn_banner(int orig_player, int profile_idx)
     menu_screen_buffer = menu_primary_buffer;
     prepare_profile_menu_palette();
     apply_menu_palette();
-    if (strstr(menu_text[20], "to change selection") != NULL)
-        format_menu_nav_hint(menu_text[20], 150);
     memcpy(menu_screen_buffer, menu_background, 640 * 480);
     restore_menu_panel(0, 371, 639, 109);
     draw_lower_menu_items();
@@ -1134,19 +1132,15 @@ static void run_split_screen_match(void)
     read_key();
 }
 
-static void refresh_local_menu_nav_hint(int *prev_method, int force)
+static void refresh_local_menu_nav_hint(int *prev_method, int *prev_pad, int force)
 {
     int cur = (int)platform_input_get_last_method();
-    if ((force || cur != *prev_method) &&
-        strstr(menu_text[20], "to change selection") != NULL) {
-        char updated[150];
+    int cur_pad = (int)platform_input_get_gamepad_type();
+    if (force || cur != *prev_method || cur_pad != *prev_pad) {
         *prev_method = cur;
-        format_menu_nav_hint(updated, sizeof(updated));
-        if (strcmp(menu_text[20], updated) != 0) {
-            strcpy(menu_text[20], updated);
-            draw_lower_menu_items();
-            present_lower_banks();
-        }
+        *prev_pad = cur_pad;
+        draw_lower_menu_items();
+        present_lower_banks();
     }
 }
 
@@ -1312,6 +1306,7 @@ void run_split_screen_menu(void)
 {
     int sel = 0;
     int prev_input_method = (int)platform_input_get_last_method();
+    int prev_gamepad_type = (int)platform_input_get_gamepad_type();
     int prev_pad_mask = current_gamepad_mask();
     unsigned char key;
 
@@ -1326,14 +1321,14 @@ void run_split_screen_menu(void)
     split_screen_auto_assign_inputs();
 
     draw_split_screen_setup(sel);
-    refresh_local_menu_nav_hint(&prev_input_method, 1);
+    refresh_local_menu_nav_hint(&prev_input_method, &prev_gamepad_type, 1);
     read_key();
 
     for (;;) {
         int pad_mask;
         update_menu_frame();
         key = read_key();
-        refresh_local_menu_nav_hint(&prev_input_method, 0);
+        refresh_local_menu_nav_hint(&prev_input_method, &prev_gamepad_type, 0);
 
         pad_mask = current_gamepad_mask();
         if (pad_mask != prev_pad_mask) {

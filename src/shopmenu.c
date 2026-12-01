@@ -7,6 +7,7 @@
 #include "fixed.h"
 #include "network.h"
 #include "palette.h"
+#include "platform/platform.h"
 #include "profile.h"
 #include "soundcfg.h"
 #include "splitscreen.h"
@@ -62,6 +63,8 @@ void enter_shop(void)
     int level;
     int repair;
     int queue_done;
+    int prev_input_method;
+    int prev_gamepad_type;
     unsigned char cheat[10];
     int result;
     unsigned char key[2];
@@ -96,6 +99,8 @@ void enter_shop(void)
     shop_selected_panel = 5;
     done = 0;
     race_menu_refresh_pending = 0;
+    prev_input_method = (int)platform_input_get_last_method();
+    prev_gamepad_type = (int)platform_input_get_gamepad_type();
 
     while (!done) {
         if (racing_menu_exit || game_over)
@@ -488,6 +493,17 @@ void enter_shop(void)
             break;
         }
         key[0] = read_key();
+        if ((int)platform_input_get_last_method() != prev_input_method ||
+            (int)platform_input_get_gamepad_type() != prev_gamepad_type) {
+            prev_input_method = (int)platform_input_get_last_method();
+            prev_gamepad_type = (int)platform_input_get_gamepad_type();
+            draw_lower_menu_items();
+            present_lower_banks();
+            if (shop_selected_panel == 5) {
+                draw_shop_continue_help();
+                present_menu_rectangle(114 * 640 + 144, menu_screen_buffer + 114 * 640 + 144, 384, 119);
+            }
+        }
         if (key[0]) {
             for (color = 0; color < 9; ++color)
                 cheat[color] = cheat[color + 1];

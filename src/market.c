@@ -647,6 +647,7 @@ void draw_market_screen(void)
 void run_market_menu(void)
 {
     int done, color, level, result, highest_points;
+    int prev_input_method, prev_gamepad_type;
     unsigned char key;
 
     highest_points = 0;
@@ -685,6 +686,7 @@ void run_market_menu(void)
     set_music_position(0x3100);
     market_focus = 5;
     draw_market_screen();
+    draw_lower_menu_items();
     if (!menu_selection[1])
         draw_menu_border(426, 243, 108, 114);
     if (menu_selection[1])
@@ -725,6 +727,8 @@ void run_market_menu(void)
         present_menu_buffer();
     }
     done = 0;
+    prev_input_method = (int)platform_input_get_last_method();
+    prev_gamepad_type = (int)platform_input_get_gamepad_type();
     while (!done) {
         if (race_menu_refresh_pending)
             break;
@@ -778,6 +782,17 @@ void run_market_menu(void)
             break;
         }
         key = read_key();
+        if ((int)platform_input_get_last_method() != prev_input_method ||
+            (int)platform_input_get_gamepad_type() != prev_gamepad_type) {
+            prev_input_method = (int)platform_input_get_last_method();
+            prev_gamepad_type = (int)platform_input_get_gamepad_type();
+            draw_lower_menu_items();
+            present_lower_banks();
+            if (market_focus == 5) {
+                draw_market_continue_help();
+                present_menu_rectangle(114 * 640 + 144, menu_screen_buffer + 114 * 640 + 144, 384, 119);
+            }
+        }
         switch (key) {
         case 0x3b:
             if (multiplayer_enabled)

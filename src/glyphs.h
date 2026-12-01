@@ -76,6 +76,7 @@ void draw_input_hint_bar(int x, int y, int clear_w, const InputHintItem *items, 
 /* Format menu bottom-bar navigation hints (original text for keyboard, inline glyphs for gamepad). */
 void format_menu_nav_hint(char *dst, int dst_size);
 void format_newgame_nav_hint(char *dst, int dst_size);
+void sync_menu_nav_hints(void);
 
 /* Format a dynamic "Press <button> to <verb>" string into dst. */
 void format_press_any_prompt(char *dst, int dst_size, const char *suffix);

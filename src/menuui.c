@@ -268,16 +268,10 @@ int select_menu_item(int menu)
     int idle = 0;
     int key;
     int prev_input_method = (int)platform_input_get_last_method();
+    int prev_gamepad_type = (int)platform_input_get_gamepad_type();
 
-    if (strstr(menu_text[20], "to change selection") != NULL) {
-        char updated[150];
-        format_menu_nav_hint(updated, sizeof(updated));
-        if (strcmp(menu_text[20], updated) != 0) {
-            strcpy(menu_text[20], updated);
-            draw_lower_menu_items();
-            present_lower_banks();
-        }
-    }
+    draw_lower_menu_items();
+    present_lower_banks();
 
     while (result == -2) {
         if (menu_cancel_requested)
@@ -286,10 +280,10 @@ int select_menu_item(int menu)
         update_menu_frame();
         draw_menu_selection_marker(menu);
         key = read_key();
-        if ((int)platform_input_get_last_method() != prev_input_method &&
-            strstr(menu_text[20], "to change selection") != NULL) {
+        if ((int)platform_input_get_last_method() != prev_input_method ||
+            (int)platform_input_get_gamepad_type() != prev_gamepad_type) {
             prev_input_method = (int)platform_input_get_last_method();
-            format_menu_nav_hint(menu_text[20], 150);
+            prev_gamepad_type = (int)platform_input_get_gamepad_type();
             draw_lower_menu_items();
             present_lower_banks();
         }
@@ -1121,7 +1115,7 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
                     int length, int width, int first, int second, int third)
 {
     int origin_x, origin_y, advance, i, key, done, color, face;
-    int prev_input_method;
+    int prev_input_method, prev_gamepad_type;
     unsigned char *rgb;
     unsigned char *destination;
     const unsigned char *source;
@@ -1189,6 +1183,7 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
     }
     platform_input_clear_buttons();
     prev_input_method = (int)platform_input_get_last_method();
+    prev_gamepad_type = (int)platform_input_get_gamepad_type();
     if (third) {
         draw_newgame_input_hints();
         if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD && strlen(buffer) == 0) {
@@ -1197,6 +1192,7 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
             }
             draw_newgame_input_hints();
             prev_input_method = (int)platform_input_get_last_method();
+            prev_gamepad_type = (int)platform_input_get_gamepad_type();
         }
     } else if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
         /* Non-newgame text field entered via gamepad: open OSK directly. */
@@ -1220,8 +1216,10 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
                 return 0;
             }
         }
-        if (third && (int)platform_input_get_last_method() != prev_input_method) {
+        if (third && ((int)platform_input_get_last_method() != prev_input_method ||
+                      (int)platform_input_get_gamepad_type() != prev_gamepad_type)) {
             prev_input_method = (int)platform_input_get_last_method();
+            prev_gamepad_type = (int)platform_input_get_gamepad_type();
             draw_newgame_input_hints();
         }
         if (platform_input_consume_button(PLATFORM_BTN_X)) {
