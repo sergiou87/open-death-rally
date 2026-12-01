@@ -359,6 +359,14 @@ unsigned char confirm_menu_action(int x, int y, int mode, int *accepted)
     while (result >= 0) {
         update_menu_frame();
         update_menu_frame();
+        if (split_screen_active) {
+            int disc = split_screen_check_controller_disconnect_menu(current_profile);
+            if (disc == 2 || split_screen_shop_turn_done) {
+                selection = 0;
+                result = -2;
+                break;
+            }
+        }
         for (row = 0; row < 20; ++row)
             memset(menu_screen_buffer + offset + (1 - selection) * 170 + row * 640, 196, 20);
         destination = menu_screen_buffer + offset + (1 - selection) * 170;
@@ -374,7 +382,7 @@ unsigned char confirm_menu_action(int x, int y, int mode, int *accepted)
             key = 0xcd;
         switch (key) {
         case 0x3b:
-            if (multiplayer_enabled)
+            if (multiplayer_enabled && !split_screen_active)
                 show_menu_chat();
             break;
         case 0x4b:

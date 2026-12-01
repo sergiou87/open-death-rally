@@ -53,6 +53,7 @@ void split_screen_draw_extra_panels(void);
 
 int split_screen_check_controller_disconnect_menu(int active_orig_player);
 int split_screen_check_controller_disconnect_race(void);
+int split_screen_confirm_abort_shop(void);
 
 void run_split_screen_menu(void);
 

@@ -570,7 +570,12 @@ void enter_shop(void)
                 done = 1;
             break;
         case 1:
-            done = -1;
+            if (split_screen_active) {
+                if (split_screen_confirm_abort_shop())
+                    done = -1;
+            } else {
+                done = -1;
+            }
             break;
         }
         if (race_cheat_override)

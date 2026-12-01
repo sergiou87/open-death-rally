@@ -1347,6 +1347,38 @@ int split_screen_check_controller_disconnect_race(void)
     }
 }
 
+/* Returns 1 to leave shop (confirmed abort or match ended), 0 to stay in shop. */
+int split_screen_confirm_abort_shop(void)
+{
+    unsigned char *saved_bg;
+    int accepted = 0;
+    const char *title = "ABORT MULTIPLAYER GAME?";
+    const char *sub = "Return to the main menu?";
+
+    saved_bg = (unsigned char *)malloc(640 * 480);
+    if (!saved_bg)
+        return 1;
+    memcpy(saved_bg, menu_screen_buffer, 640 * 480);
+
+    draw_menu_box(160, 184, 320, 108, 1);
+    draw_bitmap_text(small_font_yellow, notice_font_widths, title,
+                     200 * 640 + 320 - measure_help_text(title) / 2);
+    draw_bitmap_text(small_font_white, notice_font_widths, sub,
+                     220 * 640 + 320 - measure_help_text(sub) / 2);
+
+    confirm_menu_action(192, 250, 1, &accepted);
+
+    if (accepted || split_screen_match_aborted || split_screen_shop_turn_done) {
+        free(saved_bg);
+        return 1;
+    }
+
+    memcpy(menu_screen_buffer, saved_bg, 640 * 480);
+    present_menu_buffer();
+    free(saved_bg);
+    return 0;
+}
+
 /* Returns: 0 = proceed to shop, 1 = active player removed, 2 = match aborted */
 static int show_player_turn_banner(int orig_player, int profile_idx)
 {
