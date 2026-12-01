@@ -730,6 +730,11 @@ void run_market_menu(void)
             break;
         update_menu_frame();
         update_menu_frame();
+        if (split_screen_active) {
+            int disc = split_screen_check_controller_disconnect_menu(current_profile);
+            if (disc == 2 || split_screen_shop_turn_done)
+                break;
+        }
         if (shop_warning_frames > 0)
             --shop_warning_frames;
         switch (market_focus) {

@@ -328,7 +328,9 @@ void run_race_sequence(int player_count)
         race_states[i].tires = player_profiles[lineup[i]].tire_level;
         race_states[i].armor = player_profiles[lineup[i]].armor_level;
         race_states[i].model = player_profiles[lineup[i]].car_model;
-        if (lineup[i] == current_profile)
+        if (split_screen_active)
+            race_states[i].difficulty = split_screen_racer_difficulty(i);
+        else if (lineup[i] == current_profile)
             race_states[i].difficulty = 3;
         else
             race_states[i].difficulty = game_difficulty;
@@ -442,8 +444,9 @@ void run_race_sequence(int player_count)
         disable_network_timer();
 
     if (split_screen_active) {
+        int lead_racer = split_screen_racer_for_viewport(0);
         multiplayer_enabled = 0;
-        run_race(0, player_count);
+        run_race(lead_racer, player_count);
         multiplayer_enabled = 1;
     } else {
         run_race(network_profile_index, player_count);

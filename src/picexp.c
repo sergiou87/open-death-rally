@@ -71,7 +71,7 @@ static void capture_overlay_background(unsigned char *dst_320x200)
     if (split_screen_active) {
         int fb_w = split_screen_fb_width();
         int fb_h = split_screen_fb_height();
-        int ox = 64 + (512 - 320) / 2;
+        int ox = (fb_w > 320) ? (64 + (512 - 320) / 2) : 0;
         int oy = (fb_h - 200) / 2;
         int row;
         for (row = 0; row < 200; ++row)
@@ -89,7 +89,7 @@ static void blit_overlay_to_vga(const unsigned char *src_320x200, int y_start, i
     if (split_screen_active) {
         int fb_w = split_screen_fb_width();
         int fb_h = split_screen_fb_height();
-        int ox = 64 + (512 - 320) / 2;
+        int ox = (fb_w > 320) ? (64 + (512 - 320) / 2) : 0;
         int oy = (fb_h - 200) / 2;
         int row;
         for (row = y_start; row < y_start + y_count; ++row)

@@ -523,6 +523,8 @@ void run_race(int player_index, int car_count)
         if (split_screen_active) {
             int p;
             for (p = 0; p < split_screen_player_count; ++p) {
+                if (!split_screen_is_human(p))
+                    continue;
                 network_race_cars[p].input_cursor = network_race_cars[p].input_head;
                 track_palette_count = 0;
                 if (pending_race_ticks > 0) do {
@@ -553,7 +555,9 @@ void run_race(int player_index, int car_count)
                 network_racer = 0;
                 if (race_car_count > 0) do {
                     if (player_ai_autopilot != 0 ||
-                        (!split_screen_is_human(network_racer) && network_racer != current_racer && !multiplayer_enabled))
+                        (split_screen_active
+                            ? (!split_screen_is_human(network_racer) && !split_screen_is_racer_removed(network_racer))
+                            : (network_racer != current_racer && !multiplayer_enabled)))
                         update_ai_car_controls();
                     ++network_racer;
                 } while (network_racer < race_car_count);
@@ -840,14 +844,15 @@ void run_race(int player_index, int car_count)
         if (split_screen_active) {
             int saved_racer = current_racer;
             int vp;
+            int vp_count = split_screen_viewport_count();
 
             viewport_width = 256;
             viewport_half_width = 128;
             hud_panel_width = 64;
 
-            for (vp = 0; vp < split_screen_player_count; ++vp) {
+            for (vp = 0; vp < vp_count; ++vp) {
                 split_screen_rendering_viewport = vp;
-                current_racer = split_screen_racer_for_slot(vp);
+                current_racer = split_screen_racer_for_viewport(vp);
                 split_screen_load_camera(vp);
                 update_race_camera();
                 split_screen_save_camera(vp);
@@ -921,6 +926,9 @@ void run_race(int player_index, int car_count)
             while (timer_get_ticks() == track_palette_count)
                 ;
             platform_video_present();
+            if (!race_quit_state && split_screen_check_controller_disconnect_race() == 2) {
+                race_quit_state = 1;
+            }
         } else {
             update_race_camera();
             update_track_object_visibility();

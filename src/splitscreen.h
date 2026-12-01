@@ -6,6 +6,10 @@
 /* Input device IDs for split_screen_input_devices[player] */
 #define SPLIT_INPUT_KB_ARROWS (-1)
 #define SPLIT_INPUT_KB_WASD   (-2)
+#define SPLIT_INPUT_BOT_EASY  (-3)
+#define SPLIT_INPUT_BOT_MED   (-4)
+#define SPLIT_INPUT_BOT_HARD  (-5)
+#define SPLIT_INPUT_REMOVED   (-6)
 /* 0..3 = SDL Gamepad index 0..3 */
 
 extern int split_screen_active;
@@ -13,8 +17,19 @@ extern int split_screen_player_count;
 extern int split_screen_input_devices[SPLIT_SCREEN_MAX_PLAYERS];
 extern int split_screen_rendering_viewport;
 extern int split_screen_shop_turn_done;
+extern int split_screen_match_aborted;
 
+int split_screen_is_bot(int device_id);
+int split_screen_is_removed(int device_id);
+int split_screen_is_valid_input(int device_id);
+int split_screen_bot_difficulty(int device_id);
+int split_screen_human_count(void);
+int split_screen_viewport_count(void);
+int split_screen_human_slot_for_viewport(int vp);
+int split_screen_racer_for_viewport(int vp);
 int split_screen_is_human(int racer);
+int split_screen_is_racer_removed(int racer);
+int split_screen_racer_difficulty(int racer);
 int split_screen_racer_for_slot(int slot);
 int split_screen_fb_width(void);
 int split_screen_fb_height(void);
@@ -31,9 +46,12 @@ void split_screen_reset_cameras(void);
 void split_screen_load_camera(int player_index);
 void split_screen_save_camera(int player_index);
 
-void split_screen_blit_viewport(int player_index);
+void split_screen_blit_viewport(int vp_index);
 void split_screen_blit_sidebar(void);
 void split_screen_draw_extra_panels(void);
+
+int split_screen_check_controller_disconnect_menu(int active_orig_player);
+int split_screen_check_controller_disconnect_race(void);
 
 void run_split_screen_menu(void);
 

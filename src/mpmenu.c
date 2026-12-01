@@ -335,7 +335,6 @@ void run_multiplayer_menu(int choice)
                 racing_menu_reveal_pending = 1;
             } else {
                 run_split_screen_menu();
-                racing_menu_reveal_pending = 1;
             }
             break;
 

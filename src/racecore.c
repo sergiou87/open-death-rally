@@ -2745,7 +2745,7 @@ void update_race_effects(void)
                             *(explosion_graphics + column + row * 16 + race_effects[index].frame * 256);
         }
         if (split_screen_rendering_viewport < 0 ||
-            split_screen_rendering_viewport == split_screen_player_count - 1) {
+            split_screen_rendering_viewport == split_screen_viewport_count() - 1) {
             if (timer_get_ticks() >= race_effects[index].age + 5) {
                 ++race_effects[index].frame;
                 race_effects[index].age = timer_get_ticks();
@@ -2815,7 +2815,7 @@ void update_pickup_labels(void)
                 }
             }
             if (split_screen_rendering_viewport < 0 ||
-                split_screen_rendering_viewport == split_screen_player_count - 1)
+                split_screen_rendering_viewport == split_screen_viewport_count() - 1)
                 race_pickups[index].label_ticks -= overlay_slide_step;
         }
     }

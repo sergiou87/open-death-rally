@@ -23,11 +23,12 @@ int split_screen_player_count = 2;
 int split_screen_input_devices[SPLIT_SCREEN_MAX_PLAYERS] = {
     SPLIT_INPUT_KB_ARROWS,
     SPLIT_INPUT_KB_WASD,
-    0,
-    1
+    SPLIT_INPUT_BOT_MED,
+    SPLIT_INPUT_BOT_HARD
 };
 int split_screen_rendering_viewport = -1;
 int split_screen_shop_turn_done = 0;
+int split_screen_match_aborted = 0;
 
 struct SplitCameraState {
     int lead_x;
@@ -51,15 +52,82 @@ extern int multiplayer_menu_idle;
 extern int game_menu_ready;
 extern char track_names[18][15];
 extern unsigned char race_network_order[4];
+extern volatile int race_input_suspended;
 
 void initialize_multiplayer_menu(void);
 void choose_multiplayer_tracks(void);
 void enter_shop(void);
 void run_race_sequence(int player_count);
 
-int split_screen_is_human(int racer)
+static int find_original_player_slot(int profile_or_racer)
 {
-    return split_screen_active && racer >= 0 && racer < split_screen_player_count;
+    int i;
+    for (i = 0; i < split_screen_player_count; ++i) {
+        if (race_network_order[i] == (unsigned char)profile_or_racer)
+            return i;
+    }
+    return profile_or_racer;
+}
+
+int split_screen_is_bot(int device_id)
+{
+    return device_id == SPLIT_INPUT_BOT_EASY ||
+           device_id == SPLIT_INPUT_BOT_MED ||
+           device_id == SPLIT_INPUT_BOT_HARD;
+}
+
+int split_screen_is_removed(int device_id)
+{
+    return device_id == SPLIT_INPUT_REMOVED;
+}
+
+int split_screen_is_valid_input(int device_id)
+{
+    if (device_id == SPLIT_INPUT_KB_ARROWS || device_id == SPLIT_INPUT_KB_WASD ||
+        split_screen_is_bot(device_id))
+        return 1;
+    if (device_id >= 0 && device_id < PLATFORM_MAX_GAMEPADS)
+        return platform_input_gamepad_is_connected(device_id);
+    return 0;
+}
+
+int split_screen_bot_difficulty(int device_id)
+{
+    if (device_id == SPLIT_INPUT_BOT_EASY) return 0;
+    if (device_id == SPLIT_INPUT_BOT_MED)  return 1;
+    if (device_id == SPLIT_INPUT_BOT_HARD) return 2;
+    return 3; /* human */
+}
+
+int split_screen_human_count(void)
+{
+    int i, count = 0;
+    for (i = 0; i < split_screen_player_count; ++i) {
+        int dev = split_screen_input_devices[i];
+        if (!split_screen_is_bot(dev) && !split_screen_is_removed(dev))
+            ++count;
+    }
+    return count;
+}
+
+int split_screen_viewport_count(void)
+{
+    int h = split_screen_human_count();
+    return (h > 0) ? h : 1;
+}
+
+int split_screen_human_slot_for_viewport(int vp)
+{
+    int i, seen = 0;
+    for (i = 0; i < split_screen_player_count; ++i) {
+        int dev = split_screen_input_devices[i];
+        if (!split_screen_is_bot(dev) && !split_screen_is_removed(dev)) {
+            if (seen == vp)
+                return i;
+            ++seen;
+        }
+    }
+    return 0;
 }
 
 int split_screen_racer_for_slot(int slot)
@@ -70,14 +138,53 @@ int split_screen_racer_for_slot(int slot)
     return slot;
 }
 
+int split_screen_racer_for_viewport(int vp)
+{
+    return split_screen_racer_for_slot(split_screen_human_slot_for_viewport(vp));
+}
+
+int split_screen_is_human(int racer)
+{
+    int orig, dev;
+    if (!split_screen_active || racer < 0 || racer >= split_screen_player_count)
+        return 0;
+    orig = find_original_player_slot(racer);
+    if (orig < 0 || orig >= split_screen_player_count)
+        return 0;
+    dev = split_screen_input_devices[orig];
+    return !split_screen_is_bot(dev) && !split_screen_is_removed(dev);
+}
+
+int split_screen_is_racer_removed(int racer)
+{
+    int orig;
+    if (!split_screen_active || racer < 0 || racer >= split_screen_player_count)
+        return 0;
+    orig = find_original_player_slot(racer);
+    if (orig < 0 || orig >= split_screen_player_count)
+        return 0;
+    return split_screen_is_removed(split_screen_input_devices[orig]);
+}
+
+int split_screen_racer_difficulty(int racer)
+{
+    int orig;
+    if (racer < 0 || racer >= split_screen_player_count)
+        return 1;
+    orig = find_original_player_slot(racer);
+    if (orig < 0 || orig >= split_screen_player_count)
+        return 1;
+    return split_screen_bot_difficulty(split_screen_input_devices[orig]);
+}
+
 int split_screen_fb_width(void)
 {
-    return 576; /* 64px shared left sidebar + 2 * 256px viewports */
+    return (split_screen_viewport_count() <= 1) ? 320 : 576;
 }
 
 int split_screen_fb_height(void)
 {
-    return (split_screen_player_count > 2) ? 400 : 200;
+    return (split_screen_viewport_count() > 2) ? 400 : 200;
 }
 
 void split_screen_enter_video_mode(void)
@@ -103,33 +210,28 @@ void split_screen_leave_overlay_mode(void)
 
 void split_screen_auto_assign_inputs(void)
 {
-    int pads = platform_input_gamepad_count();
+    int connected_pads[PLATFORM_MAX_GAMEPADS];
+    int pad_count = 0;
+    int next_pad = 0;
+    int kb_used = 0;
     int i;
 
-    if (pads >= split_screen_player_count) {
-        for (i = 0; i < SPLIT_SCREEN_MAX_PLAYERS; ++i)
-            split_screen_input_devices[i] = i;
-    } else if (pads == 0) {
-        split_screen_input_devices[0] = SPLIT_INPUT_KB_ARROWS;
-        split_screen_input_devices[1] = SPLIT_INPUT_KB_WASD;
-        split_screen_input_devices[2] = 0;
-        split_screen_input_devices[3] = 1;
-    } else {
-        /* Assign connected gamepads first, then keyboard presets for remaining players */
-        int next_pad = 0;
-        int kb_used = 0;
-        for (i = 0; i < SPLIT_SCREEN_MAX_PLAYERS; ++i) {
-            if (next_pad < pads) {
-                split_screen_input_devices[i] = next_pad++;
-            } else if (kb_used == 0) {
-                split_screen_input_devices[i] = SPLIT_INPUT_KB_ARROWS;
-                kb_used = 1;
-            } else if (kb_used == 1) {
-                split_screen_input_devices[i] = SPLIT_INPUT_KB_WASD;
-                kb_used = 2;
-            } else {
-                split_screen_input_devices[i] = next_pad++;
-            }
+    for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
+        if (platform_input_gamepad_is_connected(i))
+            connected_pads[pad_count++] = i;
+    }
+
+    for (i = 0; i < SPLIT_SCREEN_MAX_PLAYERS; ++i) {
+        if (next_pad < pad_count) {
+            split_screen_input_devices[i] = connected_pads[next_pad++];
+        } else if (kb_used == 0) {
+            split_screen_input_devices[i] = SPLIT_INPUT_KB_ARROWS;
+            kb_used = 1;
+        } else if (kb_used == 1) {
+            split_screen_input_devices[i] = SPLIT_INPUT_KB_WASD;
+            kb_used = 2;
+        } else {
+            split_screen_input_devices[i] = SPLIT_INPUT_BOT_MED;
         }
     }
 }
@@ -142,6 +244,14 @@ const char *split_screen_input_label(int device_id)
         return "Keyboard (Arrows)";
     if (device_id == SPLIT_INPUT_KB_WASD)
         return "Keyboard (WASD)";
+    if (device_id == SPLIT_INPUT_BOT_EASY)
+        return "Bot (Easy)";
+    if (device_id == SPLIT_INPUT_BOT_MED)
+        return "Bot (Medium)";
+    if (device_id == SPLIT_INPUT_BOT_HARD)
+        return "Bot (Hard)";
+    if (device_id == SPLIT_INPUT_REMOVED)
+        return "Removed";
     if (device_id >= 0 && device_id < PLATFORM_MAX_GAMEPADS) {
         snprintf(buf, sizeof(buf), "Gamepad %d%s", device_id + 1,
                  platform_input_gamepad_is_connected(device_id) ? "" : " (off)");
@@ -152,21 +262,30 @@ const char *split_screen_input_label(int device_id)
 
 int split_screen_cycle_input(int device_id, int delta)
 {
-    /* Order: KB Arrows (-1), KB WASD (-2), Gamepad 0, 1, 2, 3 */
-    static const int order[6] = {
-        SPLIT_INPUT_KB_ARROWS,
-        SPLIT_INPUT_KB_WASD,
-        0, 1, 2, 3
-    };
-    int idx = 0, i;
+    int order[10];
+    int count = 0;
+    int idx = -1;
+    int i;
 
-    for (i = 0; i < 6; ++i) {
+    order[count++] = SPLIT_INPUT_KB_ARROWS;
+    order[count++] = SPLIT_INPUT_KB_WASD;
+    for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
+        if (platform_input_gamepad_is_connected(i))
+            order[count++] = i;
+    }
+    order[count++] = SPLIT_INPUT_BOT_EASY;
+    order[count++] = SPLIT_INPUT_BOT_MED;
+    order[count++] = SPLIT_INPUT_BOT_HARD;
+
+    for (i = 0; i < count; ++i) {
         if (order[i] == device_id) {
             idx = i;
             break;
         }
     }
-    idx = (idx + delta + 6) % 6;
+    if (idx < 0)
+        return (delta >= 0) ? order[0] : order[count - 1];
+    idx = (idx + delta + count) % count;
     return order[idx];
 }
 
@@ -205,16 +324,6 @@ static unsigned char read_keyboard_p1_controls(void)
     if (keyboard_state[keyboard_horn])
         controls |= 0x42;
     return controls;
-}
-
-static int find_original_player_slot(int profile_or_racer)
-{
-    int i;
-    for (i = 0; i < split_screen_player_count; ++i) {
-        if (race_network_order[i] == (unsigned char)profile_or_racer)
-            return i;
-    }
-    return profile_or_racer;
 }
 
 unsigned char split_screen_read_player_controls(int player_index)
@@ -283,24 +392,27 @@ static void draw_small_text_to_fb(unsigned char *fb, int stride, int x, int y, c
     (void)text;
 }
 
-void split_screen_blit_viewport(int player_index)
+void split_screen_blit_viewport(int vp_index)
 {
+    int vp_count = split_screen_viewport_count();
+    int orig = split_screen_human_slot_for_viewport(vp_index);
     int fb_w = split_screen_fb_width();
-    int dst_x = 64 + (player_index % 2) * 256;
-    int dst_y = (player_index / 2) * 200;
+    int dst_x = 64 + (vp_index % 2) * 256;
+    int dst_y = (vp_index / 2) * 200;
     int row;
     char badge[16];
 
-    /* Draw subtle player tag in top-right of each 256x200 viewport */
-    snprintf(badge, sizeof(badge), "P%d", player_index + 1);
-    draw_small_text(4 * 512 + 96 + 64 + 236, badge);
+    if (vp_count > 1) {
+        /* Draw subtle player tag in top-right of each 256x200 viewport */
+        snprintf(badge, sizeof(badge), "P%d", orig + 1);
+        draw_small_text(4 * 512 + 96 + 64 + 236, badge);
+    }
 
-    /* In 2-player mode (height 200), draw compact turbo/ammo/mine/damage bar
-     * in P2's top-left corner so P2 sees their turbo & ammo too. */
-    if (split_screen_player_count == 2 && player_index == 1) {
+    /* In 2-viewport mode (height 200), draw compact turbo/ammo/mine/damage bar
+     * in the second viewport's top-left corner so that player sees their HUD too. */
+    if (vp_count == 2 && vp_index == 1) {
         int saved_hud = hud_panel_width;
         int col;
-        /* Clear the 64x32 scratch area at +96 first so P1's sidebar doesn't bleed in */
         for (row = 0; row < 32; ++row)
             memset(race_frame_buffer + row * 512 + 96, 0, 64);
         draw_race_hud_status();
@@ -334,28 +446,28 @@ void split_screen_blit_sidebar(void)
 
 void split_screen_draw_extra_panels(void)
 {
+    int vp_count = split_screen_viewport_count();
     int fb_w = split_screen_fb_width();
     int fb_h = split_screen_fb_height();
-    int row, p;
+    int row, vp, p;
 
-    /* For 3-4 players (576x400), render P2..P4 compact turbo/ammo/mine/health
+    /* For 3-4 human viewports (576x400), render compact turbo/ammo/mine/health
      * gauges in the bottom-left 64x200 sidebar area. */
     if (fb_h >= 400) {
-        /* Clear bottom-left 64x200 sidebar */
         for (row = 200; row < 400; ++row)
             memset(VGA_FRAMEBUFFER + row * fb_w, 0, 64);
 
-        for (p = 1; p < split_screen_player_count; ++p) {
+        for (vp = 1; vp < vp_count; ++vp) {
             int saved_racer = current_racer;
-            int racer = split_screen_racer_for_slot(p);
-            int panel_y = 204 + (p - 1) * 64;
+            int orig = split_screen_human_slot_for_viewport(vp);
+            int racer = split_screen_racer_for_slot(orig);
+            int panel_y = 204 + (vp - 1) * 64;
             char label[16];
 
-            /* Clear 64x56 scratch strip at race_frame_buffer + 96 */
             for (row = 0; row < 48; ++row)
                 memset(race_frame_buffer + row * 512 + 96, 0, 64);
 
-            snprintf(label, sizeof(label), "P%d %s", p + 1, race_cars[racer].name);
+            snprintf(label, sizeof(label), "P%d %s", orig + 1, race_cars[racer].name);
             label[9] = '\0';
             draw_small_text(2 * 512 + 98, label);
 
@@ -363,7 +475,6 @@ void split_screen_draw_extra_panels(void)
                 memcpy(VGA_FRAMEBUFFER + (panel_y + row) * fb_w,
                        race_frame_buffer + row * 512 + 96, 64);
 
-            /* Render game's authentic 64x32 mini-HUD for player p */
             current_racer = racer;
             for (row = 0; row < 32; ++row)
                 memset(race_frame_buffer + row * 512 + 96, 0, 64);
@@ -375,23 +486,23 @@ void split_screen_draw_extra_panels(void)
                        race_frame_buffer + row * 512 + 96, 64);
         }
 
-        /* For 3 players, fill the empty 4th quadrant (x=320, y=200, 256x200)
-         * with a dark standings panel. */
-        if (split_screen_player_count == 3) {
+        /* For 3 human viewports, fill the empty 4th quadrant (x=320, y=200, 256x200)
+         * with a live standings panel for all racers. */
+        if (vp_count == 3) {
             int pos;
             for (row = 0; row < 200; ++row)
                 memset(race_frame_buffer + row * 512 + 96 + 64, 0, 256);
 
-            draw_small_text(24 * 512 + 96 + 64 + 78, "SPLIT SCREEN");
+            draw_small_text(24 * 512 + 96 + 64 + 78, "LOCAL GAME");
             draw_small_text(44 * 512 + 96 + 64 + 86, "STANDINGS");
-            for (pos = 1; pos <= 3; ++pos) {
-                for (p = 0; p < 3; ++p) {
+            for (pos = 1; pos <= split_screen_player_count; ++pos) {
+                for (p = 0; p < split_screen_player_count; ++p) {
                     if (network_race_cars[p].race_position == pos) {
                         char line[32];
-                        snprintf(line, sizeof(line), "%d. P%d %s  LAP %d/%d",
-                                 pos, p + 1, race_cars[p].name,
+                        snprintf(line, sizeof(line), "%d. %s  LAP %d/%d",
+                                 pos, race_cars[p].name,
                                  network_race_cars[p].lap, race_lap_count);
-                        draw_small_text((68 + (pos - 1) * 18) * 512 + 96 + 64 + 32, line);
+                        draw_small_text((68 + (pos - 1) * 18) * 512 + 96 + 64 + 28, line);
                         break;
                     }
                 }
@@ -406,7 +517,8 @@ void split_screen_draw_extra_panels(void)
     /* Draw crisp 1px dark divider lines between sidebar and viewports */
     for (row = 0; row < fb_h; ++row) {
         VGA_FRAMEBUFFER[row * fb_w + 64] = 0;
-        VGA_FRAMEBUFFER[row * fb_w + 320] = 0;
+        if (fb_w > 320)
+            VGA_FRAMEBUFFER[row * fb_w + 320] = 0;
     }
     if (fb_h >= 400) {
         memset(VGA_FRAMEBUFFER + 200 * fb_w + 64, 0, 512);
@@ -423,25 +535,117 @@ static const int g_default_portraits[4] = { 0, 1, 2, 3 };
 static void init_split_screen_profiles(void)
 {
     int i;
+    int first_human_done = 0;
 
     for (i = 0; i < split_screen_player_count; ++i) {
+        int dev = split_screen_input_devices[i];
         memset(&player_profiles[i], 0, sizeof(player_profiles[i]));
-        if (i == 0 && player_profiles[19].name[0]) {
+        if (split_screen_is_bot(dev)) {
+            snprintf(player_profiles[i].name, sizeof(player_profiles[i].name),
+                     "BOT %d", i + 1);
+            player_profiles[i].car_color = g_default_colors[i];
+            player_profiles[i].portrait = g_default_portraits[i];
+        } else if (!first_human_done && player_profiles[19].name[0]) {
             strncpy(player_profiles[i].name, player_profiles[19].name, 11);
             player_profiles[i].name[11] = '\0';
             player_profiles[i].car_color = player_profiles[19].car_color;
             player_profiles[i].portrait = player_profiles[19].portrait;
+            first_human_done = 1;
         } else {
             snprintf(player_profiles[i].name, sizeof(player_profiles[i].name),
                      "PLAYER %d", i + 1);
             player_profiles[i].car_color = g_default_colors[i];
             player_profiles[i].portrait = g_default_portraits[i];
+            first_human_done = 1;
         }
         player_profiles[i].money = starting_money;
         player_profiles[i].car_model = 0;
         player_profiles[i].rank = i + 1;
         player_profiles[i].points = 0;
         player_profiles[i].damage = 0;
+    }
+}
+
+static void bot_auto_shop(int prof)
+{
+    struct PlayerProfile *p = &player_profiles[prof];
+    int model = p->car_model;
+
+    /* Repair damage first */
+    if (p->damage > 0 && p->money > 0) {
+        int unit = car_specifications[model].repair_cost > 0
+            ? car_specifications[model].repair_cost : 5;
+        int cost = p->damage * unit;
+        if (cost > p->money) {
+            int healed = p->money / unit;
+            p->damage -= healed;
+            p->money -= healed * unit;
+        } else {
+            p->money -= cost;
+            p->damage = 0;
+        }
+    }
+
+    /* Buy next car if affordable (keep some cash for upgrades) */
+    if (model < 5 && p->money >= car_specifications[model + 1].purchase_price + 1000) {
+        p->money -= car_specifications[model + 1].purchase_price;
+        p->car_model = model + 1;
+        p->engine_level = 0;
+        p->tire_level = 0;
+        p->armor_level = 0;
+        p->damage = 0;
+        model = p->car_model;
+    }
+
+    /* Buy affordable upgrades */
+    while (p->engine_level < car_specifications[model].engine_levels) {
+        int cost = car_specifications[model].engine_prices[p->engine_level];
+        if (cost <= 0 || p->money < cost) break;
+        p->money -= cost;
+        ++p->engine_level;
+    }
+    while (p->tire_level < car_specifications[model].tire_levels) {
+        int cost = car_specifications[model].tire_prices[p->tire_level];
+        if (cost <= 0 || p->money < cost) break;
+        p->money -= cost;
+        ++p->tire_level;
+    }
+    while (p->armor_level < car_specifications[model].armor_levels) {
+        int cost = car_specifications[model].armor_prices[p->armor_level];
+        if (cost <= 0 || p->money < cost) break;
+        p->money -= cost;
+        ++p->armor_level;
+    }
+}
+
+static void compact_removed_players(void)
+{
+    int dst = 0;
+    int src;
+    int new_devices[SPLIT_SCREEN_MAX_PLAYERS];
+    struct PlayerProfile new_profiles[SPLIT_SCREEN_MAX_PLAYERS];
+
+    for (src = 0; src < split_screen_player_count; ++src) {
+        if (split_screen_is_removed(split_screen_input_devices[src]))
+            continue;
+        new_devices[dst] = split_screen_input_devices[src];
+        new_profiles[dst] = player_profiles[race_network_order[src]];
+        ++dst;
+    }
+
+    if (dst == split_screen_player_count)
+        return;
+
+    for (src = 0; src < dst; ++src) {
+        split_screen_input_devices[src] = new_devices[src];
+        player_profiles[src] = new_profiles[src];
+        race_network_order[src] = (unsigned char)src;
+    }
+    split_screen_player_count = dst;
+    signup_player_count = dst;
+    if (split_screen_human_count() <= 0 || split_screen_player_count <= 0) {
+        split_screen_active = 0;
+        split_screen_match_aborted = 1;
     }
 }
 
@@ -456,7 +660,271 @@ static PlatformMenuOwner split_input_to_menu_owner(int dev)
     return PLATFORM_MENU_OWNER_ANY;
 }
 
-static void show_player_turn_banner(int orig_player, int profile_idx)
+static int find_disconnected_human_slot(void)
+{
+    int i;
+    for (i = 0; i < split_screen_player_count; ++i) {
+        int dev = split_screen_input_devices[i];
+        if (dev >= 0 && dev < PLATFORM_MAX_GAMEPADS &&
+            !platform_input_gamepad_is_connected(dev))
+            return i;
+    }
+    return -1;
+}
+
+static void draw_menu_disconnect_modal(const unsigned char *saved_bg, int disc_p, int dev, int sel)
+{
+    char line[64];
+    const char *opt0;
+    const char *opt1;
+    char opt0_buf[48];
+
+    memcpy(menu_screen_buffer, saved_bg, 640 * 480);
+    draw_menu_box(110, 168, 420, 144, 1);
+
+    draw_bitmap_text(small_font_yellow, notice_font_widths,
+                     "CONTROLLER DISCONNECTED",
+                     184 * 640 + 320 - measure_help_text("CONTROLLER DISCONNECTED") / 2);
+
+    snprintf(line, sizeof(line), "Player %d (Gamepad %d) disconnected!", disc_p + 1, dev + 1);
+    draw_bitmap_text(small_font_white, notice_font_widths,
+                     line, 206 * 640 + 320 - measure_help_text(line) / 2);
+
+    snprintf(line, sizeof(line), "Reconnect controller to resume...");
+    draw_bitmap_text(small_font_white, notice_font_widths,
+                     line, 224 * 640 + 320 - measure_help_text(line) / 2);
+
+    snprintf(opt0_buf, sizeof(opt0_buf),
+             sel == 0 ? "> Continue without Player %d <" : "Continue without Player %d",
+             disc_p + 1);
+    opt0 = opt0_buf;
+    draw_bitmap_text(sel == 0 ? small_font_yellow : small_font_white,
+                     notice_font_widths, opt0,
+                     254 * 640 + 320 - measure_help_text(opt0) / 2);
+
+    opt1 = (sel == 1) ? "> Abort Local Game <" : "Abort Local Game";
+    draw_bitmap_text(sel == 1 ? small_font_yellow : small_font_white,
+                     notice_font_widths, opt1,
+                     276 * 640 + 320 - measure_help_text(opt1) / 2);
+
+    present_menu_buffer();
+}
+
+/* Returns: 0 = no disconnect / reconnected, 1 = player removed, 2 = game aborted */
+int split_screen_check_controller_disconnect_menu(int active_profile_or_slot)
+{
+    int disc_p;
+    int dev;
+    int sel = 0;
+    unsigned char *saved_bg;
+    unsigned char key;
+    int active_orig = find_original_player_slot(active_profile_or_slot);
+    PlatformMenuOwner prev_owner;
+
+    if (!split_screen_active)
+        return 0;
+
+    disc_p = find_disconnected_human_slot();
+    if (disc_p < 0)
+        return 0;
+
+    dev = split_screen_input_devices[disc_p];
+    prev_owner = (active_orig >= 0 && active_orig < split_screen_player_count)
+        ? split_input_to_menu_owner(split_screen_input_devices[active_orig])
+        : PLATFORM_MENU_OWNER_ANY;
+
+    saved_bg = (unsigned char *)malloc(640 * 480);
+    if (!saved_bg)
+        return 0;
+    memcpy(saved_bg, menu_screen_buffer, 640 * 480);
+
+    platform_input_set_menu_owner(PLATFORM_MENU_OWNER_ANY);
+    draw_menu_disconnect_modal(saved_bg, disc_p, dev, sel);
+    read_key();
+
+    for (;;) {
+        update_menu_frame();
+        if (platform_input_gamepad_is_connected(dev)) {
+            memcpy(menu_screen_buffer, saved_bg, 640 * 480);
+            present_menu_buffer();
+            free(saved_bg);
+            platform_input_set_menu_owner(prev_owner);
+            return 0;
+        }
+        key = read_key();
+        if (key == 0x48 || key == 0xc8 || key == 0x50 || key == 0xd0) {
+            sel = 1 - sel;
+            play_sound_effect(1, 26, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
+            draw_menu_disconnect_modal(saved_bg, disc_p, dev, sel);
+        } else if (key == 0x1c || key == 0x9c || key == 0x39) {
+            play_sound_effect(1, 27, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
+            memcpy(menu_screen_buffer, saved_bg, 640 * 480);
+            present_menu_buffer();
+            free(saved_bg);
+            if (sel == 0) {
+                split_screen_input_devices[disc_p] = SPLIT_INPUT_REMOVED;
+                if (split_screen_human_count() <= 0) {
+                    split_screen_match_aborted = 1;
+                    split_screen_active = 0;
+                    platform_input_set_menu_owner(PLATFORM_MENU_OWNER_ANY);
+                    return 2;
+                }
+                if (disc_p == active_orig) {
+                    split_screen_shop_turn_done = 2;
+                    platform_input_set_menu_owner(PLATFORM_MENU_OWNER_ANY);
+                } else {
+                    platform_input_set_menu_owner(prev_owner);
+                }
+                return 1;
+            } else {
+                split_screen_match_aborted = 1;
+                split_screen_active = 0;
+                platform_input_set_menu_owner(PLATFORM_MENU_OWNER_ANY);
+                return 2;
+            }
+        }
+    }
+}
+
+static void draw_race_disconnect_modal(const unsigned char *saved_fb, int fb_w, int fb_h,
+                                       int disc_p, int dev, int sel)
+{
+    int box_w = 244;
+    int box_h = 92;
+    int ox = (fb_w - box_w) / 2;
+    int oy = (fb_h - box_h) / 2;
+    int r;
+    char line[48];
+
+    memcpy(VGA_FRAMEBUFFER, saved_fb, (size_t)fb_w * (size_t)fb_h);
+
+    /* Render box into race_frame_buffer scratch area (+96 + 64) using draw_small_text */
+    for (r = 0; r < box_h; ++r) {
+        unsigned char *dst = race_frame_buffer + r * 512 + 96 + 64;
+        memset(dst, 0, (size_t)box_w);
+        if (r == 0 || r == box_h - 1) {
+            memset(dst, 255, (size_t)box_w);
+        } else {
+            dst[0] = 255;
+            dst[box_w - 1] = 255;
+        }
+    }
+
+    draw_small_text(10 * 512 + 96 + 64 + 34, "CONTROLLER DISCONNECTED");
+    snprintf(line, sizeof(line), "PLAYER %d (PAD %d) OFF", disc_p + 1, dev + 1);
+    draw_small_text(24 * 512 + 96 + 64 + 44, line);
+    draw_small_text(36 * 512 + 96 + 64 + 42, "RECONNECT TO RESUME");
+
+    snprintf(line, sizeof(line), "%s CONTINUE WITHOUT P%d",
+             sel == 0 ? ">" : " ", disc_p + 1);
+    draw_small_text(56 * 512 + 96 + 64 + 28, line);
+
+    snprintf(line, sizeof(line), "%s ABORT LOCAL GAME",
+             sel == 1 ? ">" : " ");
+    draw_small_text(70 * 512 + 96 + 64 + 28, line);
+
+    for (r = 0; r < box_h; ++r) {
+        memcpy(VGA_FRAMEBUFFER + (oy + r) * fb_w + ox,
+               race_frame_buffer + r * 512 + 96 + 64, (size_t)box_w);
+    }
+    platform_video_present();
+}
+
+/* Returns: 0 = no disconnect / reconnected, 1 = player removed, 2 = game aborted */
+int split_screen_check_controller_disconnect_race(void)
+{
+    int disc_p;
+    int dev;
+    int fb_w, fb_h;
+    int sel = 0;
+    int ch;
+    unsigned char *saved_fb;
+    unsigned char key;
+
+    if (!split_screen_active)
+        return 0;
+
+    disc_p = find_disconnected_human_slot();
+    if (disc_p < 0)
+        return 0;
+
+    dev = split_screen_input_devices[disc_p];
+    fb_w = split_screen_fb_width();
+    fb_h = split_screen_fb_height();
+
+    saved_fb = (unsigned char *)malloc((size_t)fb_w * (size_t)fb_h);
+    if (!saved_fb)
+        return 0;
+    memcpy(saved_fb, VGA_FRAMEBUFFER, (size_t)fb_w * (size_t)fb_h);
+
+    race_input_suspended = 1;
+    for (ch = 0; ch < 14; ++ch)
+        stop_mixer_channel((unsigned char)(ch + 1));
+
+    platform_input_set_menu_owner(PLATFORM_MENU_OWNER_ANY);
+    draw_race_disconnect_modal(saved_fb, fb_w, fb_h, disc_p, dev, sel);
+    read_key();
+
+    for (;;) {
+        platform_pump_events();
+        if (platform_input_gamepad_is_connected(dev)) {
+            memcpy(VGA_FRAMEBUFFER, saved_fb, (size_t)fb_w * (size_t)fb_h);
+            platform_video_present();
+            free(saved_fb);
+            race_input_suspended = 0;
+            play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25),
+                              0, 0x10000, 0x28000, 0x8000);
+            return 0;
+        }
+        key = read_key();
+        if (key == 0x48 || key == 0xc8 || key == 0x50 || key == 0xd0) {
+            sel = 1 - sel;
+            draw_race_disconnect_modal(saved_fb, fb_w, fb_h, disc_p, dev, sel);
+        } else if (key == 0x1c || key == 0x9c || key == 0x39) {
+            if (sel == 0) {
+                int racer = split_screen_racer_for_slot(disc_p);
+                int old_w = fb_w;
+                int old_h = fb_h;
+                split_screen_input_devices[disc_p] = SPLIT_INPUT_REMOVED;
+                if (racer >= 0 && racer < 4) {
+                    network_race_cars[racer].finished = 1;
+                    race_cars[racer].damage = 100 * 1024;
+                }
+                if (split_screen_human_count() <= 0) {
+                    split_screen_match_aborted = 1;
+                    free(saved_fb);
+                    race_input_suspended = 0;
+                    return 2;
+                }
+                if (split_screen_fb_width() != old_w || split_screen_fb_height() != old_h) {
+                    split_screen_enter_video_mode();
+                    clear_vga();
+                } else {
+                    memcpy(VGA_FRAMEBUFFER, saved_fb, (size_t)fb_w * (size_t)fb_h);
+                }
+                platform_video_present();
+                free(saved_fb);
+                race_input_suspended = 0;
+                play_sound_effect(1, (unsigned char)(race_cars[split_screen_racer_for_viewport(0)].model + 25),
+                                  0, 0x10000, 0x28000, 0x8000);
+                return 1;
+            } else {
+                split_screen_match_aborted = 1;
+                free(saved_fb);
+                race_input_suspended = 0;
+                return 2;
+            }
+        }
+        {
+            int tick = timer_get_ticks();
+            while (timer_get_ticks() == tick)
+                platform_pump_events();
+        }
+    }
+}
+
+/* Returns: 0 = proceed to shop, 1 = active player removed, 2 = match aborted */
+static int show_player_turn_banner(int orig_player, int profile_idx)
 {
     char title[48];
     char sub[64];
@@ -498,10 +966,16 @@ static void show_player_turn_banner(int orig_player, int profile_idx)
 
     read_key();
     for (;;) {
+        int disc;
         update_menu_frame();
+        disc = split_screen_check_controller_disconnect_menu(profile_idx);
+        if (disc == 2)
+            return 2;
+        if (split_screen_is_removed(split_screen_input_devices[orig_player]))
+            return 1;
         key = read_key();
         if (key == 0x1c || key == 0x9c || key == 0x39)
-            break;
+            return 0;
     }
 }
 
@@ -530,39 +1004,76 @@ static void run_split_screen_match(void)
     multiplayer_menu_idle = 0;
     multiplayer_enabled = 1;
     split_screen_active = 1;
+    split_screen_match_aborted = 0;
     init_split_screen_profiles();
 
-    while (split_screen_active && !multiplayer_results_pending &&
+    while (split_screen_active && !split_screen_match_aborted &&
+           !multiplayer_results_pending &&
            network_track_index < selected_track_count) {
-        /* Turn-based shop for each human player (in P1..PN order) */
+        compact_removed_players();
+        if (!split_screen_active || split_screen_match_aborted)
+            break;
+
+        /* Turn-based shop for each human player; bots auto-shop */
         for (p = 0; p < split_screen_player_count; ++p) {
+            int dev = split_screen_input_devices[p];
             int prof = race_network_order[p];
+            int banner_res;
+
+            if (split_screen_is_removed(dev))
+                continue;
+            if (split_screen_is_bot(dev)) {
+                bot_auto_shop(prof);
+                continue;
+            }
+
             current_profile = prof;
-            platform_input_set_menu_owner(
-                split_input_to_menu_owner(split_screen_input_devices[p]));
-            show_player_turn_banner(p, prof);
+            platform_input_set_menu_owner(split_input_to_menu_owner(dev));
+            banner_res = show_player_turn_banner(p, prof);
+            if (banner_res == 2 || split_screen_match_aborted) {
+                split_screen_active = 0;
+                break;
+            }
+            if (banner_res == 1 || split_screen_is_removed(split_screen_input_devices[p]))
+                continue;
+
             split_screen_shop_turn_done = 0;
             enter_shop();
             menu_screen_buffer = menu_primary_buffer;
             wipe_menu_background();
+            if (split_screen_match_aborted) {
+                split_screen_active = 0;
+                break;
+            }
+            if (split_screen_shop_turn_done == 2 ||
+                split_screen_is_removed(split_screen_input_devices[p])) {
+                continue;
+            }
             if (!split_screen_shop_turn_done) {
                 split_screen_active = 0;
                 break;
             }
         }
         platform_input_set_menu_owner(PLATFORM_MENU_OWNER_ANY);
-        if (!split_screen_active)
+        compact_removed_players();
+        if (!split_screen_active || split_screen_match_aborted)
             break;
 
-        current_profile = 0;
+        current_profile = split_screen_racer_for_viewport(0);
         run_race_sequence(split_screen_player_count);
+        compact_removed_players();
     }
 
     platform_input_set_menu_owner(PLATFORM_MENU_OWNER_ANY);
     split_screen_active = 0;
+    split_screen_match_aborted = 0;
     multiplayer_enabled = 0;
     multiplayer_results_pending = 0;
+    menu_screen_buffer = menu_primary_buffer;
+    prepare_profile_menu_palette();
+    apply_menu_palette();
     initialize_multiplayer_menu();
+    read_key();
 }
 
 static void refresh_local_menu_nav_hint(int *prev_method, int force)
@@ -633,10 +1144,83 @@ static void draw_split_screen_setup(int sel)
     present_menu_buffer();
 }
 
+static int current_gamepad_mask(void)
+{
+    int mask = 0;
+    int i;
+    for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
+        if (platform_input_gamepad_is_connected(i))
+            mask |= (1 << i);
+    }
+    return mask;
+}
+
+static void show_split_notice(const char *line1, const char *line2)
+{
+    unsigned char key;
+    const char *hint = "Press any key to continue...";
+
+    draw_menu_box(110, 185, 420, 96, 1);
+    if (line1)
+        draw_bitmap_text(small_font_yellow, notice_font_widths, line1,
+                         204 * 640 + 320 - measure_help_text(line1) / 2);
+    if (line2)
+        draw_bitmap_text(small_font_white, notice_font_widths, line2,
+                         226 * 640 + 320 - measure_help_text(line2) / 2);
+    draw_bitmap_text(small_font_yellow, notice_font_widths, hint,
+                     254 * 640 + 320 - measure_help_text(hint) / 2);
+    present_menu_buffer();
+
+    read_key();
+    for (;;) {
+        update_menu_frame();
+        key = read_key();
+        if (key != 0)
+            break;
+    }
+}
+
+static int validate_split_screen_setup(void)
+{
+    int i, j;
+    char msg[64];
+
+    for (i = 0; i < split_screen_player_count; ++i) {
+        int dev = split_screen_input_devices[i];
+        if (!split_screen_is_valid_input(dev)) {
+            snprintf(msg, sizeof(msg), "Player %d controller is disconnected!", i + 1);
+            show_split_notice(msg, "Reconnect it or select another input.");
+            return 0;
+        }
+    }
+
+    if (split_screen_human_count() <= 0) {
+        show_split_notice("At least one human player is required!",
+                          "Assign a keyboard or gamepad to a player.");
+        return 0;
+    }
+
+    for (i = 0; i < split_screen_player_count; ++i) {
+        int dev_i = split_screen_input_devices[i];
+        if (split_screen_is_bot(dev_i))
+            continue;
+        for (j = i + 1; j < split_screen_player_count; ++j) {
+            if (split_screen_input_devices[j] == dev_i) {
+                snprintf(msg, sizeof(msg), "Players %d and %d share the same input!", i + 1, j + 1);
+                show_split_notice(msg, "Choose unique inputs or a Bot slot.");
+                return 0;
+            }
+        }
+    }
+
+    return 1;
+}
+
 void run_split_screen_menu(void)
 {
     int sel = 0;
     int prev_input_method = (int)platform_input_get_last_method();
+    int prev_pad_mask = current_gamepad_mask();
     unsigned char key;
 
     if (selected_track_count <= 0) {
@@ -654,9 +1238,16 @@ void run_split_screen_menu(void)
     read_key();
 
     for (;;) {
+        int pad_mask;
         update_menu_frame();
         key = read_key();
         refresh_local_menu_nav_hint(&prev_input_method, 0);
+
+        pad_mask = current_gamepad_mask();
+        if (pad_mask != prev_pad_mask) {
+            prev_pad_mask = pad_mask;
+            draw_split_screen_setup(sel);
+        }
 
         if (key == 1) { /* Esc / B */
             play_sound_effect(1, 27, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
@@ -702,8 +1293,11 @@ void run_split_screen_menu(void)
                 wipe_menu_background();
                 draw_split_screen_setup(sel);
             } else if (sel == 8) {
-                run_split_screen_match();
-                break;
+                if (validate_split_screen_setup()) {
+                    run_split_screen_match();
+                    break;
+                }
+                draw_split_screen_setup(sel);
             } else if (sel == 0) {
                 split_screen_player_count = (split_screen_player_count % 3) + 2;
                 if (split_screen_player_count > 4) split_screen_player_count = 2;

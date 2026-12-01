@@ -147,7 +147,7 @@ void enter_shop(void)
             }
             shop_selected_panel = 5;
             restore_menu_panel(0, 371, 639, 109);
-            if (multiplayer_enabled) {
+            if (multiplayer_enabled && !split_screen_active) {
                 draw_bitmap_text(small_font_yellow, notice_font_widths,
                                  "press   to enter chat mode", 365 * 640 + 35);
                 draw_bitmap_text(small_font_white, notice_font_widths, "F1", 365 * 640 + 89);
@@ -402,6 +402,11 @@ void enter_shop(void)
             break;
         update_menu_frame();
         update_menu_frame();
+        if (split_screen_active) {
+            int disc = split_screen_check_controller_disconnect_menu(current_profile);
+            if (disc == 2 || split_screen_shop_turn_done)
+                break;
+        }
         if (shop_warning_frames > 0)
             --shop_warning_frames;
         switch (shop_selected_panel) {
@@ -596,7 +601,7 @@ void enter_shop(void)
                 draw_shop_continue_help();
             }
             restore_menu_panel(0, 371, 639, 109);
-            if (multiplayer_enabled) {
+            if (multiplayer_enabled && !split_screen_active) {
                 draw_bitmap_text(small_font_yellow, notice_font_widths,
                                  "press   to enter chat mode", 365 * 640 + 35);
                 draw_bitmap_text(small_font_white, notice_font_widths, "F1", 365 * 640 + 89);

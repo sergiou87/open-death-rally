@@ -47,7 +47,10 @@ void poll_race_controls(void)
         if (split_screen_active) {
             int p;
             for (p = 0; p < split_screen_player_count; ++p) {
-                unsigned char pctl = split_screen_read_player_controls(p);
+                unsigned char pctl;
+                if (!split_screen_is_human(p))
+                    continue;
+                pctl = split_screen_read_player_controls(p);
                 rc_network_race_cars[p].input_history[
                     rc_network_race_cars[p].input_history_index++] = pctl;
                 if (rc_network_race_cars[p].input_history_index > 15)
