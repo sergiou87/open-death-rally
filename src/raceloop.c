@@ -368,8 +368,8 @@ static void draw_welcome_overlay(void)
     draw_overlay_text(0, 1, "                                ");
     draw_overlay_text(0, 2, " PRESS                          ");
     if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
-        draw_centered_overlay_line(3, GLYPH_TOK_INFO " - INFO SCREEN");
-        draw_centered_overlay_line(4, GLYPH_TOK_PAUSE " - PAUSE");
+        draw_overlay_text(3, 3, GLYPH_TOK_INFO "-INFO SCREEN");
+        draw_overlay_text(3, 4, GLYPH_TOK_PAUSE "-PAUSE");
         draw_overlay_text(0, 5, "                                ");
         draw_overlay_text(0, 6, "                                ");
     } else {
