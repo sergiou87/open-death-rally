@@ -25,14 +25,14 @@ char menu_labels[9][9][50] = {
         ""
     },
     {
-        "Initialize A New Game",
-        "Join An Existing Game",
-        "Network Connection",
-        "Serial Connection",
-        "Dial Modem",
-        "Answer Modem",
-        "Serial/COM Options",
+        "Host Game",
+        "Join LAN Game",
+        "Join By IP",
         "Previous Menu",
+        "",
+        "",
+        "",
+        "",
         ""
     },
     {

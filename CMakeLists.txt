@@ -66,6 +66,7 @@ set(DRALLY_SOURCES
     src/mixer.c
     src/mixreset_c.c
     src/mixsetup.c
+    src/mpmenu.c
     src/mprank.c
     src/mptrack.c
     src/musfreq.c
@@ -138,7 +139,7 @@ set(PLATFORM_SOURCES
     src/platform/fs.c
     src/platform/input_sdl.c
     src/platform/memory.c
-    src/platform/net_stub.c
+    src/platform/net_udp.c
     src/platform/platform_sdl.c
     src/platform/timer_sdl.c
     src/platform/video_sdl.c
@@ -162,6 +163,10 @@ target_link_libraries(open-death-rally PRIVATE
 find_library(MATH_LIBRARY m)
 if(MATH_LIBRARY)
     target_link_libraries(open-death-rally PRIVATE ${MATH_LIBRARY})
+endif()
+
+if(WIN32)
+    target_link_libraries(open-death-rally PRIVATE ws2_32)
 endif()
 
 if(MSVC)

@@ -6,6 +6,7 @@
 #include "glyphs.h"
 #include "controls.h"
 #include "network.h"
+#include "net_udp.h"
 #include "profile.h"
 #include "cfgdefs.h"
 #include "soundcfg.h"
@@ -1164,6 +1165,7 @@ void run_game(void)
         }
         wait_network_drain();
         shutdown_multiplayer();
+        net_udp_close();
         multiplayer_enabled = 0;
         network_io_mode = 0;
     }
