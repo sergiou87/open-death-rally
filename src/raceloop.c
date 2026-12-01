@@ -824,11 +824,9 @@ void run_race(int player_index, int car_count)
             if (!strcmp(track_prefix, "TR9")) set_music_position(0x3200);
             set_master_gain(0x8000);
             race_quit_state = 0;
-            split_screen_enter_overlay_mode();
             show_race_pause_menu();
             if (horizon_view_enabled == 1)
                 clear_vga();
-            split_screen_leave_overlay_mode();
             set_music_position(saved_pos);
             set_master_gain(0x10000);
             if (race_quit_state == -1) {
@@ -914,7 +912,6 @@ void run_race(int player_index, int car_count)
                 for (track_palette_count = 0; track_palette_count < 14; ++track_palette_count)
                     stop_mixer_channel((unsigned char)(track_palette_count + 1));
                 play_sound_effect(2, 5, 0, 0x10000, 0x50000, 0x8000);
-                split_screen_enter_overlay_mode();
                 draw_race_over_overlay();
                 set_race_overlay_redraw(draw_race_over_overlay);
                 show_picture_explosion(0);
@@ -1061,10 +1058,7 @@ void run_race(int player_index, int car_count)
             if (multiplayer_enabled && !network_race_aborted)
                 run_picture_explosion(0);
             if (!multiplayer_enabled) {
-                split_screen_enter_overlay_mode();
                 show_picture_explosion(0);
-                if (race_quit_state != 1)
-                    split_screen_leave_overlay_mode();
             }
             if (race_quit_state == 1) {
                 if (!multiplayer_enabled && !split_screen_active) {

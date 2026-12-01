@@ -66,12 +66,46 @@ static void step_picture_particles_fast(int done)
     }
 }
 
+static void capture_overlay_background(unsigned char *dst_320x200)
+{
+    if (split_screen_active) {
+        int fb_w = split_screen_fb_width();
+        int fb_h = split_screen_fb_height();
+        int ox = 64 + (512 - 320) / 2;
+        int oy = (fb_h - 200) / 2;
+        int row;
+        for (row = 0; row < 200; ++row)
+            memcpy(dst_320x200 + row * 320,
+                   VGA_FRAMEBUFFER + (oy + row) * fb_w + ox, 320);
+    } else {
+        int source, offset;
+        for (source = 0, offset = 0; offset < 64000; offset += 320, source += 512)
+            memcpy(dst_320x200 + offset, race_frame_buffer + 96 + source, 320);
+    }
+}
+
+static void blit_overlay_to_vga(const unsigned char *src_320x200, int y_start, int y_count)
+{
+    if (split_screen_active) {
+        int fb_w = split_screen_fb_width();
+        int fb_h = split_screen_fb_height();
+        int ox = 64 + (512 - 320) / 2;
+        int oy = (fb_h - 200) / 2;
+        int row;
+        for (row = y_start; row < y_start + y_count; ++row)
+            memcpy(VGA_FRAMEBUFFER + (oy + row) * fb_w + ox,
+                   src_320x200 + row * 320, 320);
+    } else {
+        copy_dwords(VGA_FRAMEBUFFER + y_start * 320,
+                    src_320x200 + y_start * 320,
+                    (y_count * 320) >> 2);
+    }
+}
+
 void show_picture_explosion(int auto_exit)
 {
     int done;
     int count;
-    int offset;
-    int source;
     int i;
     int pressed;
     int saved_f1;
@@ -88,8 +122,7 @@ void show_picture_explosion(int auto_exit)
     particle_frame_buffer = allocate_memory(64000);
     particle_background = allocate_memory(64000);
     memset(particle_frame_buffer, 0, 64000);
-    for (source = 0, offset = 0; offset < 64000; offset += 320, source += 512)
-        memcpy(particle_background + offset, race_frame_buffer + 96 + source, 320);
+    capture_overlay_background(particle_background);
     for (i = 0; i < 969; ++i) {
         sprite_particles[i].x = 0;
         sprite_particles[i].y = 0;
@@ -100,7 +133,7 @@ void show_picture_explosion(int auto_exit)
     for (i = 0; i < 100; ++i)
         particle_launch_x[i] = rand() % 316;
     copy_dwords(particle_frame_buffer, particle_background, 16000);
-    copy_dwords(VGA_FRAMEBUFFER, particle_frame_buffer, SCREEN_DWORDS);
+    blit_overlay_to_vga(particle_frame_buffer, 0, 200);
     stop_mixer_channel(5);
     play_sound_effect(5, 17, 0, MIXER_FULL_VOLUME, 0x28000, MIXER_PAN_CENTER);
     for (i = 0; i < 256; ++i)
@@ -158,7 +191,7 @@ void show_picture_explosion(int auto_exit)
         race_frame_ticks = 0;
         pending_race_ticks = race_frame_ticks;
         wait_for_tick();
-        copy_dwords(VGA_FRAMEBUFFER + 0x5000, particle_frame_buffer + 0x5000, 0x2a80);
+        blit_overlay_to_vga(particle_frame_buffer, 64, 136);
         platform_video_present();
         copy_dwords(particle_frame_buffer + 0x5000, particle_background + 0x5000, 0x2a80);
         particle_step_count = race_frame_ticks;
@@ -205,7 +238,7 @@ void show_picture_explosion(int auto_exit)
         race_frame_ticks = 0;
         pending_race_ticks = race_frame_ticks;
         wait_for_tick();
-        copy_dwords(VGA_FRAMEBUFFER, particle_frame_buffer, SCREEN_DWORDS);
+        blit_overlay_to_vga(particle_frame_buffer, 0, 200);
         if (fast)
             platform_video_present();
         copy_dwords(particle_frame_buffer, particle_background, 16000);
@@ -218,7 +251,7 @@ void show_picture_explosion(int auto_exit)
             particle_step_count *= 2;
     }
     stop_mixer_channel(5);
-    copy_dwords(VGA_FRAMEBUFFER, particle_background, SCREEN_DWORDS);
+    blit_overlay_to_vga(particle_background, 0, 200);
     free_memory(particle_frame_buffer);
     free_memory(particle_background);
     race_frame_ticks = 0;
@@ -376,7 +409,7 @@ static void toggle_pause_setting(int sel, int dir)
 
 void show_race_pause_menu(void)
 {
-    int done, count, offset, source, i, finished, saved_f1;
+    int done, count, i, finished, saved_f1;
     int page = 0, sel = 0;
     int heights[204];
     int prev_up = 0, prev_down = 0, prev_left = 0, prev_right = 0;
@@ -394,8 +427,7 @@ void show_race_pause_menu(void)
     particle_frame_buffer = allocate_memory(64000);
     particle_background = allocate_memory(64000);
     memset(particle_frame_buffer, 0, 64000);
-    for (source = 0, offset = 0; offset < 64000; offset += 320, source += 512)
-        memcpy(particle_background + offset, race_frame_buffer + 96 + source, 320);
+    capture_overlay_background(particle_background);
     for (i = 0; i < 969; ++i) {
         sprite_particles[i].x = 0;
         sprite_particles[i].y = 0;
@@ -406,7 +438,7 @@ void show_race_pause_menu(void)
     for (i = 0; i < 100; ++i)
         particle_launch_x[i] = rand() % 316;
     copy_dwords(particle_frame_buffer, particle_background, 16000);
-    copy_dwords(VGA_FRAMEBUFFER, particle_frame_buffer, SCREEN_DWORDS);
+    blit_overlay_to_vga(particle_frame_buffer, 0, 200);
     stop_mixer_channel(5);
     play_sound_effect(5, 17, 0, MIXER_FULL_VOLUME, 0x28000, MIXER_PAN_CENTER);
     for (i = 0; i < 256; ++i)
@@ -542,7 +574,7 @@ void show_race_pause_menu(void)
         race_frame_ticks = 0;
         pending_race_ticks = race_frame_ticks;
         wait_for_tick();
-        copy_dwords(VGA_FRAMEBUFFER + 0x5000, particle_frame_buffer + 0x5000, 0x2a80);
+        blit_overlay_to_vga(particle_frame_buffer, 64, 136);
         platform_video_present();
         copy_dwords(particle_frame_buffer + 0x5000, particle_background + 0x5000, 0x2a80);
         particle_step_count = race_frame_ticks;
@@ -582,7 +614,7 @@ void show_race_pause_menu(void)
         race_frame_ticks = 0;
         pending_race_ticks = race_frame_ticks;
         wait_for_tick();
-        copy_dwords(VGA_FRAMEBUFFER, particle_frame_buffer, SCREEN_DWORDS);
+        blit_overlay_to_vga(particle_frame_buffer, 0, 200);
         platform_video_present();
         copy_dwords(particle_frame_buffer, particle_background, 16000);
         if (update_sprite_particles() >= count)
@@ -590,7 +622,7 @@ void show_race_pause_menu(void)
         particle_step_count = (race_frame_ticks < 1 ? 1 : race_frame_ticks) * 2;
     }
     stop_mixer_channel(5);
-    copy_dwords(VGA_FRAMEBUFFER, particle_background, SCREEN_DWORDS);
+    blit_overlay_to_vga(particle_background, 0, 200);
     free_memory(particle_frame_buffer);
     free_memory(particle_background);
     race_frame_ticks = 0;
