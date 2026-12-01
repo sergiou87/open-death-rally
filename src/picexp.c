@@ -427,24 +427,35 @@ void show_race_pause_menu(void)
         cur_p     = (keyboard_state[KEY_P] != 0);
         cur_f1    = (keyboard_state[KEY_F1] != 0);
 
-        move_up    = (cur_up && !prev_up)       || platform_input_consume_button(PLATFORM_BTN_DPAD_UP);
-        move_down  = (cur_down && !prev_down)   || platform_input_consume_button(PLATFORM_BTN_DPAD_DOWN);
-        move_left  = (cur_left && !prev_left)   || platform_input_consume_button(PLATFORM_BTN_DPAD_LEFT);
-        move_right = (cur_right && !prev_right) || platform_input_consume_button(PLATFORM_BTN_DPAD_RIGHT);
-        accept     = (cur_enter && !prev_enter) || platform_input_consume_button(PLATFORM_BTN_A);
-        back       = (cur_esc && !prev_esc)     || platform_input_consume_button(PLATFORM_BTN_B);
-        start_btn  = (cur_p && !prev_p)         || platform_input_consume_button(PLATFORM_BTN_START);
+        {
+            int btn_up    = platform_input_consume_button(PLATFORM_BTN_DPAD_UP);
+            int btn_down  = platform_input_consume_button(PLATFORM_BTN_DPAD_DOWN);
+            int btn_left  = platform_input_consume_button(PLATFORM_BTN_DPAD_LEFT);
+            int btn_right = platform_input_consume_button(PLATFORM_BTN_DPAD_RIGHT);
+            int btn_a     = platform_input_consume_button(PLATFORM_BTN_A);
+            int btn_b     = platform_input_consume_button(PLATFORM_BTN_B);
+            int btn_start = platform_input_consume_button(PLATFORM_BTN_START);
+            int btn_back  = platform_input_consume_button(PLATFORM_BTN_BACK);
 
-        prev_up = cur_up; prev_down = cur_down;
-        prev_left = cur_left; prev_right = cur_right;
-        prev_enter = cur_enter; prev_esc = cur_esc;
-        prev_p = cur_p;
+            move_up    = (cur_up && !prev_up)       || btn_up;
+            move_down  = (cur_down && !prev_down)   || btn_down;
+            move_left  = (cur_left && !prev_left)   || btn_left;
+            move_right = (cur_right && !prev_right) || btn_right;
+            accept     = (cur_enter && !prev_enter) || btn_a;
+            back       = (cur_esc && !prev_esc)     || btn_b;
+            start_btn  = (cur_p && !prev_p)         || btn_start;
 
-        if ((cur_f1 && !prev_f1) || platform_input_consume_button(PLATFORM_BTN_BACK)) {
-            finished = 1;
-            saved_f1 = 1;
+            prev_up = cur_up; prev_down = cur_down;
+            prev_left = cur_left; prev_right = cur_right;
+            prev_enter = cur_enter; prev_esc = cur_esc;
+            prev_p = cur_p;
+
+            if ((cur_f1 && !prev_f1) || btn_back) {
+                finished = 1;
+                saved_f1 = 1;
+            }
+            prev_f1 = cur_f1;
         }
-        prev_f1 = cur_f1;
 
         if (!finished) {
             int count_items = (page == 0) ? 4 : 6;
