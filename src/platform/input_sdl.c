@@ -62,8 +62,7 @@ static int menu_owner_pad_slot(void)
 static SDL_GameController *active_menu_controller(void)
 {
     int slot = menu_owner_pad_slot();
-    if (g_menu_owner == PLATFORM_MENU_OWNER_KB_ARROWS ||
-        g_menu_owner == PLATFORM_MENU_OWNER_KB_WASD)
+    if (g_menu_owner == PLATFORM_MENU_OWNER_KEYBOARD)
         return NULL;
     if (slot >= 0)
         return g_controllers[slot];
@@ -73,8 +72,7 @@ static SDL_GameController *active_menu_controller(void)
 static SDL_Joystick *active_menu_joystick(void)
 {
     int slot = menu_owner_pad_slot();
-    if (g_menu_owner == PLATFORM_MENU_OWNER_KB_ARROWS ||
-        g_menu_owner == PLATFORM_MENU_OWNER_KB_WASD)
+    if (g_menu_owner == PLATFORM_MENU_OWNER_KEYBOARD)
         return NULL;
     if (slot >= 0)
         return g_joysticks[slot];
@@ -84,8 +82,7 @@ static SDL_Joystick *active_menu_joystick(void)
 static int controller_event_allowed_for_menu(SDL_JoystickID which)
 {
     int slot = menu_owner_pad_slot();
-    if (g_menu_owner == PLATFORM_MENU_OWNER_KB_ARROWS ||
-        g_menu_owner == PLATFORM_MENU_OWNER_KB_WASD)
+    if (g_menu_owner == PLATFORM_MENU_OWNER_KEYBOARD)
         return 0;
     if (slot >= 0) {
         if (!g_controllers[slot])
@@ -98,8 +95,7 @@ static int controller_event_allowed_for_menu(SDL_JoystickID which)
 static int joystick_event_allowed_for_menu(SDL_JoystickID which)
 {
     int slot = menu_owner_pad_slot();
-    if (g_menu_owner == PLATFORM_MENU_OWNER_KB_ARROWS ||
-        g_menu_owner == PLATFORM_MENU_OWNER_KB_WASD)
+    if (g_menu_owner == PLATFORM_MENU_OWNER_KEYBOARD)
         return 0;
     if (slot >= 0) {
         if (!g_joysticks[slot])
@@ -111,39 +107,10 @@ static int joystick_event_allowed_for_menu(SDL_JoystickID which)
 
 static unsigned char filter_menu_keydown_dos(SDL_Scancode sc, unsigned char dos)
 {
-    if (g_menu_owner == PLATFORM_MENU_OWNER_ANY)
+    (void)sc;
+    if (g_menu_owner == PLATFORM_MENU_OWNER_ANY ||
+        g_menu_owner == PLATFORM_MENU_OWNER_KEYBOARD)
         return dos;
-    if (g_menu_owner == PLATFORM_MENU_OWNER_KB_ARROWS) {
-        switch (sc) {
-        case SDL_SCANCODE_UP:
-        case SDL_SCANCODE_KP_8:
-        case SDL_SCANCODE_DOWN:
-        case SDL_SCANCODE_KP_2:
-        case SDL_SCANCODE_LEFT:
-        case SDL_SCANCODE_KP_4:
-        case SDL_SCANCODE_RIGHT:
-        case SDL_SCANCODE_KP_6:
-        case SDL_SCANCODE_RETURN:
-        case SDL_SCANCODE_KP_ENTER:
-        case SDL_SCANCODE_ESCAPE:
-            return dos;
-        default:
-            return 0;
-        }
-    }
-    if (g_menu_owner == PLATFORM_MENU_OWNER_KB_WASD) {
-        switch (sc) {
-        case SDL_SCANCODE_W:      return 0x48; /* KEY_UP */
-        case SDL_SCANCODE_S:      return 0x50; /* KEY_DOWN */
-        case SDL_SCANCODE_A:      return 0x4b; /* KEY_LEFT */
-        case SDL_SCANCODE_D:      return 0x4d; /* KEY_RIGHT */
-        case SDL_SCANCODE_SPACE:  return 0x1c; /* KEY_ENTER */
-        case SDL_SCANCODE_Q:
-        case SDL_SCANCODE_ESCAPE: return 0x01; /* KEY_ESC */
-        default:
-            return 0;
-        }
-    }
     /* Gamepad owner: ignore all keyboard input */
     return 0;
 }
@@ -701,8 +668,7 @@ void platform_input_set_menu_owner(PlatformMenuOwner owner)
         g_last_input_method = PLATFORM_INPUT_GAMEPAD;
         if (g_controllers[slot])
             g_gamepad_type = detect_gamepad_type(g_controllers[slot]);
-    } else if (owner == PLATFORM_MENU_OWNER_KB_ARROWS ||
-               owner == PLATFORM_MENU_OWNER_KB_WASD) {
+    } else if (owner == PLATFORM_MENU_OWNER_KEYBOARD) {
         g_last_input_method = PLATFORM_INPUT_KEYBOARD;
     } else {
         SDL_GameController *primary = primary_controller();

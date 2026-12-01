@@ -4,8 +4,7 @@
 #define SPLIT_SCREEN_MAX_PLAYERS 4
 
 /* Input device IDs for split_screen_input_devices[player] */
-#define SPLIT_INPUT_KB_ARROWS (-1)
-#define SPLIT_INPUT_KB_WASD   (-2)
+#define SPLIT_INPUT_KEYBOARD  (-1)
 #define SPLIT_INPUT_BOT_EASY  (-3)
 #define SPLIT_INPUT_BOT_MED   (-4)
 #define SPLIT_INPUT_BOT_HARD  (-5)

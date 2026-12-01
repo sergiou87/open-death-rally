@@ -21,8 +21,8 @@
 int split_screen_active = 0;
 int split_screen_player_count = 2;
 int split_screen_input_devices[SPLIT_SCREEN_MAX_PLAYERS] = {
-    SPLIT_INPUT_KB_ARROWS,
-    SPLIT_INPUT_KB_WASD,
+    SPLIT_INPUT_KEYBOARD,
+    SPLIT_INPUT_BOT_MED,
     SPLIT_INPUT_BOT_MED,
     SPLIT_INPUT_BOT_HARD
 };
@@ -83,8 +83,7 @@ int split_screen_is_removed(int device_id)
 
 int split_screen_is_valid_input(int device_id)
 {
-    if (device_id == SPLIT_INPUT_KB_ARROWS || device_id == SPLIT_INPUT_KB_WASD ||
-        split_screen_is_bot(device_id))
+    if (device_id == SPLIT_INPUT_KEYBOARD || split_screen_is_bot(device_id))
         return 1;
     if (device_id >= 0 && device_id < PLATFORM_MAX_GAMEPADS)
         return platform_input_gamepad_is_connected(device_id);
@@ -224,12 +223,9 @@ void split_screen_auto_assign_inputs(void)
     for (i = 0; i < SPLIT_SCREEN_MAX_PLAYERS; ++i) {
         if (next_pad < pad_count) {
             split_screen_input_devices[i] = connected_pads[next_pad++];
-        } else if (kb_used == 0) {
-            split_screen_input_devices[i] = SPLIT_INPUT_KB_ARROWS;
+        } else if (!kb_used) {
+            split_screen_input_devices[i] = SPLIT_INPUT_KEYBOARD;
             kb_used = 1;
-        } else if (kb_used == 1) {
-            split_screen_input_devices[i] = SPLIT_INPUT_KB_WASD;
-            kb_used = 2;
         } else {
             split_screen_input_devices[i] = SPLIT_INPUT_BOT_MED;
         }
@@ -240,10 +236,8 @@ const char *split_screen_input_label(int device_id)
 {
     static char buf[32];
 
-    if (device_id == SPLIT_INPUT_KB_ARROWS)
-        return "Keyboard (Arrows)";
-    if (device_id == SPLIT_INPUT_KB_WASD)
-        return "Keyboard (WASD)";
+    if (device_id == SPLIT_INPUT_KEYBOARD)
+        return "Keyboard";
     if (device_id == SPLIT_INPUT_BOT_EASY)
         return "Bot (Easy)";
     if (device_id == SPLIT_INPUT_BOT_MED)
@@ -253,8 +247,7 @@ const char *split_screen_input_label(int device_id)
     if (device_id == SPLIT_INPUT_REMOVED)
         return "Removed";
     if (device_id >= 0 && device_id < PLATFORM_MAX_GAMEPADS) {
-        snprintf(buf, sizeof(buf), "Gamepad %d%s", device_id + 1,
-                 platform_input_gamepad_is_connected(device_id) ? "" : " (off)");
+        snprintf(buf, sizeof(buf), "Gamepad %d", device_id + 1);
         return buf;
     }
     return "None";
@@ -262,13 +255,12 @@ const char *split_screen_input_label(int device_id)
 
 int split_screen_cycle_input(int device_id, int delta)
 {
-    int order[10];
+    int order[9];
     int count = 0;
     int idx = -1;
     int i;
 
-    order[count++] = SPLIT_INPUT_KB_ARROWS;
-    order[count++] = SPLIT_INPUT_KB_WASD;
+    order[count++] = SPLIT_INPUT_KEYBOARD;
     for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
         if (platform_input_gamepad_is_connected(i))
             order[count++] = i;
@@ -336,10 +328,8 @@ unsigned char split_screen_read_player_controls(int player_index)
 
     orig = find_original_player_slot(player_index);
     dev = split_screen_input_devices[orig];
-    if (dev == SPLIT_INPUT_KB_ARROWS) {
+    if (dev == SPLIT_INPUT_KEYBOARD) {
         controls = read_keyboard_p1_controls();
-    } else if (dev == SPLIT_INPUT_KB_WASD) {
-        controls = (unsigned char)platform_input_read_keyboard_p2_controls();
     } else if (dev >= 0 && dev < PLATFORM_MAX_GAMEPADS) {
         controls = (unsigned char)platform_input_read_gamepad_controls(dev);
     }
@@ -651,10 +641,8 @@ static void compact_removed_players(void)
 
 static PlatformMenuOwner split_input_to_menu_owner(int dev)
 {
-    if (dev == SPLIT_INPUT_KB_ARROWS)
-        return PLATFORM_MENU_OWNER_KB_ARROWS;
-    if (dev == SPLIT_INPUT_KB_WASD)
-        return PLATFORM_MENU_OWNER_KB_WASD;
+    if (dev == SPLIT_INPUT_KEYBOARD)
+        return PLATFORM_MENU_OWNER_KEYBOARD;
     if (dev >= 0 && dev < PLATFORM_MAX_GAMEPADS)
         return (PlatformMenuOwner)(PLATFORM_MENU_OWNER_GAMEPAD_0 + dev);
     return PLATFORM_MENU_OWNER_ANY;
@@ -952,9 +940,7 @@ static int show_player_turn_banner(int orig_player, int profile_idx)
     draw_bitmap_text(small_font_yellow, notice_font_widths, sub,
                      218 * 640 + 320 - measure_help_text(sub) / 2);
 
-    if (dev == SPLIT_INPUT_KB_WASD)
-        confirm_str = "SPACE";
-    else if (dev == SPLIT_INPUT_KB_ARROWS)
+    if (dev == SPLIT_INPUT_KEYBOARD)
         confirm_str = "Enter";
     else
         confirm_str = input_inline_glyph(INPUT_ACTION_CONFIRM, "Enter");
@@ -1180,23 +1166,57 @@ static void show_split_notice(const char *line1, const char *line2)
     }
 }
 
+static int is_input_used_by_other(int dev, int exclude_slot)
+{
+    int i;
+    for (i = 0; i < split_screen_player_count; ++i) {
+        if (i != exclude_slot && split_screen_input_devices[i] == dev)
+            return 1;
+    }
+    return 0;
+}
+
+static int find_unused_human_input(int exclude_slot)
+{
+    int pad;
+    for (pad = 0; pad < PLATFORM_MAX_GAMEPADS; ++pad) {
+        if (platform_input_gamepad_is_connected(pad) &&
+            !is_input_used_by_other(pad, exclude_slot))
+            return pad;
+    }
+    if (!is_input_used_by_other(SPLIT_INPUT_KEYBOARD, exclude_slot))
+        return SPLIT_INPUT_KEYBOARD;
+    return SPLIT_INPUT_BOT_MED;
+}
+
+static int sanitize_setup_inputs(void)
+{
+    int changed = 0;
+    int i;
+    for (i = 0; i < SPLIT_SCREEN_MAX_PLAYERS; ++i) {
+        int dev = split_screen_input_devices[i];
+        if (!split_screen_is_valid_input(dev)) {
+            split_screen_input_devices[i] = find_unused_human_input(i);
+            changed = 1;
+        }
+    }
+    return changed;
+}
+
 static int validate_split_screen_setup(void)
 {
     int i, j;
     char msg[64];
 
-    for (i = 0; i < split_screen_player_count; ++i) {
-        int dev = split_screen_input_devices[i];
-        if (!split_screen_is_valid_input(dev)) {
-            snprintf(msg, sizeof(msg), "Player %d controller is disconnected!", i + 1);
-            show_split_notice(msg, "Reconnect it or select another input.");
-            return 0;
-        }
+    if (sanitize_setup_inputs()) {
+        show_split_notice("A disconnected controller was replaced.",
+                          "Review player inputs and try again.");
+        return 0;
     }
 
     if (split_screen_human_count() <= 0) {
         show_split_notice("At least one human player is required!",
-                          "Assign a keyboard or gamepad to a player.");
+                          "Assign Keyboard or a Gamepad to a player.");
         return 0;
     }
 
@@ -1246,6 +1266,7 @@ void run_split_screen_menu(void)
         pad_mask = current_gamepad_mask();
         if (pad_mask != prev_pad_mask) {
             prev_pad_mask = pad_mask;
+            sanitize_setup_inputs();
             draw_split_screen_setup(sel);
         }
 
