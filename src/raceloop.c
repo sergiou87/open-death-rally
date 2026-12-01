@@ -234,6 +234,7 @@ void show_picture_explosion(int auto_exit);
 void run_picture_explosion(int mode);
 typedef void (*RaceOverlayRedrawFn)(void);
 void set_race_overlay_redraw(RaceOverlayRedrawFn fn);
+void show_race_pause_menu(void);
 void show_race_key_definitions(void);
 void race_abort_handler(void);
 void capture_race_screenshot(void);
@@ -303,26 +304,6 @@ static void draw_centered_overlay_line(int row, const char *text)
     if (px < 0)
         px = 0;
     draw_overlay_text_px(px, row, text);
-}
-
-static void draw_pause_overlay(void)
-{
-    char prompt[40];
-    copy_overlay_buffer();
-    draw_overlay_text(0, 0, "                                ");
-    draw_overlay_text(0, 1, "                                ");
-    draw_overlay_text(0, 2, "     G A M E   P A U S E D !    ");
-    draw_overlay_text(0, 3, "                                ");
-    draw_overlay_text(0, 4, "                                ");
-    snprintf(prompt, sizeof(prompt), "PRESS %s TO CONTINUE",
-             input_inline_glyph(INPUT_ACTION_CONFIRM, "ENTER"));
-    draw_centered_overlay_line(5, prompt);
-    draw_overlay_text(0, 6, "                                ");
-    snprintf(prompt, sizeof(prompt), "PRESS %s TO ABORT %s",
-             input_inline_glyph(INPUT_ACTION_BACK, "ESC"),
-             race_cheat_override ? "DEMO" : "RACE");
-    draw_centered_overlay_line(7, prompt);
-    draw_overlay_text(0, 8, "                                ");
 }
 
 static void draw_race_over_overlay(void)
@@ -808,10 +789,8 @@ void run_race(int player_index, int car_count)
             if (!strcmp(track_prefix, "TR8")) set_music_position(0x3200);
             if (!strcmp(track_prefix, "TR9")) set_music_position(0x3200);
             set_master_gain(0x8000);
-            draw_pause_overlay();
-            set_race_overlay_redraw(draw_pause_overlay);
-            race_quit_state = -2;
-            show_picture_explosion(0);
+            race_quit_state = 0;
+            show_race_pause_menu();
             if (horizon_view_enabled == 1)
                 clear_vga();
             set_music_position(saved_pos);

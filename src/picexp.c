@@ -13,7 +13,20 @@
 #include "palette.h"
 #include "controls.h"
 #include "assets.h"
+#include "glyphs.h"
 #include "platform/platform.h"
+
+extern int race_hud_minimized;
+extern int race_music_enabled;
+extern int race_sfx_enabled;
+extern int race_shadows_enabled;
+extern int track_decorations_enabled;
+extern int music_volume;
+extern int menu_sound_volume;
+extern int race_cheat_override;
+void set_music_gain(int gain);
+void set_effects_gain(int gain);
+void save_configuration(void);
 
 extern unsigned char *particle_background;
 static RaceOverlayRedrawFn g_overlay_redraw_fn = NULL;
@@ -186,6 +199,368 @@ void show_picture_explosion(int auto_exit)
     race_total_ticks = next_network_send_tick;
     last_overlay_tick = race_total_ticks;
     g_overlay_redraw_fn = NULL;
+    if (saved_f1)
+        keyboard_state[KEY_F1] = 1;
+}
+
+static unsigned char find_race_pal_color(int tr, int tg, int tb)
+{
+    int i, best = 0, best_dist = 0x7fffffff;
+    for (i = 1; i < 256; ++i) {
+        int dr = (int)track_palette[i * 3 + 0] - tr;
+        int dg = (int)track_palette[i * 3 + 1] - tg;
+        int db = (int)track_palette[i * 3 + 2] - tb;
+        int d = dr * dr + dg * dg + db * db;
+        if (d < best_dist) {
+            best_dist = d;
+            best = i;
+        }
+    }
+    return (unsigned char)best;
+}
+
+static void draw_pause_centered_row(int row, const char *text)
+{
+    int w = measure_race_text(text);
+    int px = (192 - w) / 2;
+    if (px < 0)
+        px = 0;
+    draw_overlay_text_px(px, row, text);
+}
+
+static void highlight_overlay_row(int row)
+{
+    unsigned char col = find_race_pal_color(24, 6, 4);
+    int y0 = 5 + row * 8;
+    int r;
+    for (r = 0; r < 8; ++r) {
+        if (y0 + r >= 0 && y0 + r < 76)
+            memset(message_overlay_buffer + (y0 + r) * 204 + 6, col, 192);
+    }
+}
+
+static void draw_pause_setting_row(int row, int selected, const char *label, const char *val)
+{
+    char line[40];
+    int lbl_len = (int)strlen(label);
+    int val_len = (int)strlen(val);
+    int spaces = 30 - lbl_len - val_len;
+    int pos = 0;
+
+    if (selected)
+        highlight_overlay_row(row);
+    line[pos++] = selected ? '>' : ' ';
+    line[pos++] = ' ';
+    memcpy(line + pos, label, (size_t)lbl_len);
+    pos += lbl_len;
+    if (spaces < 1)
+        spaces = 1;
+    while (spaces-- > 0 && pos < (int)sizeof(line) - val_len - 1)
+        line[pos++] = ' ';
+    memcpy(line + pos, val, (size_t)val_len);
+    pos += val_len;
+    line[pos] = '\0';
+    draw_overlay_text_px(0, row, line);
+}
+
+static void draw_pause_menu_buffer(int page, int sel)
+{
+    copy_overlay_buffer();
+    if (page == 0) {
+        const char *items[4];
+        int i;
+        items[0] = race_cheat_override ? "RESUME DEMO" : "RESUME RACE";
+        items[1] = "SETTINGS";
+        items[2] = "INFO SCREEN";
+        items[3] = race_cheat_override ? "ABORT DEMO" : "ABORT RACE";
+
+        draw_overlay_text(0, 0, "     G A M E   P A U S E D !    ");
+        for (i = 0; i < 4; ++i) {
+            char line[36];
+            int row = 2 + i;
+            if (sel == i)
+                highlight_overlay_row(row);
+            snprintf(line, sizeof(line), "       %c %s",
+                     (sel == i) ? '>' : ' ', items[i]);
+            draw_overlay_text_px(0, row, line);
+        }
+    } else {
+        const char *raw_sm = platform_video_scaling_mode_name(platform_video_get_scaling_mode());
+        char sm_str[20];
+        int k;
+        for (k = 0; k < (int)sizeof(sm_str) - 1 && raw_sm[k]; ++k) {
+            char c = raw_sm[k];
+            sm_str[k] = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
+        }
+        sm_str[k] = '\0';
+
+        draw_overlay_text(0, 0, "         S E T T I N G S        ");
+        draw_pause_setting_row(1, sel == 0, "STATUS BAR",    race_hud_minimized ? "ON" : "OFF");
+        draw_pause_setting_row(2, sel == 1, "MUSIC",         race_music_enabled ? "ON" : "OFF");
+        draw_pause_setting_row(3, sel == 2, "SOUND FX",      race_sfx_enabled ? "ON" : "OFF");
+        draw_pause_setting_row(4, sel == 3, "SHADOWS",       race_shadows_enabled ? "ON" : "OFF");
+        draw_pause_setting_row(5, sel == 4, "TRACK DETAILS", track_decorations_enabled ? "ON" : "OFF");
+        draw_pause_setting_row(6, sel == 5, "SCALING",       sm_str);
+    }
+
+    if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
+        draw_pause_centered_row(8, GLYPH_TOK_CONFIRM " ACCEPT     " GLYPH_TOK_BACK " BACK");
+    } else {
+        draw_pause_centered_row(8, "ENTER:ACCEPT   ESC:BACK");
+    }
+}
+
+static void toggle_pause_setting(int sel, int dir)
+{
+    switch (sel) {
+    case 0:
+        race_hud_minimized = !race_hud_minimized;
+        break;
+    case 1:
+        race_music_enabled = !race_music_enabled;
+        if (race_music_enabled && music_volume == 0)
+            music_volume = 0x8000;
+        set_music_gain(race_music_enabled ? music_volume : 0);
+        break;
+    case 2:
+        race_sfx_enabled = !race_sfx_enabled;
+        if (race_sfx_enabled && menu_sound_volume == 0)
+            menu_sound_volume = 0x8000;
+        set_effects_gain(race_sfx_enabled ? menu_sound_volume : 0);
+        break;
+    case 3:
+        race_shadows_enabled = !race_shadows_enabled;
+        break;
+    case 4:
+        track_decorations_enabled = !track_decorations_enabled;
+        break;
+    case 5: {
+        int cur = (int)platform_video_get_scaling_mode();
+        int next = (cur + dir + PLATFORM_SCALING_COUNT) % PLATFORM_SCALING_COUNT;
+        platform_video_set_scaling_mode((PlatformScalingMode)next);
+        save_configuration();
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+void show_race_pause_menu(void)
+{
+    int done, count, offset, source, i, finished, saved_f1;
+    int page = 0, sel = 0;
+    int heights[204];
+    int prev_up = 0, prev_down = 0, prev_left = 0, prev_right = 0;
+    int prev_enter = 0, prev_esc = 0, prev_p = 0, prev_f1 = 0;
+    PlatformInputMethod last_method;
+    PlatformGamepadType last_pad;
+
+    saved_f1 = 0;
+    draw_pause_menu_buffer(page, sel);
+
+    particle_source_x = 0;
+    particle_source_y = 0;
+    particle_launch_index = 0;
+    particle_spawn_progress = 0;
+    particle_frame_buffer = allocate_memory(64000);
+    particle_background = allocate_memory(64000);
+    memset(particle_frame_buffer, 0, 64000);
+    for (source = 0, offset = 0; offset < 64000; offset += 320, source += 512)
+        memcpy(particle_background + offset, race_frame_buffer + 96 + source, 320);
+    for (i = 0; i < 969; ++i) {
+        sprite_particles[i].x = 0;
+        sprite_particles[i].y = 0;
+        sprite_particles[i].y_velocity = 0;
+        sprite_particles[i].x_velocity = 0;
+        sprite_particles[i].phase = 100;
+    }
+    for (i = 0; i < 100; ++i)
+        particle_launch_x[i] = rand() % 316;
+    copy_dwords(particle_frame_buffer, particle_background, 16000);
+    copy_dwords(VGA_FRAMEBUFFER, particle_frame_buffer, SCREEN_DWORDS);
+    stop_mixer_channel(5);
+    play_sound_effect(5, 17, 0, MIXER_FULL_VOLUME, 0x28000, MIXER_PAN_CENTER);
+    for (i = 0; i < 256; ++i)
+        keyboard_state[i] = 0;
+    platform_input_clear_buttons();
+    finished = 0;
+    done = 0;
+    particle_settled_count = 0;
+    last_method = platform_input_get_last_method();
+    last_pad = platform_input_get_gamepad_type();
+    if (joystick_enabled > 0) {
+        read_joystick();
+        prev_up    = (joystick_center_y - 50 > joystick_raw_y);
+        prev_down  = (joystick_center_y + 50 < joystick_raw_y);
+        prev_left  = (joystick_center_x - 50 > joystick_raw_x);
+        prev_right = (joystick_center_x + 50 < joystick_raw_x);
+    }
+
+    do {
+        int cur_up, cur_down, cur_left, cur_right, cur_enter, cur_esc, cur_p, cur_f1;
+        int move_up, move_down, move_left, move_right, accept, back, start_btn;
+        int stick_up = 0, stick_down = 0, stick_left = 0, stick_right = 0;
+        int dirty = 0;
+        PlatformInputMethod cur_method;
+        PlatformGamepadType cur_pad;
+
+        if (particle_settled_count >= 968 && !done) {
+            stop_mixer_channel(5);
+            done = 1;
+        }
+        poll_joystick_keys();
+        if (joystick_enabled > 0) {
+            read_joystick();
+            stick_up    = (joystick_center_y - 50 > joystick_raw_y);
+            stick_down  = (joystick_center_y + 50 < joystick_raw_y);
+            stick_left  = (joystick_center_x - 50 > joystick_raw_x);
+            stick_right = (joystick_center_x + 50 < joystick_raw_x);
+        }
+
+        cur_up    = (keyboard_state[KEY_UP] != 0)    || stick_up;
+        cur_down  = (keyboard_state[KEY_DOWN] != 0)  || stick_down;
+        cur_left  = (keyboard_state[KEY_LEFT] != 0)  || stick_left;
+        cur_right = (keyboard_state[KEY_RIGHT] != 0) || stick_right;
+        cur_enter = (keyboard_state[KEY_ENTER] != 0) || (keyboard_state[KEY_KP_ENTER] != 0) || (keyboard_state[KEY_SPACE] != 0);
+        cur_esc   = (keyboard_state[KEY_ESC] != 0);
+        cur_p     = (keyboard_state[KEY_P] != 0);
+        cur_f1    = (keyboard_state[KEY_F1] != 0);
+
+        move_up    = (cur_up && !prev_up)       || platform_input_consume_button(PLATFORM_BTN_DPAD_UP);
+        move_down  = (cur_down && !prev_down)   || platform_input_consume_button(PLATFORM_BTN_DPAD_DOWN);
+        move_left  = (cur_left && !prev_left)   || platform_input_consume_button(PLATFORM_BTN_DPAD_LEFT);
+        move_right = (cur_right && !prev_right) || platform_input_consume_button(PLATFORM_BTN_DPAD_RIGHT);
+        accept     = (cur_enter && !prev_enter) || platform_input_consume_button(PLATFORM_BTN_A);
+        back       = (cur_esc && !prev_esc)     || platform_input_consume_button(PLATFORM_BTN_B);
+        start_btn  = (cur_p && !prev_p)         || platform_input_consume_button(PLATFORM_BTN_START);
+
+        prev_up = cur_up; prev_down = cur_down;
+        prev_left = cur_left; prev_right = cur_right;
+        prev_enter = cur_enter; prev_esc = cur_esc;
+        prev_p = cur_p;
+
+        if ((cur_f1 && !prev_f1) || platform_input_consume_button(PLATFORM_BTN_BACK)) {
+            finished = 1;
+            saved_f1 = 1;
+        }
+        prev_f1 = cur_f1;
+
+        if (!finished) {
+            int count_items = (page == 0) ? 4 : 6;
+            if (move_up) {
+                sel = (sel + count_items - 1) % count_items;
+                dirty = 1;
+            } else if (move_down) {
+                sel = (sel + 1) % count_items;
+                dirty = 1;
+            } else if (page == 1 && (move_left || move_right)) {
+                toggle_pause_setting(sel, move_right ? 1 : -1);
+                dirty = 1;
+            } else if (accept) {
+                if (page == 0) {
+                    if (sel == 0) {
+                        finished = 1;
+                    } else if (sel == 1) {
+                        page = 1;
+                        sel = 0;
+                        dirty = 1;
+                    } else if (sel == 2) {
+                        finished = 1;
+                        saved_f1 = 1;
+                    } else if (sel == 3) {
+                        finished = 1;
+                        race_quit_state = -1;
+                    }
+                } else {
+                    toggle_pause_setting(sel, 1);
+                    dirty = 1;
+                }
+            } else if (back) {
+                if (page == 1) {
+                    page = 0;
+                    sel = 1;
+                    dirty = 1;
+                } else {
+                    finished = 1;
+                }
+            } else if (start_btn) {
+                finished = 1;
+            }
+        }
+
+        cur_method = platform_input_get_last_method();
+        cur_pad = platform_input_get_gamepad_type();
+        if (cur_method != last_method || cur_pad != last_pad) {
+            last_method = cur_method;
+            last_pad = cur_pad;
+            dirty = 1;
+        }
+
+        if (dirty) {
+            draw_pause_menu_buffer(page, sel);
+            refresh_overlay_particles_from_buffer();
+        }
+
+        race_frame_ticks = 0;
+        pending_race_ticks = race_frame_ticks;
+        wait_for_tick();
+        copy_dwords(VGA_FRAMEBUFFER + 0x5000, particle_frame_buffer + 0x5000, 0x2a80);
+        platform_video_present();
+        copy_dwords(particle_frame_buffer + 0x5000, particle_background + 0x5000, 0x2a80);
+        update_picture_particles();
+        particle_step_count = race_frame_ticks;
+        if (particle_step_count < 1)
+            particle_step_count = 1;
+    } while (!finished);
+
+    for (i = 0; i < 256; ++i)
+        keyboard_state[i] = 0;
+    platform_input_clear_buttons();
+    stop_mixer_channel(5);
+    for (i = 0; i < 102; ++i)
+        heights[i] = -(i / 25);
+    for (i = 102; i < 204; ++i)
+        heights[i] = heights[204 - i];
+    particle_source_y = 0;
+    count = 0;
+    particle_gravity = 0x3333;
+    particle_source_x = 0;
+    for (i = 0; i < 969; ++i) {
+        if (sprite_particles[i].phase != 100)
+            ++count;
+        sprite_particles[i].y_velocity = (heights[particle_source_x] + rand() % 3) << 16;
+        sprite_particles[i].x_velocity = (rand() % 4 - 2) << 16;
+        copy_particle_rows(&sprite_particles[i].pixels[0][0],
+                           message_overlay_buffer + particle_source_y * 204 + particle_source_x, 4, 204);
+        particle_source_y += 4;
+        if (particle_source_y == 76) {
+            particle_source_y = 0;
+            particle_source_x += 4;
+        }
+    }
+    play_sound_effect(5, 21, 0, MIXER_FULL_VOLUME, 0x28000, MIXER_PAN_CENTER);
+    for (;;) {
+        race_frame_ticks = 0;
+        pending_race_ticks = race_frame_ticks;
+        wait_for_tick();
+        copy_dwords(VGA_FRAMEBUFFER, particle_frame_buffer, SCREEN_DWORDS);
+        copy_dwords(particle_frame_buffer, particle_background, 16000);
+        if (update_sprite_particles() >= count)
+            break;
+        particle_step_count = race_frame_ticks;
+        if (particle_step_count < 1)
+            particle_step_count = 1;
+    }
+    stop_mixer_channel(5);
+    copy_dwords(VGA_FRAMEBUFFER, particle_background, SCREEN_DWORDS);
+    free_memory(particle_frame_buffer);
+    free_memory(particle_background);
+    race_frame_ticks = 0;
+    pending_race_ticks = race_frame_ticks;
+    race_total_ticks = 0;
+    race_total_ticks = next_network_send_tick;
+    last_overlay_tick = race_total_ticks;
     if (saved_f1)
         keyboard_state[KEY_F1] = 1;
 }
