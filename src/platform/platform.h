@@ -77,6 +77,8 @@ typedef enum {
 
 int platform_input_init(void);
 void platform_input_shutdown(void);
+#define PLATFORM_MAX_GAMEPADS 4
+
 void platform_input_begin_pump(void);
 void platform_input_handle_event(const void *sdl_event);
 void platform_input_end_pump(void);
@@ -84,6 +86,10 @@ int platform_read_gameport_buttons(void);
 PlatformInputMethod platform_input_get_last_method(void);
 PlatformGamepadType platform_input_get_gamepad_type(void);
 int platform_input_has_gamepad(void);
+int platform_input_gamepad_count(void);
+int platform_input_gamepad_is_connected(int pad_index);
+int platform_input_read_gamepad_controls(int pad_index);
+int platform_input_read_keyboard_p2_controls(void);
 int platform_input_consume_button(PlatformGamepadButton btn);
 int platform_input_is_button_down(PlatformGamepadButton btn);
 void platform_input_clear_buttons(void);

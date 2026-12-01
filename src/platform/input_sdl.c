@@ -7,8 +7,28 @@
 unsigned char keyboard_state[256];
 unsigned char joystick_state[13] = { 0 };
 
-static SDL_GameController *g_controller = NULL;
-static SDL_Joystick *g_joystick = NULL;
+static SDL_GameController *g_controllers[PLATFORM_MAX_GAMEPADS] = { NULL };
+static SDL_Joystick *g_joysticks[PLATFORM_MAX_GAMEPADS] = { NULL };
+
+static SDL_GameController *primary_controller(void)
+{
+    int i;
+    for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
+        if (g_controllers[i])
+            return g_controllers[i];
+    }
+    return NULL;
+}
+
+static SDL_Joystick *primary_joystick(void)
+{
+    int i;
+    for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
+        if (g_joysticks[i])
+            return g_joysticks[i];
+    }
+    return NULL;
+}
 
 static PlatformInputMethod g_last_input_method =
 #if defined(__SWITCH__) || defined(__vita__)
@@ -287,14 +307,38 @@ static int sdl_controller_btn_to_platform(Uint8 btn)
 
 static void sync_joystick_availability(void)
 {
-    joystick_enabled = (g_controller != NULL || g_joystick != NULL) ? 1 : 0;
-    if (g_controller) {
-        g_gamepad_type = detect_gamepad_type(g_controller);
+    SDL_GameController *primary = primary_controller();
+    joystick_enabled = (primary != NULL || primary_joystick() != NULL) ? 1 : 0;
+    if (primary) {
+        g_gamepad_type = detect_gamepad_type(primary);
     }
     if (joystick_enabled) {
         joystick_center_x = 512;
         joystick_center_y = 512;
     }
+}
+
+static int find_free_pad_slot(void)
+{
+    int i;
+    for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
+        if (!g_controllers[i] && !g_joysticks[i])
+            return i;
+    }
+    return -1;
+}
+
+static int is_device_already_open(SDL_JoystickID id)
+{
+    int i;
+    for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
+        if (g_controllers[i] &&
+            SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(g_controllers[i])) == id)
+            return 1;
+        if (g_joysticks[i] && SDL_JoystickInstanceID(g_joysticks[i]) == id)
+            return 1;
+    }
+    return 0;
 }
 
 int platform_input_init(void)
@@ -315,14 +359,14 @@ int platform_input_init(void)
     }
 
     for (i = 0; i < count; ++i) {
+        int slot = find_free_pad_slot();
+        if (slot < 0)
+            break;
         if (SDL_IsGameController(i)) {
-            g_controller = SDL_GameControllerOpen(i);
-            if (g_controller)
-                break;
+            g_controllers[slot] = SDL_GameControllerOpen(i);
+        } else {
+            g_joysticks[slot] = SDL_JoystickOpen(i);
         }
-    }
-    if (!g_controller && count > 0) {
-        g_joystick = SDL_JoystickOpen(0);
     }
     sync_joystick_availability();
     return 0;
@@ -330,13 +374,16 @@ int platform_input_init(void)
 
 void platform_input_shutdown(void)
 {
-    if (g_controller) {
-        SDL_GameControllerClose(g_controller);
-        g_controller = NULL;
-    }
-    if (g_joystick) {
-        SDL_JoystickClose(g_joystick);
-        g_joystick = NULL;
+    int i;
+    for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
+        if (g_controllers[i]) {
+            SDL_GameControllerClose(g_controllers[i]);
+            g_controllers[i] = NULL;
+        }
+        if (g_joysticks[i]) {
+            SDL_JoystickClose(g_joysticks[i]);
+            g_joysticks[i] = NULL;
+        }
     }
     sync_joystick_availability();
 }
@@ -395,7 +442,7 @@ void platform_input_handle_event(const void *sdl_event)
         } else if (ev->caxis.value > 16000 || ev->caxis.value < -16000) {
             g_last_input_method = PLATFORM_INPUT_GAMEPAD;
         }
-    } else if (ev->type == SDL_JOYBUTTONDOWN && !g_controller) {
+    } else if (ev->type == SDL_JOYBUTTONDOWN && !primary_controller()) {
         g_last_input_method = PLATFORM_INPUT_GAMEPAD;
         if (ev->jbutton.button < 4) {
             g_btn_down[ev->jbutton.button] = 1;
@@ -405,7 +452,7 @@ void platform_input_handle_event(const void *sdl_event)
             g_btn_down[btn] = 1;
             g_btn_pressed[btn] = 1;
         }
-    } else if (ev->type == SDL_JOYBUTTONUP && !g_controller) {
+    } else if (ev->type == SDL_JOYBUTTONUP && !primary_controller()) {
         if (ev->jbutton.button < 4) {
             g_btn_down[ev->jbutton.button] = 0;
         } else if (ev->jbutton.button < 8) {
@@ -419,25 +466,55 @@ void platform_input_handle_event(const void *sdl_event)
         memset(g_btn_down, 0, sizeof(g_btn_down));
         memset(g_btn_pressed, 0, sizeof(g_btn_pressed));
         key_latch_clear();
-    } else if (ev->type == SDL_CONTROLLERDEVICEADDED && !g_controller) {
-        g_controller = SDL_GameControllerOpen(ev->cdevice.which);
-        sync_joystick_availability();
-    } else if (ev->type == SDL_CONTROLLERDEVICEREMOVED && g_controller) {
-        if (SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(g_controller)) == ev->cdevice.which) {
-            SDL_GameControllerClose(g_controller);
-            g_controller = NULL;
-            sync_joystick_availability();
+    } else if (ev->type == SDL_CONTROLLERDEVICEADDED) {
+        int slot = find_free_pad_slot();
+        if (slot >= 0) {
+            SDL_GameController *gc = SDL_GameControllerOpen(ev->cdevice.which);
+            if (gc) {
+                SDL_JoystickID id = SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(gc));
+                if (is_device_already_open(id)) {
+                    SDL_GameControllerClose(gc);
+                } else {
+                    g_controllers[slot] = gc;
+                    sync_joystick_availability();
+                }
+            }
         }
-    } else if (ev->type == SDL_JOYDEVICEADDED && !g_controller && !g_joystick) {
+    } else if (ev->type == SDL_CONTROLLERDEVICEREMOVED) {
+        int i;
+        for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
+            if (g_controllers[i] &&
+                SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(g_controllers[i])) == ev->cdevice.which) {
+                SDL_GameControllerClose(g_controllers[i]);
+                g_controllers[i] = NULL;
+                sync_joystick_availability();
+                break;
+            }
+        }
+    } else if (ev->type == SDL_JOYDEVICEADDED) {
         if (!SDL_IsGameController(ev->jdevice.which)) {
-            g_joystick = SDL_JoystickOpen(ev->jdevice.which);
-            sync_joystick_availability();
+            int slot = find_free_pad_slot();
+            if (slot >= 0) {
+                SDL_Joystick *js = SDL_JoystickOpen(ev->jdevice.which);
+                if (js) {
+                    if (is_device_already_open(SDL_JoystickInstanceID(js))) {
+                        SDL_JoystickClose(js);
+                    } else {
+                        g_joysticks[slot] = js;
+                        sync_joystick_availability();
+                    }
+                }
+            }
         }
-    } else if (ev->type == SDL_JOYDEVICEREMOVED && g_joystick) {
-        if (SDL_JoystickInstanceID(g_joystick) == ev->jdevice.which) {
-            SDL_JoystickClose(g_joystick);
-            g_joystick = NULL;
-            sync_joystick_availability();
+    } else if (ev->type == SDL_JOYDEVICEREMOVED) {
+        int i;
+        for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
+            if (g_joysticks[i] && SDL_JoystickInstanceID(g_joysticks[i]) == ev->jdevice.which) {
+                SDL_JoystickClose(g_joysticks[i]);
+                g_joysticks[i] = NULL;
+                sync_joystick_availability();
+                break;
+            }
         }
     }
 }
@@ -501,26 +578,28 @@ int platform_getch(void)
 void read_joystick(void)
 {
     int x = 512, y = 512;
+    SDL_GameController *ctrl = primary_controller();
+    SDL_Joystick *joy = primary_joystick();
 
     platform_pump_events();
-    if (g_controller) {
-        int lx = SDL_GameControllerGetAxis(g_controller, SDL_CONTROLLER_AXIS_LEFTX);
-        int ly = SDL_GameControllerGetAxis(g_controller, SDL_CONTROLLER_AXIS_LEFTY);
+    if (ctrl) {
+        int lx = SDL_GameControllerGetAxis(ctrl, SDL_CONTROLLER_AXIS_LEFTX);
+        int ly = SDL_GameControllerGetAxis(ctrl, SDL_CONTROLLER_AXIS_LEFTY);
         if (lx > -4096 && lx < 4096) lx = 0;
         if (ly > -4096 && ly < 4096) ly = 0;
         x = 512 + (lx * 512) / 32768;
         y = 512 + (ly * 512) / 32768;
-        if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_DPAD_LEFT))
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_LEFT))
             x = 0;
-        else if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_DPAD_RIGHT))
+        else if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_RIGHT))
             x = 1024;
-        if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_DPAD_UP))
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_UP))
             y = 0;
-        else if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_DPAD_DOWN))
+        else if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_DOWN))
             y = 1024;
-    } else if (g_joystick) {
-        int lx = SDL_JoystickGetAxis(g_joystick, 0);
-        int ly = SDL_JoystickGetAxis(g_joystick, 1);
+    } else if (joy) {
+        int lx = SDL_JoystickGetAxis(joy, 0);
+        int ly = SDL_JoystickGetAxis(joy, 1);
         if (lx > -4096 && lx < 4096) lx = 0;
         if (ly > -4096 && ly < 4096) ly = 0;
         x = 512 + (lx * 512) / 32768;
@@ -539,21 +618,23 @@ int platform_read_gameport_buttons(void)
 {
     /* Active-low button bits in bits 4..7 (0xF0 = no buttons pressed). */
     int bits = 0xf0;
+    SDL_GameController *ctrl = primary_controller();
+    SDL_Joystick *joy = primary_joystick();
 
-    if (g_controller) {
-        if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_A))
+    if (ctrl) {
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_A))
             bits &= ~GAMEPORT_BUTTON_1;
-        if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_B))
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_B))
             bits &= ~GAMEPORT_BUTTON_2;
-        if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_X))
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_X))
             bits &= ~GAMEPORT_BUTTON_3;
-        if (SDL_GameControllerGetButton(g_controller, SDL_CONTROLLER_BUTTON_Y))
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_Y))
             bits &= ~GAMEPORT_BUTTON_4;
-    } else if (g_joystick) {
-        if (SDL_JoystickGetButton(g_joystick, 0)) bits &= ~GAMEPORT_BUTTON_1;
-        if (SDL_JoystickGetButton(g_joystick, 1)) bits &= ~GAMEPORT_BUTTON_2;
-        if (SDL_JoystickGetButton(g_joystick, 2)) bits &= ~GAMEPORT_BUTTON_3;
-        if (SDL_JoystickGetButton(g_joystick, 3)) bits &= ~GAMEPORT_BUTTON_4;
+    } else if (joy) {
+        if (SDL_JoystickGetButton(joy, 0)) bits &= ~GAMEPORT_BUTTON_1;
+        if (SDL_JoystickGetButton(joy, 1)) bits &= ~GAMEPORT_BUTTON_2;
+        if (SDL_JoystickGetButton(joy, 2)) bits &= ~GAMEPORT_BUTTON_3;
+        if (SDL_JoystickGetButton(joy, 3)) bits &= ~GAMEPORT_BUTTON_4;
     }
     return bits;
 }
@@ -570,7 +651,97 @@ PlatformGamepadType platform_input_get_gamepad_type(void)
 
 int platform_input_has_gamepad(void)
 {
-    return (g_controller != NULL || g_joystick != NULL) ? 1 : 0;
+    return (primary_controller() != NULL || primary_joystick() != NULL) ? 1 : 0;
+}
+
+int platform_input_gamepad_count(void)
+{
+    int i, count = 0;
+    for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
+        if (g_controllers[i] || g_joysticks[i])
+            ++count;
+    }
+    return count;
+}
+
+int platform_input_gamepad_is_connected(int pad_index)
+{
+    if (pad_index < 0 || pad_index >= PLATFORM_MAX_GAMEPADS)
+        return 0;
+    return (g_controllers[pad_index] != NULL || g_joysticks[pad_index] != NULL) ? 1 : 0;
+}
+
+int platform_input_read_gamepad_controls(int pad_index)
+{
+    int controls = 0;
+    SDL_GameController *ctrl;
+    SDL_Joystick *joy;
+
+    if (pad_index < 0 || pad_index >= PLATFORM_MAX_GAMEPADS)
+        return 0;
+
+    ctrl = g_controllers[pad_index];
+    joy = g_joysticks[pad_index];
+
+    if (ctrl) {
+        int lx = SDL_GameControllerGetAxis(ctrl, SDL_CONTROLLER_AXIS_LEFTX);
+        int ly = SDL_GameControllerGetAxis(ctrl, SDL_CONTROLLER_AXIS_LEFTY);
+        int lt = SDL_GameControllerGetAxis(ctrl, SDL_CONTROLLER_AXIS_TRIGGERLEFT);
+        int rt = SDL_GameControllerGetAxis(ctrl, SDL_CONTROLLER_AXIS_TRIGGERRIGHT);
+
+        if (lx < -8000 || SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_LEFT))
+            controls |= 4;
+        if (lx > 8000 || SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_RIGHT))
+            controls |= 8;
+        if (ly < -8000 || SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_UP))
+            controls |= 1;
+        if (ly > 8000 || SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_DPAD_DOWN))
+            controls |= 2;
+
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_A) || rt > 10000)
+            controls |= 1; /* Accelerate */
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_B) || lt > 10000)
+            controls |= 2; /* Brake */
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_X) ||
+            SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))
+            controls |= 0x20; /* Fire gun */
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_Y) ||
+            SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_LEFTSHOULDER))
+            controls |= 0x10; /* Turbo */
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_BACK))
+            controls |= 0x40; /* Drop mine */
+        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_RIGHTSTICK))
+            controls |= 0x40; /* Drop mine */
+    } else if (joy) {
+        int lx = SDL_JoystickGetAxis(joy, 0);
+        int ly = SDL_JoystickGetAxis(joy, 1);
+        if (lx < -8000) controls |= 4;
+        if (lx > 8000) controls |= 8;
+        if (ly < -8000) controls |= 1;
+        if (ly > 8000) controls |= 2;
+        if (SDL_JoystickGetButton(joy, 0)) controls |= 1;
+        if (SDL_JoystickGetButton(joy, 1)) controls |= 2;
+        if (SDL_JoystickGetButton(joy, 2)) controls |= 0x20;
+        if (SDL_JoystickGetButton(joy, 3)) controls |= 0x10;
+        if (SDL_JoystickGetButton(joy, 4)) controls |= 0x40;
+    }
+
+    return controls;
+}
+
+int platform_input_read_keyboard_p2_controls(void)
+{
+    int controls = 0;
+
+    /* WASD + Left Shift (turbo), Q/Tab (gun), E (mine) */
+    if (keyboard_state[0x11]) controls |= 1;    /* W: accelerate */
+    if (keyboard_state[0x1f]) controls |= 2;    /* S: brake */
+    if (keyboard_state[0x1e]) controls |= 4;    /* A: left */
+    if (keyboard_state[0x20]) controls |= 8;    /* D: right */
+    if (keyboard_state[0x2a]) controls |= 0x10; /* LShift: turbo */
+    if (keyboard_state[0x10] || keyboard_state[0x0f]) controls |= 0x20; /* Q / Tab: gun */
+    if (keyboard_state[0x12]) controls |= 0x40; /* E: mine */
+    return controls;
 }
 
 int platform_input_consume_button(PlatformGamepadButton btn)
