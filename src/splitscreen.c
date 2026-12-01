@@ -452,6 +452,8 @@ static void show_player_turn_banner(int orig_player, int profile_idx)
     unsigned char key;
 
     menu_screen_buffer = menu_primary_buffer;
+    prepare_profile_menu_palette();
+    apply_menu_palette();
     memcpy(menu_screen_buffer + 84 * 640, menu_background + 84 * 640, 283 * 640);
     draw_menu_box(130, 175, 380, 100, 1);
     snprintf(title, sizeof(title), "PLAYER %d (%s) - SHOP TURN",

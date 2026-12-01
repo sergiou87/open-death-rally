@@ -868,7 +868,10 @@ void run_market_menu(void)
     race_menu_refresh_pending = 1;
     if (network_menu_ready)
         multiplayer_menu_audio_active = 1;
-    if (!network_menu_ready && !racing_menu_exit) {
+    if (split_screen_active && split_screen_shop_turn_done)
+        set_music_position(saved_menu_music_position);
+    if (!network_menu_ready && !racing_menu_exit &&
+        !(split_screen_active && split_screen_shop_turn_done)) {
         prepare_profile_menu_palette();
         for (level = 50; level >= 0; --level) {
             wait_for_tick();
