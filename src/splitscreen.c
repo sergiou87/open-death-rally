@@ -519,13 +519,67 @@ void split_screen_draw_extra_panels(void)
 
 /* --- Split-Screen Setup Menu & Match Runner --- */
 
-static const unsigned char g_default_colors[4] = { 1, 5, 9, 13 };
+static const int g_default_colors[4] = { 128, 40, 200, 88 };
 static const int g_default_portraits[4] = { 0, 1, 2, 3 };
+
+struct LocalPlayerPrefs {
+    char name[12];
+    int portrait;
+    int car_color;
+};
+
+static struct LocalPlayerPrefs g_local_prefs[SPLIT_SCREEN_MAX_PLAYERS];
+static int g_local_prefs_loaded = 0;
+
+static void load_local_player_prefs(void)
+{
+    FILE *fp;
+    char magic[4];
+    int i;
+
+    for (i = 0; i < SPLIT_SCREEN_MAX_PLAYERS; ++i) {
+        snprintf(g_local_prefs[i].name, sizeof(g_local_prefs[i].name), "Player %d", i + 1);
+        g_local_prefs[i].portrait = g_default_portraits[i];
+        g_local_prefs[i].car_color = g_default_colors[i];
+    }
+
+    fp = fopen("localp.cfg", "rb");
+    if (fp) {
+        if (fread(magic, 1, 4, fp) == 4 && memcmp(magic, "LPRF", 4) == 0 &&
+            fread(g_local_prefs, sizeof(struct LocalPlayerPrefs),
+                  SPLIT_SCREEN_MAX_PLAYERS, fp) == SPLIT_SCREEN_MAX_PLAYERS) {
+            for (i = 0; i < SPLIT_SCREEN_MAX_PLAYERS; ++i) {
+                g_local_prefs[i].name[11] = '\0';
+                if (g_local_prefs[i].name[0] == '\0')
+                    snprintf(g_local_prefs[i].name, sizeof(g_local_prefs[i].name),
+                             "Player %d", i + 1);
+                if (g_local_prefs[i].portrait < 0 || g_local_prefs[i].portrait > 19)
+                    g_local_prefs[i].portrait = g_default_portraits[i];
+                if (g_local_prefs[i].car_color < 0 || g_local_prefs[i].car_color > 253)
+                    g_local_prefs[i].car_color = g_default_colors[i];
+            }
+        }
+        fclose(fp);
+    }
+    g_local_prefs_loaded = 1;
+}
+
+static void save_local_player_prefs(void)
+{
+    FILE *fp = fopen("localp.cfg", "wb");
+    if (!fp)
+        return;
+    fwrite("LPRF", 1, 4, fp);
+    fwrite(g_local_prefs, sizeof(struct LocalPlayerPrefs), SPLIT_SCREEN_MAX_PLAYERS, fp);
+    fclose(fp);
+}
 
 static void init_split_screen_profiles(void)
 {
     int i;
-    int first_human_done = 0;
+
+    if (!g_local_prefs_loaded)
+        load_local_player_prefs();
 
     for (i = 0; i < split_screen_player_count; ++i) {
         int dev = split_screen_input_devices[i];
@@ -535,18 +589,11 @@ static void init_split_screen_profiles(void)
                      "BOT %d", i + 1);
             player_profiles[i].car_color = g_default_colors[i];
             player_profiles[i].portrait = g_default_portraits[i];
-        } else if (!first_human_done && player_profiles[19].name[0]) {
-            strncpy(player_profiles[i].name, player_profiles[19].name, 11);
-            player_profiles[i].name[11] = '\0';
-            player_profiles[i].car_color = player_profiles[19].car_color;
-            player_profiles[i].portrait = player_profiles[19].portrait;
-            first_human_done = 1;
         } else {
-            snprintf(player_profiles[i].name, sizeof(player_profiles[i].name),
-                     "PLAYER %d", i + 1);
-            player_profiles[i].car_color = g_default_colors[i];
-            player_profiles[i].portrait = g_default_portraits[i];
-            first_human_done = 1;
+            strncpy(player_profiles[i].name, g_local_prefs[i].name, 11);
+            player_profiles[i].name[11] = '\0';
+            player_profiles[i].car_color = g_local_prefs[i].car_color;
+            player_profiles[i].portrait = g_local_prefs[i].portrait;
         }
         player_profiles[i].money = starting_money;
         player_profiles[i].car_model = 0;
@@ -1022,6 +1069,31 @@ static void run_split_screen_match(void)
             }
             if (banner_res == 1 || split_screen_is_removed(split_screen_input_devices[p]))
                 continue;
+
+            if (network_track_index == 0) {
+                int accepted;
+                menu_screen_buffer = menu_primary_buffer;
+                memcpy(menu_screen_buffer, menu_background, 640 * 480);
+                split_screen_shop_turn_done = 0;
+                accepted = configure_new_game(0);
+                if (split_screen_match_aborted) {
+                    split_screen_active = 0;
+                    break;
+                }
+                if (split_screen_shop_turn_done == 2 ||
+                    split_screen_is_removed(split_screen_input_devices[p])) {
+                    continue;
+                }
+                if (!accepted) {
+                    split_screen_active = 0;
+                    break;
+                }
+                strncpy(g_local_prefs[p].name, player_profiles[prof].name, 11);
+                g_local_prefs[p].name[11] = '\0';
+                g_local_prefs[p].portrait = player_profiles[prof].portrait;
+                g_local_prefs[p].car_color = player_profiles[prof].car_color;
+                save_local_player_prefs();
+            }
 
             split_screen_shop_turn_done = 0;
             enter_shop();

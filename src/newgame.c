@@ -7,6 +7,7 @@
 #include "controls.h"
 #include "palette.h"
 #include "profile.h"
+#include "splitscreen.h"
 
 extern char difficulty_labels[3][24];
 extern int chat_prefix_width;
@@ -17,6 +18,7 @@ int configure_new_game(int mode)
     char num[12];
     char price_text[12];
     int difficulty, x, y, row, col;
+    int init_face, init_color;
     unsigned char key, accepted, changed;
 
     x = 63;
@@ -25,16 +27,25 @@ int configure_new_game(int mode)
     bpk_decode(archive_scratch, race_panel_buffer);
     accepted = 1;
     shop_car_frame = 0;
-    player_profiles[current_profile].car_color = 0;
+    if (split_screen_active) {
+        init_face = player_profiles[current_profile].portrait;
+        if (init_face < 0 || init_face > 19) init_face = 0;
+        init_color = player_profiles[current_profile].car_color;
+        if (init_color < 0 || init_color > 253) init_color = 128;
+    } else {
+        init_face = 0;
+        init_color = 128;
+        player_profiles[current_profile].car_color = 0;
+    }
     restore_menu_panel(0, 371, 639, 109);
     draw_lower_menu_items();
-    build_menu_color_ramp(copper_palette[128 * 3],
-                          copper_palette[128 * 3 + 1],
-                          copper_palette[128 * 3 + 2]);
+    build_menu_color_ramp(copper_palette[init_color * 3],
+                          copper_palette[init_color * 3 + 1],
+                          copper_palette[init_color * 3 + 2]);
     copy_menu_frame_pixels(menu_screen_buffer + 112 * 640 + 63, archive_scratch,
                            530, mode ? 249 : 178);
     copy_menu_frame_words(menu_screen_buffer + (y + 60) * 640 + x + 25, face_selector_graphic, 68, 102);
-    copy_menu_frame_words(menu_screen_buffer + (y + 79) * 640 + x + 27, driver_portraits[0], 64, 64);
+    copy_menu_frame_words(menu_screen_buffer + (y + 79) * 640 + x + 27, driver_portraits[init_face], 64, 64);
     if (mode) {
         draw_bitmap_text(big_font_yellow, help_font_widths, "yes", (y + 204) * 640 + x + 160);
         draw_bitmap_text(big_font_yellow, help_font_widths, "no", (y + 204) * 640 + x + 330);
@@ -54,12 +65,13 @@ int configure_new_game(int mode)
     ++shop_car_frame;
     if (shop_car_frame > 63) { shop_car_frame = 0; }
     copy_menu_frame_pixels(menu_screen_buffer + (y + 143) * 640 + x + 107, color_slider_graphic, 294, 16);
-    copy_menu_frame_pixels(menu_screen_buffer + (y + 139) * 640 + x + 249, slider_cursor_graphic, 10, 24);
+    copy_menu_frame_pixels(menu_screen_buffer + (y + 139) * 640 + x + 121 + init_color, slider_cursor_graphic, 10, 24);
     present_title_buffer();
     read_key();
     read_extended_key();
     strcpy(saved_name, player_profiles[current_profile].name);
-    strcpy(player_profiles[current_profile].name, "");
+    if (!split_screen_active)
+        strcpy(player_profiles[current_profile].name, "");
     if (edit_save_label(player_profiles[current_profile].name, x + 110, y + 96,
                         input_printable_characters, 10, 300, 0, 1, 1)) {
         play_sound_effect(1, 28, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
@@ -210,7 +222,7 @@ int configure_new_game(int mode)
         strcpy(player_profiles[current_profile].name, saved_name);
         accepted = 0;
     }
-    if (multiplayer_enabled) {
+    if (multiplayer_enabled && !split_screen_active) {
         draw_bitmap_text(small_font_yellow, notice_font_widths,
                          "press   to enter chat mode", 365 * 640 + 35);
         draw_bitmap_text(small_font_white, notice_font_widths, "F1", 365 * 640 + 89);

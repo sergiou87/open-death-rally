@@ -12,6 +12,7 @@
 #include "loans.h"
 #include <stdlib.h>
 #include "palette.h"
+#include "splitscreen.h"
 
 void restore_menu_panel(int x, int y, int width, int height)
 {
@@ -1177,13 +1178,20 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
     strcpy(buffer, text);
     advance = redraw_edit_label_field(buffer, x, y, width);
     done = 0;
-    face = 0;
-    color = 128;
+    if (third && split_screen_active) {
+        face = player_profiles[current_profile].portrait;
+        if (face < 0 || face > 19) face = 0;
+        color = player_profiles[current_profile].car_color;
+        if (color < 0 || color > 253) color = 128;
+    } else {
+        face = 0;
+        color = 128;
+    }
     platform_input_clear_buttons();
     prev_input_method = (int)platform_input_get_last_method();
     if (third) {
         draw_newgame_input_hints();
-        if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
+        if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD && strlen(buffer) == 0) {
             if (run_osk_text_input("Enter driver name", buffer, length, width, allowed)) {
                 advance = redraw_edit_label_field(buffer, x, y, width);
             }
@@ -1204,6 +1212,14 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
     }
     while (!done) {
         update_text_entry_cursor(x, y, advance, third, origin_x, origin_y);
+        if (split_screen_active) {
+            int disc = split_screen_check_controller_disconnect_menu(current_profile);
+            if (disc == 2 || split_screen_shop_turn_done == 2) {
+                if (third)
+                    clear_newgame_input_hints();
+                return 0;
+            }
+        }
         if (third && (int)platform_input_get_last_method() != prev_input_method) {
             prev_input_method = (int)platform_input_get_last_method();
             draw_newgame_input_hints();
@@ -1220,7 +1236,7 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
         key = third ? read_slider_key() : read_key();
         switch (key) {
         case 59:
-            if (first && multiplayer_enabled)
+            if (first && multiplayer_enabled && !split_screen_active)
                 show_menu_chat();
             break;
         case 72:
