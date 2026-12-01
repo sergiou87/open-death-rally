@@ -519,10 +519,21 @@ void show_race_pause_menu(void)
         copy_dwords(VGA_FRAMEBUFFER + 0x5000, particle_frame_buffer + 0x5000, 0x2a80);
         platform_video_present();
         copy_dwords(particle_frame_buffer + 0x5000, particle_background + 0x5000, 0x2a80);
-        update_picture_particles();
         particle_step_count = race_frame_ticks;
         if (particle_step_count < 1)
             particle_step_count = 1;
+        if (!done) {
+            int sub;
+            for (sub = 0; sub < 5; ++sub) {
+                update_picture_particles();
+                if (particle_settled_count >= 968)
+                    break;
+            }
+            copy_dwords(particle_frame_buffer + 0x5000, particle_background + 0x5000, 0x2a80);
+            update_picture_particles();
+        } else {
+            update_picture_particles();
+        }
     } while (!finished);
 
     for (i = 0; i < 256; ++i)
@@ -551,17 +562,17 @@ void show_race_pause_menu(void)
         }
     }
     play_sound_effect(5, 21, 0, MIXER_FULL_VOLUME, 0x28000, MIXER_PAN_CENTER);
+    particle_step_count = 2;
     for (;;) {
         race_frame_ticks = 0;
         pending_race_ticks = race_frame_ticks;
         wait_for_tick();
         copy_dwords(VGA_FRAMEBUFFER, particle_frame_buffer, SCREEN_DWORDS);
+        platform_video_present();
         copy_dwords(particle_frame_buffer, particle_background, 16000);
         if (update_sprite_particles() >= count)
             break;
-        particle_step_count = race_frame_ticks;
-        if (particle_step_count < 1)
-            particle_step_count = 1;
+        particle_step_count = (race_frame_ticks < 1 ? 1 : race_frame_ticks) * 2;
     }
     stop_mixer_channel(5);
     copy_dwords(VGA_FRAMEBUFFER, particle_background, SCREEN_DWORDS);
