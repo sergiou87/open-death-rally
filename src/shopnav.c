@@ -13,6 +13,7 @@
 #include "fixed.h"
 #include "soundcfg.h"
 #include "rotbyte.h"
+#include "splitscreen.h"
 
 void restore_menu_border(int x, int y, int width, int height)
 {
@@ -584,7 +585,10 @@ void handle_shop_action(void)
                 run_market_menu();
             else {
                 play_sound_effect(1, 24, 0, menu_sound_volume, race_confirm_pitch, MIXER_PAN_CENTER);
-                run_race_sequence(signup_player_count);
+                if (split_screen_active)
+                    split_screen_shop_turn_done = 1;
+                else
+                    run_race_sequence(signup_player_count);
             }
             race_menu_refresh_pending = 1;
             return;

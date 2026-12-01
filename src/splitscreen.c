@@ -50,6 +50,7 @@ extern int multiplayer_results_pending;
 extern int multiplayer_menu_idle;
 extern int game_menu_ready;
 extern char track_names[18][15];
+extern unsigned char race_network_order[4];
 
 void initialize_multiplayer_menu(void);
 void choose_multiplayer_tracks(void);
@@ -59,6 +60,14 @@ void run_race_sequence(int player_count);
 int split_screen_is_human(int racer)
 {
     return split_screen_active && racer >= 0 && racer < split_screen_player_count;
+}
+
+int split_screen_racer_for_slot(int slot)
+{
+    if (slot >= 0 && slot < split_screen_player_count &&
+        race_network_order[slot] < (unsigned char)split_screen_player_count)
+        return race_network_order[slot];
+    return slot;
 }
 
 int split_screen_fb_width(void)
@@ -198,15 +207,26 @@ static unsigned char read_keyboard_p1_controls(void)
     return controls;
 }
 
+static int find_original_player_slot(int profile_or_racer)
+{
+    int i;
+    for (i = 0; i < split_screen_player_count; ++i) {
+        if (race_network_order[i] == (unsigned char)profile_or_racer)
+            return i;
+    }
+    return profile_or_racer;
+}
+
 unsigned char split_screen_read_player_controls(int player_index)
 {
     unsigned char controls = 0;
-    int dev;
+    int orig, dev;
 
     if (player_index < 0 || player_index >= SPLIT_SCREEN_MAX_PLAYERS)
         return 0;
 
-    dev = split_screen_input_devices[player_index];
+    orig = find_original_player_slot(player_index);
+    dev = split_screen_input_devices[orig];
     if (dev == SPLIT_INPUT_KB_ARROWS) {
         controls = read_keyboard_p1_controls();
     } else if (dev == SPLIT_INPUT_KB_WASD) {
@@ -321,6 +341,7 @@ void split_screen_draw_extra_panels(void)
 
         for (p = 1; p < split_screen_player_count; ++p) {
             int saved_racer = current_racer;
+            int racer = split_screen_racer_for_slot(p);
             int panel_y = 204 + (p - 1) * 64;
             char label[16];
 
@@ -328,7 +349,7 @@ void split_screen_draw_extra_panels(void)
             for (row = 0; row < 48; ++row)
                 memset(race_frame_buffer + row * 512 + 96, 0, 64);
 
-            snprintf(label, sizeof(label), "P%d %s", p + 1, race_cars[p].name);
+            snprintf(label, sizeof(label), "P%d %s", p + 1, race_cars[racer].name);
             label[9] = '\0';
             draw_small_text(2 * 512 + 98, label);
 
@@ -337,7 +358,7 @@ void split_screen_draw_extra_panels(void)
                        race_frame_buffer + row * 512 + 96, 64);
 
             /* Render game's authentic 64x32 mini-HUD for player p */
-            current_racer = p;
+            current_racer = racer;
             for (row = 0; row < 32; ++row)
                 memset(race_frame_buffer + row * 512 + 96, 0, 64);
             draw_race_hud_status();
@@ -418,20 +439,20 @@ static void init_split_screen_profiles(void)
     }
 }
 
-static void show_player_turn_banner(int player_index)
+static void show_player_turn_banner(int orig_player, int profile_idx)
 {
     char title[48];
     char sub[64];
-    int key;
+    unsigned char key;
 
     memcpy(menu_screen_buffer + 84 * 640, menu_background + 84 * 640, 283 * 640);
     draw_menu_box(130, 175, 380, 100, 1);
     snprintf(title, sizeof(title), "PLAYER %d (%s) - SHOP TURN",
-             player_index + 1, player_profiles[player_index].name);
+             orig_player + 1, player_profiles[profile_idx].name);
     draw_bitmap_text(small_font_white, notice_font_widths, title, 196 * 640 + 155);
     snprintf(sub, sizeof(sub), "Cash: $%d   Input: %s",
-             player_profiles[player_index].money,
-             split_screen_input_label(split_screen_input_devices[player_index]));
+             player_profiles[profile_idx].money,
+             split_screen_input_label(split_screen_input_devices[orig_player]));
     draw_bitmap_text(small_font_yellow, notice_font_widths, sub, 218 * 640 + 155);
     snprintf(sub, sizeof(sub), "Press %s to enter shop...",
              input_inline_glyph(INPUT_ACTION_CONFIRM, "Enter"));
@@ -439,18 +460,17 @@ static void show_player_turn_banner(int player_index)
     present_menu_buffer();
 
     read_key();
-    read_extended_key();
     for (;;) {
         update_menu_frame();
         key = read_key();
-        if (key == 0x0d || key == 0x20 || key == 0x1b)
+        if (key == 0x1c || key == 0x9c || key == 0x39 || key == 1)
             break;
     }
 }
 
 static void run_split_screen_match(void)
 {
-    int p;
+    int p, i;
 
     if (selected_track_count <= 0) {
         selected_track_count = 3;
@@ -460,6 +480,9 @@ static void run_split_screen_match(void)
     }
     if (starting_money < 1000)
         starting_money = 5000;
+
+    for (i = 0; i < 4; ++i)
+        race_network_order[i] = (unsigned char)i;
 
     signup_player_count = split_screen_player_count;
     network_track_index = 0;
@@ -471,14 +494,17 @@ static void run_split_screen_match(void)
 
     while (split_screen_active && !multiplayer_results_pending &&
            network_track_index < selected_track_count) {
-        /* Turn-based shop for each human player */
+        /* Turn-based shop for each human player (in P1..PN order) */
         for (p = 0; p < split_screen_player_count; ++p) {
-            current_profile = p;
-            show_player_turn_banner(p);
+            int prof = race_network_order[p];
+            current_profile = prof;
+            show_player_turn_banner(p, prof);
             split_screen_shop_turn_done = 0;
             enter_shop();
-            if (!split_screen_active)
+            if (!split_screen_shop_turn_done) {
+                split_screen_active = 0;
                 break;
+            }
         }
         if (!split_screen_active)
             break;
@@ -546,7 +572,7 @@ static void draw_split_screen_setup(int sel)
 void run_split_screen_menu(void)
 {
     int sel = 0;
-    int key, ext;
+    unsigned char key;
 
     if (selected_track_count <= 0) {
         selected_track_count = 3;
@@ -560,31 +586,29 @@ void run_split_screen_menu(void)
 
     draw_split_screen_setup(sel);
     read_key();
-    read_extended_key();
 
     for (;;) {
         update_menu_frame();
         key = read_key();
-        ext = read_extended_key();
 
-        if (key == 0x1b) {
+        if (key == 1) { /* Esc / B */
             play_sound_effect(1, 27, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
             break;
         }
-        if (ext == 72) { /* Up */
+        if (key == 0x48 || key == 0xc8) { /* Up */
             play_sound_effect(1, 26, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
             do {
                 sel = (sel + 8) % 9;
             } while (sel >= 1 && sel <= 4 && (sel - 1) >= split_screen_player_count);
             draw_split_screen_setup(sel);
-        } else if (ext == 80) { /* Down */
+        } else if (key == 0x50 || key == 0xd0) { /* Down */
             play_sound_effect(1, 26, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
             do {
                 sel = (sel + 1) % 9;
             } while (sel >= 1 && sel <= 4 && (sel - 1) >= split_screen_player_count);
             draw_split_screen_setup(sel);
-        } else if (ext == 75 || ext == 77) { /* Left / Right */
-            int delta = (ext == 77) ? 1 : -1;
+        } else if (key == 0x4b || key == 0xcb || key == 0x4d || key == 0xcd) { /* Left / Right */
+            int delta = (key == 0x4d || key == 0xcd) ? 1 : -1;
             play_sound_effect(1, 26, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
             if (sel == 0) {
                 split_screen_player_count += delta;
@@ -603,7 +627,7 @@ void run_split_screen_menu(void)
                 discounted_repairs = !discounted_repairs;
             }
             draw_split_screen_setup(sel);
-        } else if (key == 0x0d || key == 0x20) {
+        } else if (key == 0x1c || key == 0x9c || key == 0x39) { /* Enter / Space / A */
             play_sound_effect(1, 27, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
             if (sel == 7) {
                 choose_multiplayer_tracks();

@@ -9,6 +9,7 @@
 #include "palette.h"
 #include "profile.h"
 #include "soundcfg.h"
+#include "splitscreen.h"
 
 extern int race_skip_count;
 extern int race_menu_refresh_pending;
@@ -522,7 +523,7 @@ void enter_shop(void)
         }
         switch (key[0]) {
         case 0x3b:
-            if (multiplayer_enabled)
+            if (multiplayer_enabled && !split_screen_active)
                 show_menu_chat();
             break;
         case 0x48:
@@ -544,6 +545,8 @@ void enter_shop(void)
         case 0x1c:
         case 0x9c:
             handle_shop_action();
+            if (split_screen_active && split_screen_shop_turn_done)
+                done = 1;
             break;
         case 1:
             done = -1;

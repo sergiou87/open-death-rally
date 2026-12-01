@@ -12,17 +12,20 @@
 #include "fixed.h"
 #include "soundcfg.h"
 #include "net_udp.h"
+#include "splitscreen.h"
 
 static void set_menu_idle_labels(void)
 {
     strcpy(menu_labels[2][0], "Host Game");
     strcpy(menu_labels[2][1], "Join LAN Game");
     strcpy(menu_labels[2][2], "Join By IP");
-    strcpy(menu_labels[2][3], "Previous Menu");
+    strcpy(menu_labels[2][3], "Split Screen");
+    strcpy(menu_labels[2][4], "Previous Menu");
     menu_item_enabled[2][0] = 1;
     menu_item_enabled[2][1] = 1;
     menu_item_enabled[2][2] = 1;
     menu_item_enabled[2][3] = 1;
+    menu_item_enabled[2][4] = 1;
     menu_item_enabled[0][0] = 1;
 }
 
@@ -31,11 +34,13 @@ static void set_menu_active_game_labels(void)
     strcpy(menu_labels[2][0], "Continue Current Game");
     strcpy(menu_labels[2][1], "Abort Current Game");
     strcpy(menu_labels[2][2], "Join By IP");
-    strcpy(menu_labels[2][3], "Previous Menu");
+    strcpy(menu_labels[2][3], "Split Screen");
+    strcpy(menu_labels[2][4], "Previous Menu");
     menu_item_enabled[2][0] = 1;
     menu_item_enabled[2][1] = 1;
     menu_item_enabled[2][2] = 0;
-    menu_item_enabled[2][3] = 1;
+    menu_item_enabled[2][3] = 0;
+    menu_item_enabled[2][4] = 1;
     menu_item_enabled[0][0] = 0;
     menu_layouts[2].selection = 0;
 }
@@ -396,6 +401,11 @@ void run_multiplayer_menu(int choice)
             break;
 
         case 3:
+            run_split_screen_menu();
+            racing_menu_reveal_pending = 1;
+            break;
+
+        case 4:
             menu_layouts[2].selection = 0;
             choice = -1;
             break;

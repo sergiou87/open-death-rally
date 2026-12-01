@@ -9,6 +9,7 @@
 #include "profile.h"
 #include "race.h"
 #include "soundcfg.h"
+#include "splitscreen.h"
 
 void program_pit(int rate, int vsync);
 #pragma aux program_pit parm [eax] [ebx];
@@ -135,10 +136,12 @@ void run_race_sequence(int player_count)
         lineup[1] = 1;
         lineup[2] = 2;
         lineup[3] = 3;
-        saved_game_buffer = allocate_memory(4);
-        saved_game_buffer[0] = (unsigned char)current_profile;
-        write_network_message(saved_game_buffer, 1, 19);
-        free_memory(saved_game_buffer);
+        if (!split_screen_active) {
+            saved_game_buffer = allocate_memory(4);
+            saved_game_buffer[0] = (unsigned char)current_profile;
+            write_network_message(saved_game_buffer, 1, 19);
+            free_memory(saved_game_buffer);
+        }
         strcpy(text, track_shape_names[selected_tracks[current_mp_track_index]]);
         strcat(text, ".bpk");
         bpa_read("MENU.BPA", archive_scratch, text);
@@ -257,7 +260,7 @@ void run_race_sequence(int player_count)
     set_master_gain(0x10000);
     present_menu_buffer();
 
-    if (multiplayer_enabled) {
+    if (multiplayer_enabled && !split_screen_active) {
         if (RS_CANCEL)
             multiplayer_menu_audio_active = 1;
         if (!RS_CANCEL) {
@@ -435,12 +438,18 @@ void run_race_sequence(int player_count)
     release_race_buffers();
     if (multiplayer_enabled)
         network_profile_index = current_profile;
-    if (multiplayer_enabled && network_io_mode == 2)
+    if (multiplayer_enabled && !split_screen_active && network_io_mode == 2)
         disable_network_timer();
 
-    run_race(network_profile_index, player_count);
+    if (split_screen_active) {
+        multiplayer_enabled = 0;
+        run_race(0, player_count);
+        multiplayer_enabled = 1;
+    } else {
+        run_race(network_profile_index, player_count);
+    }
 
-    if (multiplayer_enabled && network_io_mode == 2)
+    if (multiplayer_enabled && !split_screen_active && network_io_mode == 2)
         enable_network_timer(broadcast_network_tick);
 
     race_skip_count = race_states[network_profile_index].finish_position;
@@ -740,7 +749,7 @@ void run_race_sequence(int player_count)
 
     if (multiplayer_enabled) {
         show_multiplayer_results_screen();
-        if (multiplayer_results_pending)
+        if (multiplayer_results_pending && !split_screen_active)
             initialize_multiplayer_menu();
         return;
     }

@@ -15,6 +15,7 @@ extern int split_screen_rendering_viewport;
 extern int split_screen_shop_turn_done;
 
 int split_screen_is_human(int racer);
+int split_screen_racer_for_slot(int slot);
 int split_screen_fb_width(void);
 int split_screen_fb_height(void);
 void split_screen_enter_video_mode(void);

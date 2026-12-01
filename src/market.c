@@ -11,6 +11,7 @@
 #include "network.h"
 #include "palette.h"
 #include "soundcfg.h"
+#include "splitscreen.h"
 
 char item_description_lines[5][6][40] = {
     {
@@ -574,9 +575,12 @@ void handle_market_action(void)
             play_sound_effect(2, 23, 0, menu_sound_volume, message_sound_pitch, MIXER_PAN_CENTER);
         } else {
             play_sound_effect(1, 24, 0, menu_sound_volume, race_confirm_pitch, MIXER_PAN_CENTER);
-            if (multiplayer_enabled)
-                run_race_sequence(signup_player_count);
-            else {
+            if (multiplayer_enabled) {
+                if (split_screen_active)
+                    split_screen_shop_turn_done = 1;
+                else
+                    run_race_sequence(signup_player_count);
+            } else {
                 maximum = 0;
                 for (player = 0; player < 20; ++player)
                     if (maximum < player_profiles[player].points && player != current_profile)

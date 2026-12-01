@@ -849,7 +849,7 @@ void run_race(int player_index, int car_count)
 
             for (vp = 0; vp < split_screen_player_count; ++vp) {
                 split_screen_rendering_viewport = vp;
-                current_racer = vp;
+                current_racer = split_screen_racer_for_slot(vp);
                 split_screen_load_camera(vp);
                 update_race_camera();
                 split_screen_save_camera(vp);

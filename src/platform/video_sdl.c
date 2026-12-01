@@ -69,9 +69,13 @@ void platform_video_update_viewport(void)
         }
     }
 
-    texture_aspect = (g_scaling_mode == PLATFORM_SCALING_ASPECT_CORRECT)
-        ? (4.0f / 3.0f)
-        : ((float)g_mode_width / (float)g_mode_height);
+    if (g_scaling_mode == PLATFORM_SCALING_ASPECT_CORRECT) {
+        texture_aspect = (g_mode_width == 640 && g_mode_height == 480)
+            ? (4.0f / 3.0f)
+            : ((float)g_mode_width / ((float)g_mode_height * 1.2f));
+    } else {
+        texture_aspect = (float)g_mode_width / (float)g_mode_height;
+    }
     screen_aspect = (float)out_w / (float)out_h;
     preserve_width = (texture_aspect > screen_aspect);
 
