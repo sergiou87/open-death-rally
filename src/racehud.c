@@ -16,6 +16,7 @@
 #include "palette.h"
 #include "soundcfg.h"
 #include "particle.h"
+#include "splitscreen.h"
 
 extern int lamp_offset_x[];
 extern int lamp_offset_y[];
@@ -406,18 +407,22 @@ void draw_race_hud(void)
 void draw_flash_overlay_left(void)
 {
     unsigned char *destination;
-    int offset = flash_overlay_offset - overlay_slide_step;
-    if (offset > 0)
-        flash_overlay_offset = offset;
-    else
-        flash_overlay_offset = 0;
+    if (split_screen_rendering_viewport <= 0) {
+        int offset = flash_overlay_offset - overlay_slide_step;
+        if (offset > 0)
+            flash_overlay_offset = offset;
+        else
+            flash_overlay_offset = 0;
+    }
     destination = race_frame_buffer + 336 + flash_overlay_offset;
     copy_race_frame_words(destination,
                           flash_graphic + 4800 * ((flash_overlay_frame + 32768) >> 16),
                           80, 60);
-    flash_overlay_frame += overlay_frame_step;
-    if (((flash_overlay_frame + 32768) >> 16) > 63)
-        flash_overlay_frame = 0;
+    if (split_screen_rendering_viewport <= 0) {
+        flash_overlay_frame += overlay_frame_step;
+        if (((flash_overlay_frame + 32768) >> 16) > 63)
+            flash_overlay_frame = 0;
+    }
 }
 
 void draw_race_overlay_slide(void)
@@ -446,10 +451,12 @@ void draw_lamp_overlay(void)
             play_sound_effect(2, 3, 0, MIXER_FULL_VOLUME, 0x50000, MIXER_PAN_CENTER);
             start_horn_played = 1;
         }
-        if (lamp_overlay_offset - overlay_slide_step > 0)
-            lamp_overlay_offset -= overlay_slide_step;
-        else
-            lamp_overlay_offset = 0;
+        if (split_screen_rendering_viewport <= 0) {
+            if (lamp_overlay_offset - overlay_slide_step > 0)
+                lamp_overlay_offset -= overlay_slide_step;
+            else
+                lamp_overlay_offset = 0;
+        }
         destination = race_frame_buffer + 336 + lamp_overlay_offset;
         copy_race_frame_words(destination, lamp_graphic, 80, 60);
     }
@@ -467,10 +474,12 @@ void draw_lamp_overlay(void)
                 network_race_cars[current_racer].control_flags[33] = 0;
             play_sound_effect(5, 44, 0, MIXER_FULL_VOLUME, 0x28000, MIXER_PAN_CENTER);
         }
-        if (lamp_overlay_offset + overlay_slide_step <= 80)
-            lamp_overlay_offset += overlay_slide_step * 2;
-        else
-            lamp_overlay_offset = 80;
+        if (split_screen_rendering_viewport <= 0) {
+            if (lamp_overlay_offset + overlay_slide_step <= 80)
+                lamp_overlay_offset += overlay_slide_step * 2;
+            else
+                lamp_overlay_offset = 80;
+        }
         destination = race_frame_buffer + 336 + lamp_overlay_offset;
         source = lamp_graphic + 9600;
         copy_race_frame_words(destination, source, 80, 60);
@@ -1755,6 +1764,28 @@ void play_race_intro_effect(void)
     int gray, i, r, g, b, k, blend, gain, n;
 
     memcpy(saved_race_palette, track_palette, 768);
+    if (split_screen_active) {
+        for (blend = 0; blend <= 256; blend += 8) {
+            for (i = 0; i < 256; ++i) {
+                r = (saved_race_palette[i * 3] * blend + 128) >> 8;
+                g = (saved_race_palette[i * 3 + 1] * blend + 128) >> 8;
+                b = (saved_race_palette[i * 3 + 2] * blend + 128) >> 8;
+                set_palette_bgr((unsigned char)b, (unsigned char)g, (unsigned char)r, (unsigned char)i);
+            }
+            gain = blend * 256;
+            if (gain > 0xffff)
+                gain = 0xffff;
+            set_master_gain(gain);
+            wait_for_tick();
+        }
+        set_master_gain(0xffff);
+        race_palette_fade_step = 63;
+        race_frame_ticks = 0;
+        pending_race_ticks = 0;
+        race_total_ticks = next_network_send_tick;
+        last_overlay_tick = race_total_ticks;
+        return;
+    }
     n = 256;
     for (blend = 0; blend < 256; blend += 8) {
         i = 0;
@@ -1978,6 +2009,25 @@ void play_race_outro_effect(void)
     int oy;
     unsigned char *end_c1;
     int base_y;
+
+    if (split_screen_active) {
+        int blend, r, g, b, gain;
+        for (blend = 256; blend >= 0; blend -= 8) {
+            for (i = 0; i < 256; ++i) {
+                r = (track_palette[i * 3] * blend + 128) >> 8;
+                g = (track_palette[i * 3 + 1] * blend + 128) >> 8;
+                b = (track_palette[i * 3 + 2] * blend + 128) >> 8;
+                set_palette_bgr((unsigned char)b, (unsigned char)g, (unsigned char)r, (unsigned char)i);
+            }
+            gain = blend * 256;
+            if (gain > 0xffff)
+                gain = 0xffff;
+            set_master_gain(gain);
+            wait_for_tick();
+        }
+        set_master_gain(0);
+        return;
+    }
 
     if (hud_panel_width == 64) {
         for (i = 0; i < 256; ++i) {

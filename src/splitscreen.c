@@ -299,12 +299,18 @@ void split_screen_blit_viewport(int player_index)
      * in P2's top-left corner so P2 sees their turbo & ammo too. */
     if (split_screen_player_count == 2 && player_index == 1) {
         int saved_hud = hud_panel_width;
-        /* draw_race_hud_status() draws at race_frame_buffer + 96 (x=0..63),
-         * so blit from +96 into P2's corner after calling it. */
+        int col;
+        /* Clear the 64x32 scratch area at +96 first so P1's sidebar doesn't bleed in */
+        for (row = 0; row < 32; ++row)
+            memset(race_frame_buffer + row * 512 + 96, 0, 64);
         draw_race_hud_status();
         for (row = 0; row < 32; ++row) {
-            memcpy(race_frame_buffer + row * 512 + 96 + 64,
-                   race_frame_buffer + row * 512 + 96, 64);
+            unsigned char *src = race_frame_buffer + row * 512 + 96;
+            unsigned char *dst = race_frame_buffer + row * 512 + 96 + 64;
+            for (col = 0; col < 64; ++col) {
+                if (src[col] != 0)
+                    dst[col] = src[col];
+            }
         }
         hud_panel_width = saved_hud;
     }
