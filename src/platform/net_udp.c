@@ -350,7 +350,7 @@ static void push_bytes_to_ring(struct NetworkRing *ring, const unsigned char *da
         return;
     for (i = 0; i < len; ++i) {
         ring->data[ring->write_index & 4095] = data[i];
-        ring->write_index = (unsigned short)((ring->write_index + 1) & 4095);
+        ++ring->write_index;
     }
 }
 
@@ -473,7 +473,7 @@ static void flush_outgoing_ring_now(void)
 
     while (outgoing_ring->read_index != outgoing_ring->write_index) {
         chunk[count++] = outgoing_ring->data[outgoing_ring->read_index & 4095];
-        outgoing_ring->read_index = (unsigned short)((outgoing_ring->read_index + 1) & 4095);
+        ++outgoing_ring->read_index;
         if (count == DR_UDP_MAX_PAYLOAD) {
             send_udp_payload((unsigned char)network_port_latch, chunk, count);
             count = 0;
@@ -727,13 +727,13 @@ void reset_network_message_counter(int value, int port)
     g_last_inuse_ms = now_ms;
 
     /* Framed kind=18 message on lobby channel 0: [port-1, value] */
-    frame[0] = 0xfe;
-    frame[1] = 18;
-    frame[2] = 0;
-    frame[3] = 2;
-    frame[4] = (unsigned char)(port - 1);
-    frame[5] = (unsigned char)value;
-    frame[6] = 0xff;
+    frame[0] = (unsigned char)(18 * 10);
+    frame[1] = (unsigned char)(18 * 10 + 1);
+    frame[2] = (unsigned char)(port - 1);
+    frame[3] = (unsigned char)value;
+    frame[4] = 2;
+    frame[5] = (unsigned char)(18 * 10 + 2);
+    frame[6] = (unsigned char)(18 * 10 + 3);
     send_udp_payload(0, frame, 7);
 }
 
@@ -807,41 +807,41 @@ int poll_network_sync_ex(int mode, int players, void *data, int size)
     }
 
     outgoing_ring->data[outgoing_ring->write_index & 4095] = 0xd3;
-    outgoing_ring->write_index = (unsigned short)((outgoing_ring->write_index + 1) & 4095);
+    ++outgoing_ring->write_index;
     outgoing_ring->data[outgoing_ring->write_index & 4095] = (unsigned char)mode;
-    outgoing_ring->write_index = (unsigned short)((outgoing_ring->write_index + 1) & 4095);
+    ++outgoing_ring->write_index;
     outgoing_ring->data[outgoing_ring->write_index & 4095] = (unsigned char)network_local_id;
-    outgoing_ring->write_index = (unsigned short)((outgoing_ring->write_index + 1) & 4095);
+    ++outgoing_ring->write_index;
     outgoing_ring->data[outgoing_ring->write_index & 4095] = (unsigned char)(network_local_id >> 8);
-    outgoing_ring->write_index = (unsigned short)((outgoing_ring->write_index + 1) & 4095);
+    ++outgoing_ring->write_index;
     outgoing_ring->data[outgoing_ring->write_index & 4095] = (unsigned char)(network_local_id >> 16);
-    outgoing_ring->write_index = (unsigned short)((outgoing_ring->write_index + 1) & 4095);
+    ++outgoing_ring->write_index;
     outgoing_ring->data[outgoing_ring->write_index & 4095] = (unsigned char)(network_local_id >> 24);
-    outgoing_ring->write_index = (unsigned short)((outgoing_ring->write_index + 1) & 4095);
+    ++outgoing_ring->write_index;
     outgoing_ring->data[outgoing_ring->write_index & 4095] = network_peer_count;
-    outgoing_ring->write_index = (unsigned short)((outgoing_ring->write_index + 1) & 4095);
+    ++outgoing_ring->write_index;
     if (size > 0 && data) {
         for (offset = 0; offset < size; ++offset) {
             outgoing_ring->data[outgoing_ring->write_index & 4095] = ((const unsigned char *)data)[offset];
-            outgoing_ring->write_index = (unsigned short)((outgoing_ring->write_index + 1) & 4095);
+            ++outgoing_ring->write_index;
         }
     }
     outgoing_ring->data[outgoing_ring->write_index & 4095] = 0xdf;
-    outgoing_ring->write_index = (unsigned short)((outgoing_ring->write_index + 1) & 4095);
+    ++outgoing_ring->write_index;
 
     reset_network_driver();
 
     while (network_receive_ring->read_index != network_receive_ring->write_index) {
         byte = network_receive_ring->data[network_receive_ring->read_index & 4095];
-        network_receive_ring->read_index = (unsigned short)((network_receive_ring->read_index + 1) & 4095);
+        ++network_receive_ring->read_index;
 
         if (byte == 0xd3) {
             unsigned char pkt_mode;
             unsigned short saved_read = network_receive_ring->read_index;
-            int avail = (network_receive_ring->write_index - network_receive_ring->read_index) & 4095;
+            int avail = (unsigned short)(network_receive_ring->write_index - saved_read);
             if (avail < 7 + size) {
                 /* Wait for complete frame; rewind 0xd3 */
-                network_receive_ring->read_index = (unsigned short)((saved_read - 1) & 4095);
+                network_receive_ring->read_index = (unsigned short)(saved_read - 1);
                 break;
             }
 
@@ -850,19 +850,19 @@ int poll_network_sync_ex(int mode, int players, void *data, int size)
                 network_receive_ring->data[(saved_read + 6 + size) & 4095] != 0xdf) {
                 continue;
             }
-            network_receive_ring->read_index = (unsigned short)((saved_read + 1) & 4095);
+            network_receive_ring->read_index = (unsigned short)(saved_read + 1);
 
             peer_id = (int)network_receive_ring->data[network_receive_ring->read_index & 4095];
-            network_receive_ring->read_index = (unsigned short)((network_receive_ring->read_index + 1) & 4095);
+            ++network_receive_ring->read_index;
             peer_id |= (int)network_receive_ring->data[network_receive_ring->read_index & 4095] << 8;
-            network_receive_ring->read_index = (unsigned short)((network_receive_ring->read_index + 1) & 4095);
+            ++network_receive_ring->read_index;
             peer_id |= (int)network_receive_ring->data[network_receive_ring->read_index & 4095] << 16;
-            network_receive_ring->read_index = (unsigned short)((network_receive_ring->read_index + 1) & 4095);
+            ++network_receive_ring->read_index;
             peer_id |= (int)network_receive_ring->data[network_receive_ring->read_index & 4095] << 24;
-            network_receive_ring->read_index = (unsigned short)((network_receive_ring->read_index + 1) & 4095);
+            ++network_receive_ring->read_index;
 
             peer_count_byte = network_receive_ring->data[network_receive_ring->read_index & 4095];
-            network_receive_ring->read_index = (unsigned short)((network_receive_ring->read_index + 1) & 4095);
+            ++network_receive_ring->read_index;
 
             index = 0;
             while (index < (int)network_peer_count && network_peer_ids[index] != peer_id)
@@ -880,31 +880,28 @@ int poll_network_sync_ex(int mode, int players, void *data, int size)
                 for (offset = 0; offset < size; ++offset) {
                     network_peer_blocks[index][offset] =
                         network_receive_ring->data[network_receive_ring->read_index & 4095];
-                    network_receive_ring->read_index =
-                        (unsigned short)((network_receive_ring->read_index + 1) & 4095);
+                    ++network_receive_ring->read_index;
                 }
             } else if (size > 0) {
-                for (offset = 0; offset < size; ++offset) {
-                    network_receive_ring->read_index =
-                        (unsigned short)((network_receive_ring->read_index + 1) & 4095);
-                }
+                network_receive_ring->read_index =
+                    (unsigned short)(network_receive_ring->read_index + size);
             }
 
             /* Consume trailing 0xdf */
-            network_receive_ring->read_index = (unsigned short)((network_receive_ring->read_index + 1) & 4095);
+            ++network_receive_ring->read_index;
         } else if (byte == 0xc5) {
             unsigned char pkt_mode, pkt_end;
             unsigned short saved_read = network_receive_ring->read_index;
-            int avail = (network_receive_ring->write_index - saved_read) & 4095;
+            int avail = (unsigned short)(network_receive_ring->write_index - saved_read);
             if (avail < 2) {
-                network_receive_ring->read_index = (unsigned short)((saved_read - 1) & 4095);
+                network_receive_ring->read_index = (unsigned short)(saved_read - 1);
                 break;
             }
             pkt_mode = network_receive_ring->data[saved_read & 4095];
             pkt_end = network_receive_ring->data[(saved_read + 1) & 4095];
             if (pkt_end != 0xcf)
                 continue;
-            network_receive_ring->read_index = (unsigned short)((saved_read + 2) & 4095);
+            network_receive_ring->read_index = (unsigned short)(saved_read + 2);
             if (pkt_mode == (unsigned char)mode && (int)network_peer_count == players) {
                 return 0xff;
             }
