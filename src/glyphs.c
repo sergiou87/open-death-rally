@@ -362,7 +362,7 @@ static void draw_keycap_text(int x, int y, const char *s,
     }
 }
 
-static int measure_small_text(const char *s)
+static int measure_font_text(const char *widths, const char *s)
 {
     int w = 0;
     while (*s) {
@@ -372,9 +372,14 @@ static int measure_small_text(const char *s)
         else if (ch >= GLYPH_TOKEN_BASE && ch <= GLYPH_TOKEN_MAX)
             w += 15;
         else if (ch >= 32)
-            w += (unsigned char)notice_font_widths[ch - 30];
+            w += (unsigned char)widths[ch - 30];
     }
     return w;
+}
+
+static int measure_small_text(const char *s)
+{
+    return measure_font_text(notice_font_widths, s);
 }
 
 const char *input_glyph_label(InputAction action)
@@ -812,11 +817,39 @@ void format_newgame_nav_hint(char *dst, int dst_size)
     }
 }
 
+void format_press_any_prompt_with_widths(char *dst, int dst_size, const char *suffix,
+                                         const char *widths)
+{
+    const char *suf = suffix ? suffix : "";
+
+    if (dst_size <= 0)
+        return;
+
+    if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
+        int ref_w = measure_font_text(widths, "any key");
+        int pad_px = (ref_w - 15) / 2;
+        int space_w = (unsigned char)widths[' ' - 30];
+        int pos = 0;
+
+        if (space_w <= 0)
+            space_w = 10;
+        if (pad_px > 0) {
+            int spaces = pad_px / space_w;
+            int fine = pad_px % space_w;
+            while (spaces-- > 0 && pos < dst_size - 1)
+                dst[pos++] = ' ';
+            while (fine-- > 0 && pos < dst_size - 1)
+                dst[pos++] = (char)250;
+        }
+        snprintf(dst + pos, (size_t)(dst_size - pos), "Press " GLYPH_TOK_CONFIRM "%s", suf);
+    } else {
+        snprintf(dst, (size_t)dst_size, "Press any key%s", suf);
+    }
+}
+
 void format_press_any_prompt(char *dst, int dst_size, const char *suffix)
 {
-    snprintf(dst, (size_t)dst_size, "Press %s%s",
-             input_inline_glyph(INPUT_ACTION_CONFIRM, "any key"),
-             suffix ? suffix : "");
+    format_press_any_prompt_with_widths(dst, dst_size, suffix, notice_font_widths);
 }
 
 int read_continue_input(void)

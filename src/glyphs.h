@@ -79,6 +79,8 @@ void format_newgame_nav_hint(char *dst, int dst_size);
 
 /* Format a dynamic "Press <button> to <verb>" string into dst. */
 void format_press_any_prompt(char *dst, int dst_size, const char *suffix);
+void format_press_any_prompt_with_widths(char *dst, int dst_size, const char *suffix,
+                                         const char *widths);
 void format_press_action_prompt(char *dst, int dst_size, const char *prefix,
                                 InputAction action, const char *kbd_text,
                                 const char *suffix);

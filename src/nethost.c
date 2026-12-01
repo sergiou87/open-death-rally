@@ -88,7 +88,8 @@ int host_network_game(void)
         draw_bitmap_text(big_font_white, help_font_widths, "All netgames are reserved!", 0x20851);
         {
             char prompt[48];
-            format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
+            format_press_any_prompt_with_widths(prompt, sizeof(prompt), " to continue.",
+                                                help_font_widths);
             draw_bitmap_text(big_font_white, help_font_widths, prompt, 0x25851);
         }
         present_title_buffer();

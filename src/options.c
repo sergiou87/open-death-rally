@@ -395,7 +395,8 @@ int check_keyboard_controls(int unused)
                          0x1fcc2 - measure_half_text(text));
         {
             char prompt[48];
-            format_press_any_prompt(prompt, sizeof(prompt), " to re-enter.");
+            format_press_any_prompt_with_widths(prompt, sizeof(prompt), " to re-enter.",
+                                                help_font_widths);
             draw_bitmap_text(big_font_white, help_font_widths, prompt,
                              0x24bdf);
         }
@@ -620,7 +621,8 @@ int check_gamepad_controls(int unused)
                          0x1fcc2 - measure_half_text(text));
         {
             char prompt[48];
-            format_press_any_prompt(prompt, sizeof(prompt), " to re-enter.");
+            format_press_any_prompt_with_widths(prompt, sizeof(prompt), " to re-enter.",
+                                                help_font_widths);
             draw_bitmap_text(big_font_white, help_font_widths, prompt,
                              0x24bdf);
         }
@@ -841,7 +843,8 @@ void show_gamepad_error(void)
     draw_bitmap_text(big_font_white, help_font_widths, "Gamepad not detected!", 0x2088c);
     {
         char prompt[48];
-        format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
+        format_press_any_prompt_with_widths(prompt, sizeof(prompt), " to continue.",
+                                            help_font_widths);
         draw_bitmap_text(big_font_white, help_font_widths, prompt, 0x25861);
     }
     present_title_buffer();

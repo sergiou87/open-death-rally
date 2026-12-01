@@ -182,7 +182,8 @@ void show_connection_error(int mode)
                      "Please select a COM-port from Serial/COM Options", 0x25851);
     {
         char prompt[48];
-        format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
+        format_press_any_prompt_with_widths(prompt, sizeof(prompt), " to continue.",
+                                            help_font_widths);
         draw_bitmap_text(big_font_white, help_font_widths, prompt, 0x2a851);
     }
     present_title_buffer();
@@ -212,7 +213,8 @@ int open_network_connection(void)
                              "Netware IPX-protocol not loaded!", 0x20825);
             {
                 char prompt[48];
-                format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
+                format_press_any_prompt_with_widths(prompt, sizeof(prompt), " to continue.",
+                                                    help_font_widths);
                 draw_bitmap_text(big_font_white, help_font_widths, prompt, 0x25861);
             }
             present_title_buffer();
@@ -566,7 +568,8 @@ void show_modem_connection_notice(void)
                      "you've played via modem, such as Duke Nukem 3D or DOOM.", 297 * 640 + 27);
     {
         char prompt[48];
-        format_press_any_prompt(prompt, sizeof(prompt), " to continue.");
+        format_press_any_prompt_with_widths(prompt, sizeof(prompt), " to continue.",
+                                            help_font_widths);
         draw_bitmap_text(big_font_white, help_font_widths, prompt, 323 * 640 + 97);
     }
     present_title_buffer();
