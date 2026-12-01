@@ -297,6 +297,7 @@ void fade_screen_in(void);
 void fade_screen_out(void);
 void wait_vertical_retrace(void);
 unsigned char read_key(void);
+unsigned char read_slider_key(void);
 unsigned char read_extended_key(void);
 unsigned char get_buffered_scan_code(void);
 unsigned char get_buffered_ascii_code(void);

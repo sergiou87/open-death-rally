@@ -121,6 +121,37 @@ unsigned char read_key(void)
 }
 
 
+static unsigned char g_slider_held_dir = 0;
+static unsigned g_slider_hold_start = 0;
+
+/* Like read_key(), but allows Left/Right to repeat smoothly while held on
+ * keyboard or gamepad (for volume and car-color UI sliders). */
+unsigned char read_slider_key(void)
+{
+    unsigned char key = read_key();
+    unsigned char held = 0;
+
+    if (keyboard_state[KEY_LEFT] || keyboard_state[KEY_KP_LEFT])
+        held = KEY_LEFT;
+    else if (keyboard_state[KEY_RIGHT] || keyboard_state[KEY_KP_RIGHT])
+        held = KEY_RIGHT;
+    else if (joystick_enabled > 0 && !joystick_wait_active) {
+        if (g_prev_stick_mask & STICK_BIT_LEFT)
+            held = KEY_LEFT;
+        else if (g_prev_stick_mask & STICK_BIT_RIGHT)
+            held = KEY_RIGHT;
+    }
+
+    if (held != g_slider_held_dir) {
+        g_slider_held_dir = held;
+        g_slider_hold_start = timer_get_ticks();
+    } else if (key == 0 && held != 0) {
+        if (timer_get_ticks() - g_slider_hold_start >= 12)
+            key = held;
+    }
+    return key;
+}
+
 unsigned char read_extended_key(void)
 {
     unsigned char key, rising, stick;

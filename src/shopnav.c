@@ -416,7 +416,7 @@ void handle_shop_action(void)
             present_menu_buffer();
             key[0] = 0;
             while (key[0] != 0x1c && key[0] != 0x9c && !network_menu_ready) {
-                key[0] = read_key();
+                key[0] = read_slider_key();
                 if (key[0] == 0x3b && multiplayer_enabled)
                     show_menu_chat();
                 if (key[0] == 0xcb && player_profiles[current_profile].car_color > 0)

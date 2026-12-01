@@ -1218,7 +1218,7 @@ int edit_save_label(char *text, int x, int y, const unsigned char *allowed,
                 draw_newgame_input_hints();
             continue;
         }
-        key = read_key();
+        key = third ? read_slider_key() : read_key();
         switch (key) {
         case 59:
             if (first && multiplayer_enabled)

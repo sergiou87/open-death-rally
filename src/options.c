@@ -882,7 +882,7 @@ void run_options_menu(void)
             present_title_buffer();
             key[0] = 0;
             while (key[0] != 0x1c && key[0] != 0x9c && key[0] != 1 && !menu_cancel_requested) {
-                key[0] = read_key();
+                key[0] = read_slider_key();
                 if (key[0] == 0xcb && music_vol > 0)
                     music_vol -= 2;
                 if (key[0] == 0x4b && music_vol > 0)
@@ -916,7 +916,7 @@ void run_options_menu(void)
             present_title_buffer();
             key[0] = 0;
             while (key[0] != 0x1c && key[0] != 0x9c && key[0] != 1 && !menu_cancel_requested) {
-                key[0] = read_key();
+                key[0] = read_slider_key();
                 if (key[0] == 0xcb && effect_vol > 0)
                     effect_vol -= 2;
                 if (key[0] == 0x4b && effect_vol > 0)
