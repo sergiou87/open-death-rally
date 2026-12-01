@@ -374,9 +374,9 @@ static void draw_welcome_overlay(void)
         draw_overlay_text(0, 6, "                                ");
     } else {
         draw_overlay_text(0, 3, "    F1-INFO SCREEN              ");
-        draw_overlay_text(0, 4, "     P-PAUSE                    ");
+        draw_overlay_text(0, 4, "   ESC-PAUSE                    ");
         draw_overlay_text(0, 5, "   TAB-TOGGLE STATUS BAR        ");
-        draw_overlay_text(0, 6, "   ESC-ABORT RACE               ");
+        draw_overlay_text(0, 6, "                                ");
     }
     draw_overlay_text(0, 7, "                                ");
     snprintf(line, sizeof(line), "PRESS %s TO CONTINUE",
@@ -389,6 +389,7 @@ void run_race(int player_index, int car_count)
     char music_file[16];
     float abs_ratio, ratio;
     int saved_pos;
+    int pause_abort_requested = 0;
 
     current_racer = player_index;
     race_car_count = car_count;
@@ -774,7 +775,7 @@ void run_race(int player_index, int car_count)
             race_shadows_enabled = !race_shadows_enabled;
             key_f5_pressed = 0;
         }
-        if ((key_p_pressed || platform_input_consume_button(PLATFORM_BTN_START)) && !multiplayer_enabled) {
+        if ((key_esc_pressed || platform_input_consume_button(PLATFORM_BTN_START)) && !multiplayer_enabled) {
             for (track_palette_count = 0; track_palette_count < 14; ++track_palette_count)
                 stop_mixer_channel((unsigned char)(track_palette_count + 1));
             saved_pos = get_music_position() & 0xff00;
@@ -797,7 +798,7 @@ void run_race(int player_index, int car_count)
             set_master_gain(0x10000);
             if (race_quit_state == -1) {
                 race_quit_state = 0;
-                key_esc_pressed = 1;
+                pause_abort_requested = 1;
             } else {
                 race_quit_state = 0;
                 play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25), 0, 0x10000, 0x28000, 0x8000);
@@ -909,8 +910,9 @@ void run_race(int player_index, int car_count)
         }
         viewport_half_width = viewport_width >> 1;
         hud_panel_width = 320 - viewport_width;
-        if ((!multiplayer_enabled && key_esc_pressed) ||
+        if ((!multiplayer_enabled && pause_abort_requested) ||
             (multiplayer_enabled && (key_esc_pressed || network_race_aborted) && race_elapsed_ticks > 200)) {
+            pause_abort_requested = 0;
             if (multiplayer_enabled)
                 race_network_sync_active = 0;
             if (multiplayer_enabled && !network_race_aborted)

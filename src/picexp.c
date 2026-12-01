@@ -49,6 +49,22 @@ static void refresh_overlay_particles_from_buffer(void)
     }
 }
 
+static void step_picture_particles_fast(int done)
+{
+    if (!done) {
+        int sub;
+        for (sub = 0; sub < 5; ++sub) {
+            update_picture_particles();
+            if (particle_settled_count >= 968)
+                break;
+        }
+        copy_dwords(particle_frame_buffer + 0x5000, particle_background + 0x5000, 0x2a80);
+        update_picture_particles();
+    } else {
+        update_picture_particles();
+    }
+}
+
 void show_picture_explosion(int auto_exit)
 {
     int done;
@@ -58,10 +74,12 @@ void show_picture_explosion(int auto_exit)
     int i;
     int pressed;
     int saved_f1;
+    int fast;
     int heights[204];
     PlatformInputMethod last_method;
     PlatformGamepadType last_pad;
     saved_f1 = 0;
+    fast = (race_quit_state == -1);
     particle_source_x = 0;
     particle_source_y = 0;
     particle_launch_index = 0;
@@ -142,10 +160,13 @@ void show_picture_explosion(int auto_exit)
         copy_dwords(VGA_FRAMEBUFFER + 0x5000, particle_frame_buffer + 0x5000, 0x2a80);
         platform_video_present();
         copy_dwords(particle_frame_buffer + 0x5000, particle_background + 0x5000, 0x2a80);
-        update_picture_particles();
         particle_step_count = race_frame_ticks;
         if (particle_step_count < 1)
             particle_step_count = 1;
+        if (fast)
+            step_picture_particles_fast(done);
+        else
+            update_picture_particles();
         if (particle_settled_count >= 968 && auto_exit)
             pressed = 1;
     } while (!pressed);
@@ -177,17 +198,23 @@ void show_picture_explosion(int auto_exit)
         }
     }
     play_sound_effect(5, 21, 0, MIXER_FULL_VOLUME, 0x28000, MIXER_PAN_CENTER);
+    if (fast)
+        particle_step_count = 2;
     for (;;) {
         race_frame_ticks = 0;
         pending_race_ticks = race_frame_ticks;
         wait_for_tick();
         copy_dwords(VGA_FRAMEBUFFER, particle_frame_buffer, SCREEN_DWORDS);
+        if (fast)
+            platform_video_present();
         copy_dwords(particle_frame_buffer, particle_background, 16000);
         if (update_sprite_particles() >= count)
             break;
         particle_step_count = race_frame_ticks;
         if (particle_step_count < 1)
             particle_step_count = 1;
+        if (fast)
+            particle_step_count *= 2;
     }
     stop_mixer_channel(5);
     copy_dwords(VGA_FRAMEBUFFER, particle_background, SCREEN_DWORDS);
@@ -352,7 +379,7 @@ void show_race_pause_menu(void)
     int page = 0, sel = 0;
     int heights[204];
     int prev_up = 0, prev_down = 0, prev_left = 0, prev_right = 0;
-    int prev_enter = 0, prev_esc = 0, prev_p = 0, prev_f1 = 0;
+    int prev_enter = 0, prev_esc = 0, prev_f1 = 0;
     PlatformInputMethod last_method;
     PlatformGamepadType last_pad;
 
@@ -398,7 +425,7 @@ void show_race_pause_menu(void)
     }
 
     do {
-        int cur_up, cur_down, cur_left, cur_right, cur_enter, cur_esc, cur_p, cur_f1;
+        int cur_up, cur_down, cur_left, cur_right, cur_enter, cur_esc, cur_f1;
         int move_up, move_down, move_left, move_right, accept, back, start_btn;
         int stick_up = 0, stick_down = 0, stick_left = 0, stick_right = 0;
         int dirty = 0;
@@ -424,7 +451,6 @@ void show_race_pause_menu(void)
         cur_right = (keyboard_state[KEY_RIGHT] != 0) || stick_right;
         cur_enter = (keyboard_state[KEY_ENTER] != 0) || (keyboard_state[KEY_KP_ENTER] != 0) || (keyboard_state[KEY_SPACE] != 0);
         cur_esc   = (keyboard_state[KEY_ESC] != 0);
-        cur_p     = (keyboard_state[KEY_P] != 0);
         cur_f1    = (keyboard_state[KEY_F1] != 0);
 
         {
@@ -443,12 +469,11 @@ void show_race_pause_menu(void)
             move_right = (cur_right && !prev_right) || btn_right;
             accept     = (cur_enter && !prev_enter) || btn_a;
             back       = (cur_esc && !prev_esc)     || btn_b;
-            start_btn  = (cur_p && !prev_p)         || btn_start;
+            start_btn  = btn_start;
 
             prev_up = cur_up; prev_down = cur_down;
             prev_left = cur_left; prev_right = cur_right;
             prev_enter = cur_enter; prev_esc = cur_esc;
-            prev_p = cur_p;
 
             if ((cur_f1 && !prev_f1) || btn_back) {
                 finished = 1;
@@ -522,18 +547,7 @@ void show_race_pause_menu(void)
         particle_step_count = race_frame_ticks;
         if (particle_step_count < 1)
             particle_step_count = 1;
-        if (!done) {
-            int sub;
-            for (sub = 0; sub < 5; ++sub) {
-                update_picture_particles();
-                if (particle_settled_count >= 968)
-                    break;
-            }
-            copy_dwords(particle_frame_buffer + 0x5000, particle_background + 0x5000, 0x2a80);
-            update_picture_particles();
-        } else {
-            update_picture_particles();
-        }
+        step_picture_particles_fast(done);
     } while (!finished);
 
     for (i = 0; i < 256; ++i)
@@ -632,9 +646,11 @@ void run_picture_explosion(int mode)
     int j;
     int i;
     int pressed;
+    int fast;
     int heights[204];
     PlatformInputMethod last_method;
     PlatformGamepadType last_pad;
+    fast = (race_quit_state == -1);
     race_network_sync_active = 0;
     particle_source_x = 0;
     particle_source_y = 0;
@@ -715,10 +731,13 @@ void run_picture_explosion(int mode)
         copy_dwords(VGA_FRAMEBUFFER + 0x5000, particle_frame_buffer + 0x5000, 0x2a80);
         platform_video_present();
         copy_dwords(particle_frame_buffer + 0x5000, particle_background + 0x5000, 0x2a80);
-        update_picture_particles();
         particle_step_count = race_frame_ticks;
         if (particle_step_count < 1)
             particle_step_count = 1;
+        if (fast)
+            step_picture_particles_fast(done);
+        else
+            update_picture_particles();
     } while (!pressed);
     for (i = 0; i < 256; ++i)
         keyboard_state[i] = 0;
@@ -748,17 +767,23 @@ void run_picture_explosion(int mode)
         }
     }
     play_sound_effect(5, 21, 0, MIXER_FULL_VOLUME, 0x28000, MIXER_PAN_CENTER);
+    if (fast)
+        particle_step_count = 2;
     for (;;) {
         race_frame_ticks = 0;
         pending_race_ticks = race_frame_ticks;
         wait_for_tick();
         copy_dwords(VGA_FRAMEBUFFER, particle_frame_buffer, SCREEN_DWORDS);
+        if (fast)
+            platform_video_present();
         copy_dwords(particle_frame_buffer, particle_background, 16000);
         if (update_sprite_particles() >= count)
             break;
         particle_step_count = race_frame_ticks;
         if (particle_step_count < 1)
             particle_step_count = 1;
+        if (fast)
+            particle_step_count *= 2;
     }
     stop_mixer_channel(5);
     copy_dwords(VGA_FRAMEBUFFER, particle_background, SCREEN_DWORDS);

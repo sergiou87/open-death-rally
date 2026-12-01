@@ -395,7 +395,7 @@ const char *input_glyph_label(InputAction action)
         case INPUT_ACTION_ALT:     return "Space";
         case INPUT_ACTION_START:   return "Enter";
         case INPUT_ACTION_INFO:    return "F1";
-        case INPUT_ACTION_PAUSE:   return "P";
+        case INPUT_ACTION_PAUSE:   return "Esc";
         case INPUT_ACTION_NAV:        return "Arrows";
         case INPUT_ACTION_NAV_UD:     return "Up/Down";
         case INPUT_ACTION_NAV_LR:     return "Left/Right";
@@ -495,7 +495,7 @@ const char *input_glyph_short_label(InputAction action)
         case INPUT_ACTION_ALT:        return "SPACE";
         case INPUT_ACTION_START:      return "ENTER";
         case INPUT_ACTION_INFO:       return "F1";
-        case INPUT_ACTION_PAUSE:      return "P";
+        case INPUT_ACTION_PAUSE:   return "ESC";
         case INPUT_ACTION_NAV:        return "ARROWS";
         case INPUT_ACTION_NAV_UD:     return "UP/DN";
         case INPUT_ACTION_NAV_LR:     return "L/R";

@@ -226,7 +226,7 @@ void show_race_key_definitions(void)
         if (is_pad)
             draw_race_info_row(y, GLYPH_TOK_PAUSE, "PAUSE");
         else
-            draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "   P....................PAUSE");
+            draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "   ESC..................PAUSE");
 
         y += 11;
         draw_small_menu_text(VGA_FRAMEBUFFER + y * 320 + 60, "      KEYBOARD DEFINITIONS");
