@@ -622,7 +622,7 @@ void enter_shop(void)
     memcpy(menu_transition_buffer, menu_background, 640 * 480);
     menu_screen_buffer = menu_transition_buffer;
     restore_menu_panel(0, 371, 639, 109);
-    if (multiplayer_enabled) {
+    if (multiplayer_enabled && !split_screen_active) {
         draw_bitmap_text(small_font_yellow, notice_font_widths,
                          "press   to enter chat mode", 365 * 640 + 35);
         draw_bitmap_text(small_font_white, notice_font_widths, "F1", 365 * 640 + 89);

@@ -451,6 +451,7 @@ static void show_player_turn_banner(int orig_player, int profile_idx)
     char sub[64];
     unsigned char key;
 
+    menu_screen_buffer = menu_primary_buffer;
     memcpy(menu_screen_buffer + 84 * 640, menu_background + 84 * 640, 283 * 640);
     draw_menu_box(130, 175, 380, 100, 1);
     snprintf(title, sizeof(title), "PLAYER %d (%s) - SHOP TURN",
@@ -510,6 +511,8 @@ static void run_split_screen_match(void)
             show_player_turn_banner(p, prof);
             split_screen_shop_turn_done = 0;
             enter_shop();
+            menu_screen_buffer = menu_primary_buffer;
+            wipe_menu_background();
             if (!split_screen_shop_turn_done) {
                 split_screen_active = 0;
                 break;
@@ -640,6 +643,8 @@ void run_split_screen_menu(void)
             play_sound_effect(1, 27, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
             if (sel == 7) {
                 choose_multiplayer_tracks();
+                menu_screen_buffer = menu_primary_buffer;
+                wipe_menu_background();
                 draw_split_screen_setup(sel);
             } else if (sel == 8) {
                 run_split_screen_match();
