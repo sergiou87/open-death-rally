@@ -67,6 +67,7 @@ set(DRALLY_SOURCES
     src/mixreset_c.c
     src/mixsetup.c
     src/mpmenu.c
+    src/splitscreen.c
     src/mprank.c
     src/mptrack.c
     src/musfreq.c

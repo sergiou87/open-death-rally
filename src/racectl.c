@@ -3,6 +3,7 @@
 #include "controls.h"
 #include "drally.h"
 #include "network.h"
+#include "splitscreen.h"
 #include "platform/platform.h"
 
 void initialize_race_states(void)
@@ -43,6 +44,21 @@ void poll_race_controls(void)
     if (multiplayer_enabled && network_io_mode == 2)
         reset_network_message_counter(1, network_port_latch);
     if (race_input_suspended == 0) {
+        if (split_screen_active) {
+            int p;
+            for (p = 0; p < split_screen_player_count; ++p) {
+                unsigned char pctl = split_screen_read_player_controls(p);
+                rc_network_race_cars[p].input_history[
+                    rc_network_race_cars[p].input_history_index++] = pctl;
+                if (rc_network_race_cars[p].input_history_index > 15)
+                    rc_network_race_cars[p].input_history_index = 0;
+            }
+            ++race_frame_ticks;
+            if (race_frame_ticks >= 15)
+                race_frame_ticks = 0;
+            ++race_total_ticks;
+            return;
+        }
         if (keyboard_accelerate == KEY_UP && keyboard_state[KEY_KP_UP])
             controls |= 1;
         if (keyboard_brake == KEY_DOWN && keyboard_state[KEY_KP_DOWN])

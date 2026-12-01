@@ -2165,6 +2165,7 @@ void update_car_sounds_unused(void)
 #include <stdlib.h>
 #include "race.h"
 #include "raceblit.h"
+#include "splitscreen.h"
 
 void update_race_camera(void)
 {
@@ -2743,20 +2744,23 @@ void update_race_effects(void)
                         *(race_frame_buffer + column + x + (y - 8 + row) * 512 + 88) =
                             *(explosion_graphics + column + row * 16 + race_effects[index].frame * 256);
         }
-        if (timer_get_ticks() >= race_effects[index].age + 5) {
-            ++race_effects[index].frame;
-            race_effects[index].age = timer_get_ticks();
-        }
-        if (race_effects[index].frame > 5) {
-            race_effects[index].frame = -1;
-            /* The original compaction leaves each slot's timestamp in place. */
-            for (next = index; next < active_effect_count - 1; ++next) {
-                race_effects[next].frame = race_effects[next + 1].frame;
-                race_effects[next].x = race_effects[next + 1].x;
-                race_effects[next].y = race_effects[next + 1].y;
+        if (split_screen_rendering_viewport < 0 ||
+            split_screen_rendering_viewport == split_screen_player_count - 1) {
+            if (timer_get_ticks() >= race_effects[index].age + 5) {
+                ++race_effects[index].frame;
+                race_effects[index].age = timer_get_ticks();
             }
-            --index;
-            --active_effect_count;
+            if (race_effects[index].frame > 5) {
+                race_effects[index].frame = -1;
+                /* The original compaction leaves each slot's timestamp in place. */
+                for (next = index; next < active_effect_count - 1; ++next) {
+                    race_effects[next].frame = race_effects[next + 1].frame;
+                    race_effects[next].x = race_effects[next + 1].x;
+                    race_effects[next].y = race_effects[next + 1].y;
+                }
+                --index;
+                --active_effect_count;
+            }
         }
     }
 }
@@ -2810,7 +2814,9 @@ void update_pickup_labels(void)
                     break;
                 }
             }
-            race_pickups[index].label_ticks -= overlay_slide_step;
+            if (split_screen_rendering_viewport < 0 ||
+                split_screen_rendering_viewport == split_screen_player_count - 1)
+                race_pickups[index].label_ticks -= overlay_slide_step;
         }
     }
 }
@@ -3074,6 +3080,7 @@ void draw_track_obstacles(void)
     unsigned char *dst;
     const unsigned char *src;
 
+    if (split_screen_rendering_viewport <= 0)
     for (i = 0; i < 20; ++i) {
         if (track_obstacles[i].splatted == 0) {
             if (timer_get_ticks() >= (unsigned)(track_obstacles[i].anim_tick + 5)) {
