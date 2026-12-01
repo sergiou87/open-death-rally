@@ -533,16 +533,34 @@ static void run_split_screen_match(void)
     initialize_multiplayer_menu();
 }
 
+static void refresh_local_menu_nav_hint(int *prev_method, int force)
+{
+    int cur = (int)platform_input_get_last_method();
+    if ((force || cur != *prev_method) &&
+        strstr(menu_text[20], "to change selection") != NULL) {
+        char updated[150];
+        *prev_method = cur;
+        format_menu_nav_hint(updated, sizeof(updated));
+        if (strcmp(menu_text[20], updated) != 0) {
+            strcpy(menu_text[20], updated);
+            draw_lower_menu_items();
+            present_lower_banks();
+        }
+    }
+}
+
 static void draw_split_screen_setup(int sel)
 {
     static const int row_y[9] = { 132, 156, 180, 204, 228, 256, 280, 304, 336 };
+    const char *title = "LOCAL GAME SETUP";
+    const char *start_label = ">>> START LOCAL GAME <<<";
     char line[64];
     int i;
 
     memcpy(menu_screen_buffer + 84 * 640, menu_background + 84 * 640, 283 * 640);
     draw_menu_box(110, 96, 420, 272, 1);
     draw_bitmap_text(small_font_yellow, notice_font_widths,
-                     "SPLIT SCREEN MULTIPLAYER SETUP", 108 * 640 + 185);
+                     title, 108 * 640 + 320 - measure_help_text(title) / 2);
 
     /* Row 0: Players */
     snprintf(line, sizeof(line), "Players:        < %d >", split_screen_player_count);
@@ -577,8 +595,8 @@ static void draw_split_screen_setup(int sel)
 
     /* Row 8: Start Race */
     draw_bitmap_text(sel == 8 ? small_font_yellow : small_font_white,
-                     notice_font_widths, ">>> START SPLIT-SCREEN GAME <<<",
-                     row_y[8] * 640 + 185);
+                     notice_font_widths, start_label,
+                     row_y[8] * 640 + 320 - measure_help_text(start_label) / 2);
 
     present_menu_buffer();
 }
@@ -586,6 +604,7 @@ static void draw_split_screen_setup(int sel)
 void run_split_screen_menu(void)
 {
     int sel = 0;
+    int prev_input_method = (int)platform_input_get_last_method();
     unsigned char key;
 
     if (selected_track_count <= 0) {
@@ -599,11 +618,13 @@ void run_split_screen_menu(void)
     split_screen_auto_assign_inputs();
 
     draw_split_screen_setup(sel);
+    refresh_local_menu_nav_hint(&prev_input_method, 1);
     read_key();
 
     for (;;) {
         update_menu_frame();
         key = read_key();
+        refresh_local_menu_nav_hint(&prev_input_method, 0);
 
         if (key == 1) { /* Esc / B */
             play_sound_effect(1, 27, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);

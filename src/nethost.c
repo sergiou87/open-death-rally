@@ -164,7 +164,8 @@ int host_network_game(void)
         *(menu_screen_buffer + (y + 104) * 640 + x + 23 + i) = 9;
     *(menu_screen_buffer + (y + 104) * 640 + x + 87) = 15;
     strcpy(text, "Initializing a new netgame");
-    draw_bitmap_text(small_font_white, notice_font_widths, text, (y + 10) * 640 + x + 100);
+    draw_bitmap_text(small_font_white, notice_font_widths, text,
+                     (y + 10) * 640 + x + 225 - measure_help_text(text) / 2);
     format_press_action_prompt(text, sizeof(text), "Press ", INPUT_ACTION_CONFIRM, "ENTER", " when all players have arrived");
     draw_bitmap_text(small_font_white, notice_font_widths, text, (y + 218) * 640 + x + 20);
     format_press_action_prompt(text, sizeof(text), "or press ", INPUT_ACTION_BACK, "ESC", " to close your game.");
