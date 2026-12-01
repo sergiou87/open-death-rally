@@ -233,7 +233,7 @@ unsigned char *race_hard_banner;
 int race_hit_cx;
 int race_hit_cy;
 int race_input_suspended;
-char race_joystick_names[9][15];
+char race_joystick_names[13][15];
 char race_keyboard_names[256][15];
 int race_lap_centiseconds;
 int race_lap_count;

@@ -45,7 +45,7 @@ extern unsigned char keyboard_state[256];
 #define GAMEPORT_BUTTON_3   0x40
 #define GAMEPORT_BUTTON_4   0x80
 
-extern char keyboard_names[256][15], joystick_names[9][15];
+extern char keyboard_names[256][15], joystick_names[13][15];
 extern int keyboard_accelerate, keyboard_brake, keyboard_left, keyboard_right;
 extern int keyboard_turbo, keyboard_gun, keyboard_mine, keyboard_horn;
 extern int joystick_accelerate, joystick_brake, joystick_left, joystick_right;

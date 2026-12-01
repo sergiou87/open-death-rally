@@ -18,6 +18,10 @@ typedef enum {
     INPUT_ACTION_DPAD_DOWN,     /* D-Pad Down */
     INPUT_ACTION_DPAD_LEFT,     /* D-Pad Left */
     INPUT_ACTION_DPAD_RIGHT,    /* D-Pad Right */
+    INPUT_ACTION_LB,            /* LB / L1 / L */
+    INPUT_ACTION_RB,            /* RB / R1 / R */
+    INPUT_ACTION_LT,            /* LT / L2 / ZL */
+    INPUT_ACTION_RT,            /* RT / R2 / ZR */
     INPUT_ACTION_ANY            /* any key / any button */
 } InputAction;
 
@@ -30,7 +34,7 @@ typedef struct {
  * draw_overlay_text / draw_small_menu_text to render controller button glyphs
  * directly inside menu and race strings. */
 #define GLYPH_TOKEN_BASE  1
-#define GLYPH_TOKEN_MAX   14
+#define GLYPH_TOKEN_MAX   18
 #define GLYPH_TOK_CONFIRM    "\x01"
 #define GLYPH_TOK_BACK       "\x02"
 #define GLYPH_TOK_EDIT       "\x03"
@@ -45,6 +49,10 @@ typedef struct {
 #define GLYPH_TOK_DPAD_DOWN  "\x0C"
 #define GLYPH_TOK_DPAD_LEFT  "\x0D"
 #define GLYPH_TOK_DPAD_RIGHT "\x0E"
+#define GLYPH_TOK_LB         "\x0F"
+#define GLYPH_TOK_RB         "\x10"
+#define GLYPH_TOK_LT         "\x11"
+#define GLYPH_TOK_RT         "\x12"
 
 /* Text label for the given action matching last input method and gamepad family. */
 const char *input_glyph_label(InputAction action);

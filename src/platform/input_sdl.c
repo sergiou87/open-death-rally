@@ -5,7 +5,7 @@
 #include <string.h>
 
 unsigned char keyboard_state[256];
-unsigned char joystick_state[9] = { 0 };
+unsigned char joystick_state[13] = { 0 };
 
 static SDL_GameController *g_controller = NULL;
 static SDL_Joystick *g_joystick = NULL;
@@ -380,7 +380,19 @@ void platform_input_handle_event(const void *sdl_event)
             g_btn_down[btn] = 0;
         }
     } else if (ev->type == SDL_CONTROLLERAXISMOTION) {
-        if (ev->caxis.value > 16000 || ev->caxis.value < -16000) {
+        if (ev->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT ||
+            ev->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT) {
+            int btn = (ev->caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT)
+                      ? PLATFORM_BTN_LT : PLATFORM_BTN_RT;
+            if (ev->caxis.value > 10000) {
+                g_last_input_method = PLATFORM_INPUT_GAMEPAD;
+                if (!g_btn_down[btn])
+                    g_btn_pressed[btn] = 1;
+                g_btn_down[btn] = 1;
+            } else if (ev->caxis.value < 6000) {
+                g_btn_down[btn] = 0;
+            }
+        } else if (ev->caxis.value > 16000 || ev->caxis.value < -16000) {
             g_last_input_method = PLATFORM_INPUT_GAMEPAD;
         }
     } else if (ev->type == SDL_JOYBUTTONDOWN && !g_controller) {
@@ -388,10 +400,17 @@ void platform_input_handle_event(const void *sdl_event)
         if (ev->jbutton.button < 4) {
             g_btn_down[ev->jbutton.button] = 1;
             g_btn_pressed[ev->jbutton.button] = 1;
+        } else if (ev->jbutton.button < 8) {
+            int btn = PLATFORM_BTN_LB + (ev->jbutton.button - 4);
+            g_btn_down[btn] = 1;
+            g_btn_pressed[btn] = 1;
         }
     } else if (ev->type == SDL_JOYBUTTONUP && !g_controller) {
         if (ev->jbutton.button < 4) {
             g_btn_down[ev->jbutton.button] = 0;
+        } else if (ev->jbutton.button < 8) {
+            int btn = PLATFORM_BTN_LB + (ev->jbutton.button - 4);
+            g_btn_down[btn] = 0;
         }
     } else if (ev->type == SDL_WINDOWEVENT &&
                ev->window.event == SDL_WINDOWEVENT_FOCUS_LOST) {

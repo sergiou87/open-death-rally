@@ -199,6 +199,10 @@ void initialize_control_names(void)
     strcpy(joystick_names[joystick_actions[5]], GLYPH_TOK_BACK "           ");
     strcpy(joystick_names[joystick_actions[6]], GLYPH_TOK_EDIT "           ");
     strcpy(joystick_names[joystick_actions[7]], GLYPH_TOK_ALT "           ");
+    strcpy(joystick_names[joystick_actions[8]], GLYPH_TOK_LB "           ");
+    strcpy(joystick_names[joystick_actions[9]], GLYPH_TOK_RB "           ");
+    strcpy(joystick_names[joystick_actions[10]], GLYPH_TOK_LT "           ");
+    strcpy(joystick_names[joystick_actions[11]], GLYPH_TOK_RT "           ");
     for (key = 0; key < 256; ++key)
         strcpy(keyboard_names[key], "UNAVAILABLE ");
     strcpy(keyboard_names[1], "esc         ");
@@ -671,6 +675,18 @@ unsigned char wait_joystick_action(void)
                 }
                 if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_4)) {
                     action = joystick_actions[7];
+                }
+                if (platform_input_is_button_down(PLATFORM_BTN_LB)) {
+                    action = joystick_actions[8];
+                }
+                if (platform_input_is_button_down(PLATFORM_BTN_RB)) {
+                    action = joystick_actions[9];
+                }
+                if (platform_input_is_button_down(PLATFORM_BTN_LT)) {
+                    action = joystick_actions[10];
+                }
+                if (platform_input_is_button_down(PLATFORM_BTN_RT)) {
+                    action = joystick_actions[11];
                 }
             }
         }

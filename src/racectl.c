@@ -3,6 +3,7 @@
 #include "controls.h"
 #include "drally.h"
 #include "network.h"
+#include "platform/platform.h"
 
 void initialize_race_states(void)
 {
@@ -32,7 +33,7 @@ extern volatile int race_control_pending;
 #define race_input_missed_ticks race_control_pending
 extern int race_network_output_active;
 extern int race_network_input_active;
-extern unsigned char joystick_state[9];
+extern unsigned char joystick_state[13];
 void read_race_joystick(void);
 
 void poll_race_controls(void)
@@ -79,14 +80,9 @@ void poll_race_controls(void)
         if (keyboard_state[keyboard_horn])
             controls |= 0x42;
         if (joystick_enabled > 0) {
-            joystick_state[joystick_actions[1]] = 0;
-            joystick_state[joystick_actions[2]] =
-                joystick_state[joystick_actions[3]] =
-                joystick_state[joystick_actions[0]] = 0;
-            joystick_state[joystick_actions[7]] = 0;
-            joystick_state[joystick_actions[4]] =
-                joystick_state[joystick_actions[5]] =
-                joystick_state[joystick_actions[6]] = 0;
+            int j;
+            for (j = 0; j < 13; ++j)
+                joystick_state[j] = 0;
             read_race_joystick();
             if (joystick_center_x - 50 > joystick_raw_x)
                 joystick_state[joystick_actions[0]] = 1;
@@ -104,6 +100,14 @@ void poll_race_controls(void)
                 joystick_state[joystick_actions[6]] = 1;
             if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_4))
                 joystick_state[joystick_actions[7]] = 1;
+            if (platform_input_is_button_down(PLATFORM_BTN_LB))
+                joystick_state[joystick_actions[8]] = 1;
+            if (platform_input_is_button_down(PLATFORM_BTN_RB))
+                joystick_state[joystick_actions[9]] = 1;
+            if (platform_input_is_button_down(PLATFORM_BTN_LT))
+                joystick_state[joystick_actions[10]] = 1;
+            if (platform_input_is_button_down(PLATFORM_BTN_RT))
+                joystick_state[joystick_actions[11]] = 1;
             if (joystick_state[joystick_accelerate])
                 controls |= 1;
             if (joystick_state[joystick_brake])

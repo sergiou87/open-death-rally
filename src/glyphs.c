@@ -292,6 +292,7 @@ static int get_keycap_glyph(char ch, unsigned char out[7])
     static const unsigned char g_Y[7] = { 0x11, 0x11, 0x0A, 0x04, 0x04, 0x04, 0x04 };
     static const unsigned char g_Z[7] = { 0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x1F };
     static const unsigned char g_1[7] = { 0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E };
+    static const unsigned char g_2[7] = { 0x0E, 0x11, 0x01, 0x06, 0x08, 0x10, 0x1F };
     static const unsigned char g_slash[7] = { 0x01, 0x02, 0x02, 0x04, 0x08, 0x08, 0x10 };
     static const unsigned char g_dash[7]  = { 0x00, 0x00, 0x00, 0x1F, 0x00, 0x00, 0x00 };
     static const unsigned char g_plus[7]  = { 0x00, 0x04, 0x04, 0x1F, 0x04, 0x04, 0x00 };
@@ -314,7 +315,8 @@ static int get_keycap_glyph(char ch, unsigned char out[7])
     case 'U': src = g_U; break; case 'V': src = g_V; break;
     case 'W': src = g_W; break; case 'X': src = g_X; break;
     case 'Y': src = g_Y; break; case 'Z': src = g_Z; break;
-    case '1': src = g_1; break; case '/': src = g_slash; break;
+    case '1': src = g_1; break; case '2': src = g_2; break;
+    case '/': src = g_slash; break;
     case '-': src = g_dash; break; case '+': src = g_plus; break;
     case ' ': memcpy(out, g_empty, 7); return 3;
     default:  memcpy(out, g_empty, 7); return 4;
@@ -396,6 +398,10 @@ const char *input_glyph_label(InputAction action)
         case INPUT_ACTION_DPAD_DOWN:  return "Down";
         case INPUT_ACTION_DPAD_LEFT:  return "Left";
         case INPUT_ACTION_DPAD_RIGHT: return "Right";
+        case INPUT_ACTION_LB:         return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "L1" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "L" : "LB");
+        case INPUT_ACTION_RB:         return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "R1" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "R" : "RB");
+        case INPUT_ACTION_LT:         return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "L2" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "ZL" : "LT");
+        case INPUT_ACTION_RT:         return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "R2" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "ZR" : "RT");
         case INPUT_ACTION_ANY:        return "any key";
         }
         return "key";
@@ -417,6 +423,10 @@ const char *input_glyph_label(InputAction action)
         case INPUT_ACTION_DPAD_DOWN:  return "D-Pad Down";
         case INPUT_ACTION_DPAD_LEFT:  return "D-Pad Left";
         case INPUT_ACTION_DPAD_RIGHT: return "D-Pad Right";
+        case INPUT_ACTION_LB:         return "L1";
+        case INPUT_ACTION_RB:         return "R1";
+        case INPUT_ACTION_LT:         return "L2";
+        case INPUT_ACTION_RT:         return "R2";
         case INPUT_ACTION_ANY:        return "any button";
         }
     } else if (pad == PLATFORM_GAMEPAD_NINTENDO) {
@@ -435,6 +445,10 @@ const char *input_glyph_label(InputAction action)
         case INPUT_ACTION_DPAD_DOWN:  return "D-Pad Down";
         case INPUT_ACTION_DPAD_LEFT:  return "D-Pad Left";
         case INPUT_ACTION_DPAD_RIGHT: return "D-Pad Right";
+        case INPUT_ACTION_LB:         return "L";
+        case INPUT_ACTION_RB:         return "R";
+        case INPUT_ACTION_LT:         return "ZL";
+        case INPUT_ACTION_RT:         return "ZR";
         case INPUT_ACTION_ANY:        return "any button";
         }
     } else {
@@ -453,6 +467,10 @@ const char *input_glyph_label(InputAction action)
         case INPUT_ACTION_DPAD_DOWN:  return "D-Pad Down";
         case INPUT_ACTION_DPAD_LEFT:  return "D-Pad Left";
         case INPUT_ACTION_DPAD_RIGHT: return "D-Pad Right";
+        case INPUT_ACTION_LB:         return "LB";
+        case INPUT_ACTION_RB:         return "RB";
+        case INPUT_ACTION_LT:         return "LT";
+        case INPUT_ACTION_RT:         return "RT";
         case INPUT_ACTION_ANY:        return "any button";
         }
     }
@@ -480,6 +498,10 @@ const char *input_glyph_short_label(InputAction action)
         case INPUT_ACTION_DPAD_DOWN:  return "DOWN";
         case INPUT_ACTION_DPAD_LEFT:  return "LEFT";
         case INPUT_ACTION_DPAD_RIGHT: return "RIGHT";
+        case INPUT_ACTION_LB:         return "LB";
+        case INPUT_ACTION_RB:         return "RB";
+        case INPUT_ACTION_LT:         return "LT";
+        case INPUT_ACTION_RT:         return "RT";
         case INPUT_ACTION_ANY:        return "ANY KEY";
         }
     } else if (pad == PLATFORM_GAMEPAD_PLAYSTATION) {
@@ -498,6 +520,10 @@ const char *input_glyph_short_label(InputAction action)
         case INPUT_ACTION_DPAD_DOWN:  return "DOWN";
         case INPUT_ACTION_DPAD_LEFT:  return "LEFT";
         case INPUT_ACTION_DPAD_RIGHT: return "RIGHT";
+        case INPUT_ACTION_LB:         return "L1";
+        case INPUT_ACTION_RB:         return "R1";
+        case INPUT_ACTION_LT:         return "L2";
+        case INPUT_ACTION_RT:         return "R2";
         case INPUT_ACTION_ANY:        return "BUTTON";
         }
     } else if (pad == PLATFORM_GAMEPAD_NINTENDO) {
@@ -516,6 +542,10 @@ const char *input_glyph_short_label(InputAction action)
         case INPUT_ACTION_DPAD_DOWN:  return "DOWN";
         case INPUT_ACTION_DPAD_LEFT:  return "LEFT";
         case INPUT_ACTION_DPAD_RIGHT: return "RIGHT";
+        case INPUT_ACTION_LB:         return "L";
+        case INPUT_ACTION_RB:         return "R";
+        case INPUT_ACTION_LT:         return "ZL";
+        case INPUT_ACTION_RT:         return "ZR";
         case INPUT_ACTION_ANY:        return "BUTTON";
         }
     } else {
@@ -534,6 +564,10 @@ const char *input_glyph_short_label(InputAction action)
         case INPUT_ACTION_DPAD_DOWN:  return "DOWN";
         case INPUT_ACTION_DPAD_LEFT:  return "LEFT";
         case INPUT_ACTION_DPAD_RIGHT: return "RIGHT";
+        case INPUT_ACTION_LB:         return "LB";
+        case INPUT_ACTION_RB:         return "RB";
+        case INPUT_ACTION_LT:         return "LT";
+        case INPUT_ACTION_RT:         return "RT";
         case INPUT_ACTION_ANY:        return "BUTTON";
         }
     }
@@ -542,16 +576,17 @@ const char *input_glyph_short_label(InputAction action)
 
 const char *input_inline_glyph(InputAction action, const char *kbd_text)
 {
-    static const char *const tokens[14] = {
+    static const char *const tokens[18] = {
         GLYPH_TOK_CONFIRM, GLYPH_TOK_BACK, GLYPH_TOK_EDIT, GLYPH_TOK_ALT,
         GLYPH_TOK_START, GLYPH_TOK_INFO, GLYPH_TOK_PAUSE,
         GLYPH_TOK_NAV, GLYPH_TOK_NAV_UD, GLYPH_TOK_NAV_LR,
         GLYPH_TOK_DPAD_UP, GLYPH_TOK_DPAD_DOWN,
-        GLYPH_TOK_DPAD_LEFT, GLYPH_TOK_DPAD_RIGHT
+        GLYPH_TOK_DPAD_LEFT, GLYPH_TOK_DPAD_RIGHT,
+        GLYPH_TOK_LB, GLYPH_TOK_RB, GLYPH_TOK_LT, GLYPH_TOK_RT
     };
 
     if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD &&
-        (int)action >= 0 && (int)action < 14)
+        (int)action >= 0 && (int)action < 18)
         return tokens[(int)action];
     return kbd_text ? kbd_text : input_glyph_label(action);
 }
@@ -887,6 +922,7 @@ static const unsigned char *race_mini_char(char ch)
     static const unsigned char m_E[5] = { 0x7, 0x4, 0x6, 0x4, 0x7 };
     static const unsigned char m_H[5] = { 0x5, 0x5, 0x7, 0x5, 0x5 };
     static const unsigned char m_K[5] = { 0x5, 0x6, 0x4, 0x6, 0x5 };
+    static const unsigned char m_L[5] = { 0x4, 0x4, 0x4, 0x4, 0x7 };
     static const unsigned char m_O[5] = { 0x2, 0x5, 0x5, 0x5, 0x2 };
     static const unsigned char m_P[5] = { 0x6, 0x5, 0x6, 0x4, 0x4 };
     static const unsigned char m_R[5] = { 0x6, 0x5, 0x6, 0x5, 0x5 };
@@ -894,6 +930,9 @@ static const unsigned char *race_mini_char(char ch)
     static const unsigned char m_T[5] = { 0x7, 0x2, 0x2, 0x2, 0x2 };
     static const unsigned char m_X[5] = { 0x5, 0x5, 0x2, 0x5, 0x5 };
     static const unsigned char m_Y[5] = { 0x5, 0x5, 0x2, 0x2, 0x2 };
+    static const unsigned char m_Z[5] = { 0x7, 0x1, 0x2, 0x4, 0x7 };
+    static const unsigned char m_1[5] = { 0x2, 0x6, 0x2, 0x2, 0x7 };
+    static const unsigned char m_2[5] = { 0x6, 0x1, 0x2, 0x4, 0x7 };
     static const unsigned char m_sp[5] = { 0, 0, 0, 0, 0 };
 
     if (ch >= 'a' && ch <= 'z')
@@ -901,9 +940,10 @@ static const unsigned char *race_mini_char(char ch)
     switch (ch) {
     case 'A': return m_A; case 'B': return m_B; case 'C': return m_C;
     case 'E': return m_E; case 'H': return m_H; case 'K': return m_K;
-    case 'O': return m_O; case 'P': return m_P; case 'R': return m_R;
-    case 'S': return m_S; case 'T': return m_T; case 'X': return m_X;
-    case 'Y': return m_Y; default: return m_sp;
+    case 'L': return m_L; case 'O': return m_O; case 'P': return m_P;
+    case 'R': return m_R; case 'S': return m_S; case 'T': return m_T;
+    case 'X': return m_X; case 'Y': return m_Y; case 'Z': return m_Z;
+    case '1': return m_1; case '2': return m_2; default: return m_sp;
     }
 }
 
@@ -973,6 +1013,26 @@ static const char *race_pill_label(InputAction action, PlatformGamepadType pad)
         if (pad == PLATFORM_GAMEPAD_NINTENDO)    return NULL; /* circle plus */
         return "STR";
     }
+    if (action == INPUT_ACTION_LB) {
+        if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "L1";
+        if (pad == PLATFORM_GAMEPAD_NINTENDO)    return "L";
+        return "LB";
+    }
+    if (action == INPUT_ACTION_RB) {
+        if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "R1";
+        if (pad == PLATFORM_GAMEPAD_NINTENDO)    return "R";
+        return "RB";
+    }
+    if (action == INPUT_ACTION_LT) {
+        if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "L2";
+        if (pad == PLATFORM_GAMEPAD_NINTENDO)    return "ZL";
+        return "LT";
+    }
+    if (action == INPUT_ACTION_RT) {
+        if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "R2";
+        if (pad == PLATFORM_GAMEPAD_NINTENDO)    return "ZR";
+        return "RT";
+    }
     return "BTN";
 }
 
@@ -998,7 +1058,12 @@ int measure_race_glyph(InputAction action)
     case INPUT_ACTION_INFO:
         if (pad == PLATFORM_GAMEPAD_NINTENDO)
             return 7;
-        else {
+        /* fall through */
+    case INPUT_ACTION_LB:
+    case INPUT_ACTION_RB:
+    case INPUT_ACTION_LT:
+    case INPUT_ACTION_RT:
+        {
             const char *lbl = race_pill_label(action, pad);
             int len = lbl ? (int)strlen(lbl) : 3;
             return len * 4 - 1 + 4; /* 2px pad each side */
@@ -1154,20 +1219,24 @@ int draw_race_glyph(unsigned char *buf, int stride, int buf_h, int x, int y,
     }
 }
 
-/* Matches joystick_actions[0..7] = {1=LEFT, 2=RIGHT, 3=UP, 4=DOWN, 5=BTN1, 6=BTN2, 7=BTN3, 8=BTN4}. */
+/* Matches joystick_actions[0..11] = {1=LEFT, 2=RIGHT, 3=UP, 4=DOWN, 5..8=FACE, 9..12=LB/RB/LT/RT}. */
 const char *input_gamepad_race_label(int joy_action)
 {
     PlatformGamepadType pad = platform_input_get_gamepad_type();
     switch (joy_action) {
-    case 0: return "NONE";
-    case 1: return "LEFT";
-    case 2: return "RIGHT";
-    case 3: return "UP";
-    case 4: return "DOWN";
-    case 5: return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "CROSS" : "A";
-    case 6: return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "CIRCLE" : "B";
-    case 7: return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "SQUARE" : "X";
-    case 8: return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "TRIANGLE" : "Y";
+    case 0:  return "NONE";
+    case 1:  return "LEFT";
+    case 2:  return "RIGHT";
+    case 3:  return "UP";
+    case 4:  return "DOWN";
+    case 5:  return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "CROSS" : "A";
+    case 6:  return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "CIRCLE" : "B";
+    case 7:  return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "SQUARE" : "X";
+    case 8:  return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "TRIANGLE" : "Y";
+    case 9:  return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "L1" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "L" : "LB");
+    case 10: return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "R1" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "R" : "RB");
+    case 11: return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "L2" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "ZL" : "LT");
+    case 12: return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "R2" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "ZR" : "RT");
     default: return "NONE";
     }
 }
@@ -1175,14 +1244,18 @@ const char *input_gamepad_race_label(int joy_action)
 const char *input_gamepad_race_glyph(int joy_action)
 {
     switch (joy_action) {
-    case 1: return GLYPH_TOK_DPAD_LEFT;
-    case 2: return GLYPH_TOK_DPAD_RIGHT;
-    case 3: return GLYPH_TOK_DPAD_UP;
-    case 4: return GLYPH_TOK_DPAD_DOWN;
-    case 5: return GLYPH_TOK_CONFIRM;
-    case 6: return GLYPH_TOK_BACK;
-    case 7: return GLYPH_TOK_EDIT;
-    case 8: return GLYPH_TOK_ALT;
+    case 1:  return GLYPH_TOK_DPAD_LEFT;
+    case 2:  return GLYPH_TOK_DPAD_RIGHT;
+    case 3:  return GLYPH_TOK_DPAD_UP;
+    case 4:  return GLYPH_TOK_DPAD_DOWN;
+    case 5:  return GLYPH_TOK_CONFIRM;
+    case 6:  return GLYPH_TOK_BACK;
+    case 7:  return GLYPH_TOK_EDIT;
+    case 8:  return GLYPH_TOK_ALT;
+    case 9:  return GLYPH_TOK_LB;
+    case 10: return GLYPH_TOK_RB;
+    case 11: return GLYPH_TOK_LT;
+    case 12: return GLYPH_TOK_RT;
     default: return "NONE";
     }
 }

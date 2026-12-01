@@ -85,6 +85,10 @@ void show_race_key_definitions(void)
     strcpy(race_joystick_names[joystick_actions[5]], ".....BUTTON 2");
     strcpy(race_joystick_names[joystick_actions[6]], ".....BUTTON 3");
     strcpy(race_joystick_names[joystick_actions[7]], ".....BUTTON 4");
+    strcpy(race_joystick_names[joystick_actions[8]], "...........LB");
+    strcpy(race_joystick_names[joystick_actions[9]], "...........RB");
+    strcpy(race_joystick_names[joystick_actions[10]], "...........LT");
+    strcpy(race_joystick_names[joystick_actions[11]], "...........RT");
     strcpy(race_keyboard_names[1], "..........ESC");
     strcpy(race_keyboard_names[2], "............1");
     strcpy(race_keyboard_names[3], "............2");

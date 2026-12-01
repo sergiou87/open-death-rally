@@ -55,7 +55,7 @@ struct RaceState {
 extern struct RaceCarVisual race_cars[];
 extern float model_damage_factors[7];
 extern char race_keyboard_names[256][15];
-extern char race_joystick_names[9][15];
+extern char race_joystick_names[13][15];
 extern unsigned char race_saved_screen[64000];
 void prepare_race_cars(void);
 extern struct RaceState race_states[4];

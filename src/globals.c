@@ -98,7 +98,7 @@ int rocket_frame = 0;
 /* Joystick and keyboard state */
 unsigned char joystick_wait_active = 0;
 unsigned char joystick_cancel_action = 0;
-unsigned char joystick_actions[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+unsigned char joystick_actions[12] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 };
 
 /* Network, UART, and IPX state */
 int network_port_latch = 0;

@@ -55,7 +55,7 @@ extern unsigned char keyboard_shift_ascii_map[212];
 void poll_joystick_keys(void);
 extern unsigned char joystick_wait_active;
 extern unsigned char joystick_cancel_action;
-extern unsigned char joystick_actions[8];
+extern unsigned char joystick_actions[12];
 unsigned char wait_joystick_action(void);
 extern unsigned char cheat_history[15];
 extern int race_cheat_override;
