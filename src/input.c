@@ -10,13 +10,58 @@ void calibrate_joystick(void)
     }
 }
 
+#define STICK_BIT_LEFT  0x01
+#define STICK_BIT_RIGHT 0x02
+#define STICK_BIT_UP    0x04
+#define STICK_BIT_DOWN  0x08
+#define STICK_BIT_BTN1  0x10
+#define STICK_BIT_BTN2  0x20
+#define STICK_BIT_BTN3  0x40
+#define STICK_BIT_BTN4  0x80
+
+static unsigned char g_prev_stick_mask = 0;
+
+/* Poll gamepad directions/buttons and return only newly pressed bits (rising edge).
+ * Held inputs are ignored until physically released so menus never auto-repeat. */
+static unsigned char poll_stick_rising_edge(void)
+{
+    unsigned char cur = 0;
+    unsigned char rising;
+    int buttons;
+
+    read_joystick();
+    if (joystick_center_x - 50 > joystick_raw_x) cur |= STICK_BIT_LEFT;
+    if (joystick_center_x + 50 < joystick_raw_x) cur |= STICK_BIT_RIGHT;
+    if (joystick_center_y - 50 > joystick_raw_y) cur |= STICK_BIT_UP;
+    if (joystick_center_y + 50 < joystick_raw_y) cur |= STICK_BIT_DOWN;
+    buttons = inp(GAMEPORT_IO);
+    if (!(buttons & GAMEPORT_BUTTON_1)) cur |= STICK_BIT_BTN1;
+    if (!(buttons & GAMEPORT_BUTTON_2)) cur |= STICK_BIT_BTN2;
+    if (!(buttons & GAMEPORT_BUTTON_3)) cur |= STICK_BIT_BTN3;
+    if (!(buttons & GAMEPORT_BUTTON_4)) cur |= STICK_BIT_BTN4;
+
+    rising = (unsigned char)(cur & (unsigned char)~g_prev_stick_mask);
+    g_prev_stick_mask = cur;
+    return joystick_wait_active ? 0 : rising;
+}
+
+static unsigned char stick_rising_to_scan(unsigned char rising)
+{
+    if (rising & STICK_BIT_BTN2)  return 1;
+    if (rising & STICK_BIT_BTN1)  return 0x1c;
+    if (rising & STICK_BIT_DOWN)  return 0xd0;
+    if (rising & STICK_BIT_UP)    return 0xc8;
+    if (rising & STICK_BIT_RIGHT) return 0xcd;
+    if (rising & STICK_BIT_LEFT)  return 0xcb;
+    return 0;
+}
+
 int read_key_pair(void)
 {
     unsigned char scan;
     unsigned char stick;
     unsigned char ascii;
     int pair;
-    int now;
 
     scan = get_buffered_scan_code();
     ascii = get_buffered_ascii_code();
@@ -39,58 +84,10 @@ int read_key_pair(void)
     }
     pair = (ascii << 8) + scan;
     if (joystick_enabled > 0) {
-        read_joystick();
-    }
-    if (joystick_enabled > 0) {
-        now = (int)platform_bios_ticks();
-        if (!joystick_pair_key_time) {
-            joystick_pair_key_time = now - 10;
+        stick = stick_rising_to_scan(poll_stick_rising_edge());
+        if (stick) {
+            pair = (pair & 0xff00) + stick;
         }
-        if (!joystick_pair_poll_time) {
-            joystick_pair_poll_time = now - 10;
-        }
-        stick = 0;
-        if (!joystick_wait_active) {
-            if (joystick_center_x - 50 > joystick_raw_x) {
-                stick = 0xcb;
-            }
-            if (joystick_center_x + 50 < joystick_raw_x) {
-                stick = 0xcd;
-            }
-            if (joystick_center_y - 50 > joystick_raw_y) {
-                stick = 0xc8;
-            }
-            if (joystick_center_y + 50 < joystick_raw_y) {
-                stick = 0xd0;
-            }
-            if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_1)) {
-                stick = 0x1c;
-            }
-            if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_2)) {
-                stick = 1;
-            }
-        }
-        if (now >= joystick_repeat_until) {
-            if (stick) {
-                if (now - joystick_pair_key_time >= 4 && now - joystick_pair_poll_time < 4) {
-                    joystick_repeat_until = now + 7;
-                }
-                pair &= 0xff00;
-                joystick_pair_key_time = now;
-                pair += stick;
-            } else {
-                joystick_pair_key_time = now - 4;
-            }
-        } else {
-            if (stick) {
-                joystick_pair_key_time = now;
-                pair &= 0xff00;
-            } else {
-                joystick_repeat_until = now;
-                joystick_pair_key_time = now - 4;
-            }
-        }
-        joystick_pair_poll_time = now;
     }
     return pair;
 }
@@ -98,7 +95,6 @@ int read_key_pair(void)
 unsigned char read_key(void)
 {
     unsigned char key, stick;
-    int now;
 
     key = get_buffered_scan_code();
     if (input_recording) {
@@ -116,57 +112,9 @@ unsigned char read_key(void)
         key = 0x1c;
     }
     if (joystick_enabled > 0) {
-        read_joystick();
-    }
-    if (joystick_enabled > 0) {
-        now = (int)platform_bios_ticks();
-        if (!joystick_raw_key_time) {
-            joystick_raw_key_time = now - 10;
-        }
-        if (!joystick_raw_poll_time) {
-            joystick_raw_poll_time = now - 10;
-        }
-        stick = 0;
-        if (!joystick_wait_active) {
-            if (joystick_center_x - 50 > joystick_raw_x) {
-                stick = 0xcb;
-            }
-            if (joystick_center_x + 50 < joystick_raw_x) {
-                stick = 0xcd;
-            }
-            if (joystick_center_y - 50 > joystick_raw_y) {
-                stick = 0xc8;
-            }
-            if (joystick_center_y + 50 < joystick_raw_y) {
-                stick = 0xd0;
-            }
-            if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_1)) {
-                stick = 0x1c;
-            }
-            if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_2)) {
-                stick = 1;
-            }
-        }
-        if (now >= joystick_repeat_until) {
-            if (stick) {
-                if (now - joystick_raw_key_time >= 4 && now - joystick_raw_poll_time < 4) {
-                    joystick_repeat_until = now + 7;
-                }
-                joystick_raw_key_time = now;
-                key = stick;
-            } else {
-                joystick_raw_key_time = now - 4;
-            }
-            joystick_raw_poll_time = now;
-        } else {
-            if (stick) {
-                joystick_raw_key_time = now;
-                key = 0;
-            } else {
-                joystick_repeat_until = now;
-                joystick_raw_key_time = now - 4;
-            }
-            joystick_raw_poll_time = now;
+        stick = stick_rising_to_scan(poll_stick_rising_edge());
+        if (stick) {
+            key = stick;
         }
     }
     return key;
@@ -175,8 +123,7 @@ unsigned char read_key(void)
 
 unsigned char read_extended_key(void)
 {
-    unsigned char key, stick;
-    int now;
+    unsigned char key, rising, stick;
 
     key = get_buffered_ascii_code();
     if (input_recording) {
@@ -194,51 +141,14 @@ unsigned char read_extended_key(void)
         key = 0x0d;
     }
     if (joystick_enabled > 0) {
-        read_joystick();
-    }
-    if (joystick_enabled > 0) {
-        now = (int)platform_bios_ticks();
-        if (!joystick_ascii_key_time) {
-            joystick_ascii_key_time = now - 10;
-        }
-        if (!joystick_ascii_poll_time) {
-            joystick_ascii_poll_time = now - 10;
-        }
+        rising = poll_stick_rising_edge();
         stick = 0;
-        if (!joystick_wait_active) {
-            if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_1)) {
-                stick = 0x0d;
-            }
-            if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_2)) {
-                stick = 0x1b;
-            }
-            if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_3)) {
-                stick = 0x0d;
-            }
-            if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_4)) {
-                stick = 0x1b;
-            }
-        }
-        if (now >= joystick_repeat_until) {
-            if (stick) {
-                if (now - joystick_ascii_key_time >= 4 && now - joystick_ascii_poll_time < 4) {
-                    joystick_repeat_until = now + 7;
-                }
-                joystick_ascii_key_time = now;
-                key = stick;
-            } else {
-                joystick_ascii_key_time = now - 4;
-            }
-            joystick_ascii_poll_time = now;
-        } else {
-            if (stick) {
-                joystick_ascii_key_time = now;
-                key = 0;
-            } else {
-                joystick_repeat_until = now;
-                joystick_ascii_key_time = now - 4;
-            }
-            joystick_ascii_poll_time = now;
+        if (rising & (STICK_BIT_BTN1 | STICK_BIT_BTN3))
+            stick = 0x0d;
+        else if (rising & (STICK_BIT_BTN2 | STICK_BIT_BTN4))
+            stick = 0x1b;
+        if (stick) {
+            key = stick;
         }
     }
     return key;
@@ -247,31 +157,4 @@ unsigned char read_extended_key(void)
 void poll_joystick_keys(void)
 {
     platform_pump_events();
-    if (joystick_enabled > 0) {
-        read_joystick();
-        if (joystick_center_x - 50 > joystick_raw_x) {
-            keyboard_state[KEY_LEFT] = 1;
-        }
-        if (joystick_center_x + 50 < joystick_raw_x) {
-            keyboard_state[KEY_RIGHT] = 1;
-        }
-        if (joystick_center_y - 50 > joystick_raw_y) {
-            keyboard_state[KEY_UP] = 1;
-        }
-        if (joystick_center_y + 50 < joystick_raw_y) {
-            keyboard_state[KEY_DOWN] = 1;
-        }
-        if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_1)) {
-            keyboard_state[KEY_ENTER] = 1;
-        }
-        if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_2)) {
-            keyboard_state[KEY_ENTER] = 1;
-        }
-        if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_3)) {
-            keyboard_state[KEY_ENTER] = 1;
-        }
-        if (!(inp(GAMEPORT_IO) & GAMEPORT_BUTTON_4)) {
-            keyboard_state[KEY_ENTER] = 1;
-        }
-    }
 }

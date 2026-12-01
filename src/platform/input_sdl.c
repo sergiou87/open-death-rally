@@ -346,6 +346,8 @@ void platform_input_handle_event(const void *sdl_event)
     const SDL_Event *ev = (const SDL_Event *)sdl_event;
 
     if (ev->type == SDL_KEYDOWN) {
+        if (ev->key.repeat)
+            return;
         unsigned char dos = sdl_scancode_to_dos(ev->key.keysym.scancode);
         g_last_input_method = PLATFORM_INPUT_KEYBOARD;
         if (dos) {

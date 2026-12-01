@@ -225,6 +225,7 @@ void run_picture_explosion(int mode)
     play_sound_effect(5, 17, 0, MIXER_FULL_VOLUME, 0x28000, MIXER_PAN_CENTER);
     for (j = 0; j < 256; ++j)
         keyboard_state[j] = 0;
+    platform_input_clear_buttons();
     pressed = 0;
     particle_settled_count = 0;
     done = 0;
@@ -236,9 +237,20 @@ void run_picture_explosion(int mode)
             }
             if (mode == 0)
                 poll_joystick_keys();
-            if (mode == 0)
+            if (mode == 0) {
                 for (i = 0; i < 256; ++i)
                     pressed += keyboard_state[i];
+                if (platform_input_consume_button(PLATFORM_BTN_A) ||
+                    platform_input_consume_button(PLATFORM_BTN_START)) {
+                    pressed = 1;
+                    if (race_quit_state == -1)
+                        race_quit_state = 1;
+                }
+                if (platform_input_consume_button(PLATFORM_BTN_B)) {
+                    if (race_quit_state == -1)
+                        pressed = 1;
+                }
+            }
             if (mode == 1 && consume_network_marker(99))
                 pressed = mode;
             if (mode == 1 && consume_network_marker(98)) {
