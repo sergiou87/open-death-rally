@@ -16,10 +16,10 @@
 
 static void set_menu_idle_labels(void)
 {
-    strcpy(menu_labels[2][0], "Host Game");
-    strcpy(menu_labels[2][1], "Join LAN Game");
-    strcpy(menu_labels[2][2], "Join By IP");
-    strcpy(menu_labels[2][3], "Split Screen");
+    strcpy(menu_labels[2][0], "Local Game");
+    strcpy(menu_labels[2][1], "Host Game");
+    strcpy(menu_labels[2][2], "Join LAN Game");
+    strcpy(menu_labels[2][3], "Join By IP");
     strcpy(menu_labels[2][4], "Previous Menu");
     menu_item_enabled[2][0] = 1;
     menu_item_enabled[2][1] = 1;
@@ -33,8 +33,8 @@ static void set_menu_active_game_labels(void)
 {
     strcpy(menu_labels[2][0], "Continue Current Game");
     strcpy(menu_labels[2][1], "Abort Current Game");
-    strcpy(menu_labels[2][2], "Join By IP");
-    strcpy(menu_labels[2][3], "Split Screen");
+    strcpy(menu_labels[2][2], "Join LAN Game");
+    strcpy(menu_labels[2][3], "Join By IP");
     strcpy(menu_labels[2][4], "Previous Menu");
     menu_item_enabled[2][0] = 1;
     menu_item_enabled[2][1] = 1;
@@ -334,6 +334,15 @@ void run_multiplayer_menu(int choice)
                 enter_shop();
                 racing_menu_reveal_pending = 1;
             } else {
+                run_split_screen_menu();
+                racing_menu_reveal_pending = 1;
+            }
+            break;
+
+        case 1:
+            if (strcmp(menu_labels[2][1], "Abort Current Game") == 0) {
+                abort_active_game();
+            } else {
                 if (!ensure_driver_profile()) {
                     racing_menu_reveal_pending = 1;
                     break;
@@ -355,30 +364,26 @@ void run_multiplayer_menu(int choice)
             }
             break;
 
-        case 1:
-            if (strcmp(menu_labels[2][1], "Abort Current Game") == 0) {
-                abort_active_game();
-            } else {
-                if (!ensure_driver_profile()) {
-                    racing_menu_reveal_pending = 1;
-                    break;
-                }
-                network_io_mode = 2;
-                network_port_latch = 0;
-                if (!net_udp_start_lan_client(DR_UDP_DEFAULT_PORT)) {
-                    show_connection_error(0);
-                    network_io_mode = 0;
-                    break;
-                }
-                multiplayer_enabled = 1;
-                join_network_game();
-                if (strcmp(menu_labels[2][0], "Continue Current Game") != 0) {
-                    initialize_multiplayer_menu();
-                }
+        case 2:
+            if (!ensure_driver_profile()) {
+                racing_menu_reveal_pending = 1;
+                break;
+            }
+            network_io_mode = 2;
+            network_port_latch = 0;
+            if (!net_udp_start_lan_client(DR_UDP_DEFAULT_PORT)) {
+                show_connection_error(0);
+                network_io_mode = 0;
+                break;
+            }
+            multiplayer_enabled = 1;
+            join_network_game();
+            if (strcmp(menu_labels[2][0], "Continue Current Game") != 0) {
+                initialize_multiplayer_menu();
             }
             break;
 
-        case 2:
+        case 3:
             if (!ensure_driver_profile()) {
                 racing_menu_reveal_pending = 1;
                 break;
@@ -398,11 +403,6 @@ void run_multiplayer_menu(int choice)
             if (strcmp(menu_labels[2][0], "Continue Current Game") != 0) {
                 initialize_multiplayer_menu();
             }
-            break;
-
-        case 3:
-            run_split_screen_menu();
-            racing_menu_reveal_pending = 1;
             break;
 
         case 4:

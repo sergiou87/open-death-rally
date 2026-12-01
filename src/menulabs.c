@@ -25,10 +25,10 @@ char menu_labels[9][9][50] = {
         ""
     },
     {
+        "Local Game",
         "Host Game",
         "Join LAN Game",
         "Join By IP",
-        "Split Screen",
         "Previous Menu",
         "",
         "",
