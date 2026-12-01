@@ -5,6 +5,7 @@
 #include <string.h>
 
 extern unsigned char *race_frame_buffer;
+extern int viewport_height;
 
 static void sort_triangle_vertices(int x1, int y1, int s1,
                                    int x2, int y2, int s2,
@@ -81,9 +82,9 @@ void draw_solid_triangle(int color, int y3, int x3,
         ty[0] = 0;
         if (ty[1] <= 0) return;
     }
-    if (ty[1] > 200) {
-        ty[1] = 200;
-        if (ty[0] >= 200) return;
+    if (ty[1] > viewport_height) {
+        ty[1] = viewport_height;
+        if (ty[0] >= viewport_height) return;
     }
     if (ty[0] == ty[1]) return;
 
@@ -138,9 +139,9 @@ void draw_shaded_triangle(int shade3, int y3, int x3,
         ty[0] = 0;
         if (ty[1] <= 0) return;
     }
-    if (ty[1] > 200) {
-        ty[1] = 200;
-        if (ty[0] >= 200) return;
+    if (ty[1] > viewport_height) {
+        ty[1] = viewport_height;
+        if (ty[0] >= viewport_height) return;
     }
     if (ty[0] == ty[1]) return;
 
@@ -199,9 +200,9 @@ void draw_shadow_triangle(const unsigned char *table, int y3, int x3,
         ty[0] = 0;
         if (ty[1] <= 0) return;
     }
-    if (ty[1] > 200) {
-        ty[1] = 200;
-        if (ty[0] >= 200) return;
+    if (ty[1] > viewport_height) {
+        ty[1] = viewport_height;
+        if (ty[0] >= viewport_height) return;
     }
     if (ty[0] == ty[1]) return;
 

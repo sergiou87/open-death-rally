@@ -127,6 +127,8 @@ extern int reverse_track;
 extern int track_decorations_enabled;
 extern int viewport_width;
 extern int viewport_half_width;
+extern int viewport_height;
+extern int viewport_half_height;
 extern int hud_panel_width;
 extern int horizon_view_enabled;
 extern int race_music_enabled;
@@ -419,7 +421,7 @@ void run_race(int player_index, int car_count)
     vai_buffer = allocate_memory(vai_width * vai_height);
     lr1_buffer = allocate_memory(lr1_width * lr1_height);
     track_scene_textures = allocate_memory(0x5f370);
-    race_frame_buffer = (unsigned char *)allocate_memory(0x19400) + 0x200;
+    race_frame_buffer = (unsigned char *)allocate_memory(512 * 440 + 0x200) + 0x200;
     race_car_graphics = allocate_memory(0x96000);
     flash_graphic = allocate_memory(0x4b000);
     lamp_graphic = allocate_memory(0x3840);
@@ -489,9 +491,10 @@ void run_race(int player_index, int car_count)
     prepare_race_positions();
     initialize_race_runtime();
     if (split_screen_active) {
-        viewport_width = 256;
-        viewport_half_width = 128;
-        hud_panel_width = 64;
+        split_screen_prepare_race();
+        split_screen_get_viewport_dims(&viewport_width, &viewport_height, &hud_panel_width);
+        viewport_half_width = viewport_width >> 1;
+        viewport_half_height = viewport_height >> 1;
         race_hud_minimized = 1;
     }
     play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25), 0, 0x10000, 0x28000, 0x8000);
@@ -846,9 +849,9 @@ void run_race(int player_index, int car_count)
             int vp;
             int vp_count = split_screen_viewport_count();
 
-            viewport_width = 256;
-            viewport_half_width = 128;
-            hud_panel_width = 64;
+            split_screen_get_viewport_dims(&viewport_width, &viewport_height, &hud_panel_width);
+            viewport_half_width = viewport_width >> 1;
+            viewport_half_height = viewport_height >> 1;
 
             for (vp = 0; vp < vp_count; ++vp) {
                 split_screen_rendering_viewport = vp;
@@ -865,7 +868,7 @@ void run_race(int player_index, int car_count)
                                 (viewport_width >> 2) + 1);
                     track_palette_count += 512;
                     track_render_index += mask_width;
-                } while (track_palette_count < 200 * 512);
+                } while (track_palette_count < viewport_height * 512);
                 if (!multiplayer_enabled)
                     draw_track_obstacles();
                 network_racer = 0;
@@ -897,9 +900,8 @@ void run_race(int player_index, int car_count)
                 update_pickup_labels();
                 if (race_elapsed_ticks < 290)
                     draw_lamp_overlay();
-                if (vp == 0) {
+                if (vp_count == 1) {
                     draw_race_hud();
-                    split_screen_blit_sidebar();
                 }
                 network_racer = 0;
                 if (race_car_count > 0) do {

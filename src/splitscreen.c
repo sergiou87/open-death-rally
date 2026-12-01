@@ -178,12 +178,30 @@ int split_screen_racer_difficulty(int racer)
 
 int split_screen_fb_width(void)
 {
-    return (split_screen_viewport_count() <= 1) ? 320 : 576;
+    return 640;
 }
 
 int split_screen_fb_height(void)
 {
-    return (split_screen_viewport_count() > 2) ? 400 : 200;
+    return 400;
+}
+
+void split_screen_get_viewport_dims(int *w, int *h, int *hud_w)
+{
+    int vp_count = split_screen_viewport_count();
+    if (vp_count <= 1) {
+        *w = 256;
+        *h = 200;
+        *hud_w = 64;
+    } else if (vp_count == 2) {
+        *w = 320;
+        *h = (split_screen_player_count > 2) ? 340 : 364;
+        *hud_w = 0;
+    } else {
+        *w = 320;
+        *h = 200;
+        *hud_w = 0;
+    }
 }
 
 void split_screen_enter_video_mode(void)
@@ -370,151 +388,522 @@ void split_screen_save_camera(int player_index)
     g_cameras[player_index].lead_steps = camera_lead_steps;
 }
 
-static void draw_small_text_to_fb(unsigned char *fb, int stride, int x, int y, const char *text)
+/* --- 640x400 Split-Screen Palette, Minimap & HUD Rendering --- */
+
+#define MINIMAP_MAX_W 292
+#define MINIMAP_MAX_H 96
+
+struct SplitHudColors {
+    unsigned char bg_dark;
+    unsigned char bg_card;
+    unsigned char divider;
+    unsigned char border;
+    unsigned char bar_bg;
+    unsigned char white;
+    unsigned char gold;
+    unsigned char hp_green;
+    unsigned char hp_yellow;
+    unsigned char hp_red;
+    unsigned char player[SPLIT_SCREEN_MAX_PLAYERS];
+};
+
+static struct SplitHudColors g_hud_cols;
+static unsigned char g_minimap_buf[MINIMAP_MAX_W * MINIMAP_MAX_H];
+static int g_minimap_w = 0;
+static int g_minimap_h = 0;
+
+static unsigned char find_nearest_race_pal(int r8, int g8, int b8)
 {
-    /* Reuse draw_small_text into a scratch row inside race_frame_buffer?
-     * Even simpler: draw directly onto race_frame_buffer before blitting,
-     * or copy pixels from small_font_graphics if needed. */
-    (void)fb;
-    (void)stride;
-    (void)x;
-    (void)y;
-    (void)text;
+    int best = 0;
+    int best_dist = 0x7fffffff;
+    int i;
+
+    for (i = 0; i < 256; ++i) {
+        int pr = ((int)track_palette[i * 3 + 0] << 2) | ((int)track_palette[i * 3 + 0] >> 4);
+        int pg = ((int)track_palette[i * 3 + 1] << 2) | ((int)track_palette[i * 3 + 1] >> 4);
+        int pb = ((int)track_palette[i * 3 + 2] << 2) | ((int)track_palette[i * 3 + 2] >> 4);
+        int dr = pr - r8;
+        int dg = pg - g8;
+        int db = pb - b8;
+        int dist = dr * dr + dg * dg + db * db;
+        if (dist < best_dist) {
+            best_dist = dist;
+            best = i;
+        }
+    }
+    return (unsigned char)best;
+}
+
+void split_screen_prepare_race(void)
+{
+    int r, y, x;
+
+    g_hud_cols.bg_dark   = find_nearest_race_pal(16, 18, 24);
+    g_hud_cols.bg_card   = find_nearest_race_pal(26, 30, 38);
+    g_hud_cols.divider   = find_nearest_race_pal(6, 8, 10);
+    g_hud_cols.border    = find_nearest_race_pal(76, 84, 98);
+    g_hud_cols.bar_bg    = find_nearest_race_pal(44, 48, 58);
+    g_hud_cols.white     = find_nearest_race_pal(240, 240, 245);
+    g_hud_cols.gold      = find_nearest_race_pal(245, 200, 65);
+    g_hud_cols.hp_green  = find_nearest_race_pal(55, 210, 80);
+    g_hud_cols.hp_yellow = find_nearest_race_pal(235, 195, 45);
+    g_hud_cols.hp_red    = find_nearest_race_pal(225, 55, 55);
+
+    for (r = 0; r < SPLIT_SCREEN_MAX_PLAYERS; ++r) {
+        /* Car color ramp in race palette is [15 + r*10 .. 24 + r*10], bright end at 23 + r*10 */
+        g_hud_cols.player[r] = (unsigned char)(23 + r * 10);
+    }
+
+    /* Pre-downsample track_image into aspect-preserving minimap buffer */
+    g_minimap_w = 0;
+    g_minimap_h = 0;
+    if (track_image && mask_width > 0 && mask_height > 0) {
+        float sx = (float)MINIMAP_MAX_W / (float)mask_width;
+        float sy = (float)MINIMAP_MAX_H / (float)mask_height;
+        float sc = (sx < sy) ? sx : sy;
+        g_minimap_w = (int)((float)mask_width * sc + 0.5f);
+        g_minimap_h = (int)((float)mask_height * sc + 0.5f);
+        if (g_minimap_w < 1) g_minimap_w = 1;
+        if (g_minimap_h < 1) g_minimap_h = 1;
+        if (g_minimap_w > MINIMAP_MAX_W) g_minimap_w = MINIMAP_MAX_W;
+        if (g_minimap_h > MINIMAP_MAX_H) g_minimap_h = MINIMAP_MAX_H;
+
+        for (y = 0; y < g_minimap_h; ++y) {
+            int src_y = (y * mask_height) / g_minimap_h;
+            const unsigned char *src_row = track_image + src_y * mask_width;
+            unsigned char *dst_row = g_minimap_buf + y * g_minimap_w;
+            for (x = 0; x < g_minimap_w; ++x) {
+                int src_x = (x * mask_width) / g_minimap_w;
+                dst_row[x] = src_row[src_x];
+            }
+        }
+    }
+}
+
+static void fb_fill_rect(int x, int y, int w, int h, unsigned char color)
+{
+    int r;
+    if (x < 0) { w += x; x = 0; }
+    if (y < 0) { h += y; y = 0; }
+    if (x + w > 640) w = 640 - x;
+    if (y + h > 400) h = 400 - y;
+    if (w <= 0 || h <= 0) return;
+    for (r = 0; r < h; ++r)
+        memset(VGA_FRAMEBUFFER + (y + r) * 640 + x, color, (size_t)w);
+}
+
+static void fb_draw_border(int x, int y, int w, int h, unsigned char color)
+{
+    fb_fill_rect(x, y, w, 1, color);
+    fb_fill_rect(x, y + h - 1, w, 1, color);
+    fb_fill_rect(x, y, 1, h, color);
+    fb_fill_rect(x + w - 1, y, 1, h, color);
+}
+
+static void fb_draw_small_text(int x, int y, const char *text, unsigned char tint, int use_tint)
+{
+    int cx = x;
+    const unsigned char *p = (const unsigned char *)text;
+
+    while (*p) {
+        int ch = *p++;
+        if (ch >= 32 && ch < 128) {
+            const unsigned char *glyph = &small_font_graphics[36 * (ch - 32)];
+            int dy, dx;
+            for (dy = 0; dy < 6; ++dy) {
+                int py = y + dy;
+                if (py < 0 || py >= 400) continue;
+                for (dx = 0; dx < 6; ++dx) {
+                    int px = cx + dx;
+                    unsigned char v = glyph[dy * 6 + dx];
+                    if (v != 0 && px >= 0 && px < 640) {
+                        if (use_tint) {
+                            /* Preserve dark outline/shadow pixels; tint bright foreground pixels */
+                            int br = track_palette[v * 3 + 0];
+                            int bg = track_palette[v * 3 + 1];
+                            int bb = track_palette[v * 3 + 2];
+                            int mx = br > bg ? (br > bb ? br : bb) : (bg > bb ? bg : bb);
+                            VGA_FRAMEBUFFER[py * 640 + px] = (mx > 22) ? tint : v;
+                        } else {
+                            VGA_FRAMEBUFFER[py * 640 + px] = v;
+                        }
+                    }
+                }
+            }
+        }
+        cx += 6;
+    }
+}
+
+static void fb_draw_other_pos(int x, int y, int pos)
+{
+    const unsigned char *src;
+    int dy, dx;
+
+    if (pos < 1) pos = 1;
+    if (pos > 4) pos = 4;
+    src = other_number_graphics + ((pos - 1) * 7) * 576;
+    for (dy = 0; dy < 24; ++dy) {
+        int py = y + dy;
+        if (py < 0 || py >= 400) continue;
+        for (dx = 0; dx < 24; ++dx) {
+            int px = x + dx;
+            unsigned char v = src[dy * 24 + dx];
+            if (v != 0 && px >= 0 && px < 640)
+                VGA_FRAMEBUFFER[py * 640 + px] = v;
+        }
+    }
+}
+
+static void fb_draw_smallbar(int dst_x, int dst_y, int racer)
+{
+    int saved_racer = current_racer;
+    int row, col;
+
+    current_racer = racer;
+    for (row = 0; row < 32; ++row)
+        memset(race_frame_buffer + row * 512 + 96, 0, 64);
+    draw_race_hud_status();
+    current_racer = saved_racer;
+
+    fb_fill_rect(dst_x, dst_y, 64, 32, g_hud_cols.divider);
+    for (row = 0; row < 32; ++row) {
+        int py = dst_y + row;
+        const unsigned char *src = race_frame_buffer + row * 512 + 96;
+        if (py < 0 || py >= 400) continue;
+        for (col = 0; col < 64; ++col) {
+            int px = dst_x + col;
+            if (src[col] != 0 && px >= 0 && px < 640)
+                VGA_FRAMEBUFFER[py * 640 + px] = src[col];
+        }
+    }
+}
+
+static unsigned char hp_color_for_pct(int pct)
+{
+    if (pct > 55) return g_hud_cols.hp_green;
+    if (pct > 25) return g_hud_cols.hp_yellow;
+    return g_hud_cols.hp_red;
+}
+
+static int racer_hp_pct(int racer)
+{
+    int pct = (race_cars[racer].damage * 100) / 0x19000;
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    return pct;
+}
+
+static void draw_2p_top_hud(int dst_x, int orig, int racer)
+{
+    char buf[32];
+    int pos = network_race_cars[racer].race_position;
+    int lap = network_race_cars[racer].lap;
+    float ratio;
+    int bar_w = 110;
+    int fill_w;
+    unsigned char pcol = g_hud_cols.player[racer & 3];
+
+    if (lap < 1) lap = 1;
+    if (lap > race_lap_count) lap = race_lap_count;
+
+    fb_fill_rect(dst_x, 0, 320, 36, g_hud_cols.bg_dark);
+    fb_fill_rect(dst_x, 35, 320, 1, g_hud_cols.border);
+
+    /* Left: native 64x32 SMALLBAR with player-color frame */
+    fb_draw_smallbar(dst_x + 4, 2, racer);
+    fb_draw_border(dst_x + 3, 1, 66, 34, pcol);
+
+    /* Middle: Name, Lap, Speed bar */
+    snprintf(buf, sizeof(buf), "P%d %.10s", orig + 1, race_cars[racer].name);
+    fb_draw_small_text(dst_x + 76, 5, buf, pcol, 1);
+
+    snprintf(buf, sizeof(buf), "LAP %d/%d", lap, race_lap_count);
+    fb_draw_small_text(dst_x + 76, 15, buf, g_hud_cols.white, 0);
+
+    fb_draw_small_text(dst_x + 76, 25, "SPD", g_hud_cols.white, 0);
+    fb_fill_rect(dst_x + 100, 25, bar_w, 6, g_hud_cols.bar_bg);
+    ratio = (race_cars[racer].max_speed > 0.01f)
+        ? (network_race_cars[racer].speed / race_cars[racer].max_speed)
+        : 0.0f;
+    if (ratio < 0.0f) ratio = -ratio;
+    if (ratio > 1.0f) ratio = 1.0f;
+    fill_w = (int)(ratio * (float)bar_w + 0.5f);
+    if (fill_w > 0) {
+        int green_end = (bar_w * 60) / 100;
+        int yellow_end = (bar_w * 85) / 100;
+        int g_w = fill_w < green_end ? fill_w : green_end;
+        fb_fill_rect(dst_x + 100, 25, g_w, 6, g_hud_cols.hp_green);
+        if (fill_w > green_end) {
+            int y_w = (fill_w < yellow_end ? fill_w : yellow_end) - green_end;
+            fb_fill_rect(dst_x + 100 + green_end, 25, y_w, 6, g_hud_cols.hp_yellow);
+        }
+        if (fill_w > yellow_end) {
+            int r_w = fill_w - yellow_end;
+            fb_fill_rect(dst_x + 100 + yellow_end, 25, r_w, 6, g_hud_cols.hp_red);
+        }
+    }
+
+    /* Right: native 24x24 metallic position numeral */
+    fb_fill_rect(dst_x + 286, 5, 26, 26, g_hud_cols.bg_card);
+    fb_draw_border(dst_x + 286, 5, 26, 26, g_hud_cols.border);
+    fb_draw_other_pos(dst_x + 287, 6, pos);
+}
+
+static void draw_quadrant_corner_hud(int dst_x, int dst_y, int orig, int racer)
+{
+    char buf[32];
+    int pos = network_race_cars[racer].race_position;
+    int lap = network_race_cars[racer].lap;
+    unsigned char pcol = g_hud_cols.player[racer & 3];
+    int pill_x = dst_x + 214;
+    int pill_y = dst_y + 2;
+
+    if (lap < 1) lap = 1;
+    if (lap > race_lap_count) lap = race_lap_count;
+
+    /* Top-left: native 64x32 SMALLBAR with player-colored border */
+    fb_draw_smallbar(dst_x + 3, dst_y + 3, racer);
+    fb_draw_border(dst_x + 2, dst_y + 2, 66, 34, pcol);
+
+    /* Top-right: compact Name + Lap + native metallic Position pill */
+    fb_fill_rect(pill_x, pill_y, 104, 28, g_hud_cols.bg_dark);
+    fb_draw_border(pill_x, pill_y, 104, 28, g_hud_cols.border);
+    fb_fill_rect(pill_x + 1, pill_y + 1, 2, 26, pcol);
+
+    snprintf(buf, sizeof(buf), "P%d %.9s", orig + 1, race_cars[racer].name);
+    buf[12] = '\0';
+    fb_draw_small_text(pill_x + 6, pill_y + 5, buf, pcol, 1);
+
+    snprintf(buf, sizeof(buf), "LAP %d/%d", lap, race_lap_count);
+    fb_draw_small_text(pill_x + 6, pill_y + 16, buf, g_hud_cols.white, 0);
+
+    fb_draw_other_pos(pill_x + 78, pill_y + 2, pos);
 }
 
 void split_screen_blit_viewport(int vp_index)
 {
     int vp_count = split_screen_viewport_count();
     int orig = split_screen_human_slot_for_viewport(vp_index);
-    int fb_w = split_screen_fb_width();
-    int dst_x = 64 + (vp_index % 2) * 256;
-    int dst_y = (vp_index / 2) * 200;
-    int row;
-    char badge[16];
+    int racer = split_screen_racer_for_slot(orig);
+    int row, col;
 
-    if (vp_count > 1) {
-        /* Draw subtle player tag in top-right of each 256x200 viewport */
-        snprintf(badge, sizeof(badge), "P%d", orig + 1);
-        draw_small_text(4 * 512 + 96 + 64 + 236, badge);
-    }
-
-    /* In 2-viewport mode (height 200), draw compact turbo/ammo/mine/damage bar
-     * in the second viewport's top-left corner so that player sees their HUD too. */
-    if (vp_count == 2 && vp_index == 1) {
-        int saved_hud = hud_panel_width;
-        int col;
-        for (row = 0; row < 32; ++row)
-            memset(race_frame_buffer + row * 512 + 96, 0, 64);
-        draw_race_hud_status();
-        for (row = 0; row < 32; ++row) {
-            unsigned char *src = race_frame_buffer + row * 512 + 96;
-            unsigned char *dst = race_frame_buffer + row * 512 + 96 + 64;
-            for (col = 0; col < 64; ++col) {
-                if (src[col] != 0)
-                    dst[col] = src[col];
+    if (vp_count <= 1) {
+        /* 1 human + bots: 2x nearest-neighbor blit of classic 320x200 into 640x400 */
+        for (row = 0; row < 200; ++row) {
+            const unsigned char *src = race_frame_buffer + row * 512 + 96;
+            unsigned char *dst0 = VGA_FRAMEBUFFER + (row * 2) * 640;
+            unsigned char *dst1 = dst0 + 640;
+            for (col = 0; col < 320; ++col) {
+                unsigned char px = src[col];
+                dst0[col * 2]     = px;
+                dst0[col * 2 + 1] = px;
+                dst1[col * 2]     = px;
+                dst1[col * 2 + 1] = px;
             }
         }
-        hud_panel_width = saved_hud;
+        return;
     }
 
-    for (row = 0; row < 200; ++row) {
-        memcpy(VGA_FRAMEBUFFER + (dst_y + row) * fb_w + dst_x,
-               race_frame_buffer + row * 512 + 96 + 64, 256);
+    if (vp_count == 2) {
+        int vp_h = (split_screen_player_count > 2) ? 340 : 364;
+        int dst_x = vp_index * 320;
+        int dst_y = 36;
+
+        for (row = 0; row < vp_h; ++row) {
+            memcpy(VGA_FRAMEBUFFER + (dst_y + row) * 640 + dst_x,
+                   race_frame_buffer + row * 512 + 96, 320);
+        }
+        draw_2p_top_hud(dst_x, orig, racer);
+        return;
+    }
+
+    /* 3 or 4 human viewports: 2x2 grid (320x200 each) + Option A compact corner HUD */
+    {
+        int dst_x = (vp_index % 2) * 320;
+        int dst_y = (vp_index / 2) * 200;
+
+        for (row = 0; row < 200; ++row) {
+            memcpy(VGA_FRAMEBUFFER + (dst_y + row) * 640 + dst_x,
+                   race_frame_buffer + row * 512 + 96, 320);
+        }
+        draw_quadrant_corner_hud(dst_x, dst_y, orig, racer);
     }
 }
 
 void split_screen_blit_sidebar(void)
 {
-    int fb_w = split_screen_fb_width();
-    int row;
+    /* Legacy no-op: 1P mode blits full 320x200 (incl. sidebar) 2x in split_screen_blit_viewport. */
+}
 
-    for (row = 0; row < 200; ++row) {
-        memcpy(VGA_FRAMEBUFFER + row * fb_w,
-               race_frame_buffer + row * 512 + 96, 64);
+static void get_sorted_racers(int order[SPLIT_SCREEN_MAX_PLAYERS], int *out_count)
+{
+    int count = 0;
+    int pos, p;
+
+    for (pos = 1; pos <= split_screen_player_count; ++pos) {
+        for (p = 0; p < split_screen_player_count; ++p) {
+            if (network_race_cars[p].race_position == pos) {
+                order[count++] = p;
+                break;
+            }
+        }
     }
+    /* Fallback: add any racers not yet in order */
+    for (p = 0; p < split_screen_player_count; ++p) {
+        int found = 0, i;
+        for (i = 0; i < count; ++i) {
+            if (order[i] == p) { found = 1; break; }
+        }
+        if (!found)
+            order[count++] = p;
+    }
+    *out_count = count;
 }
 
 void split_screen_draw_extra_panels(void)
 {
     int vp_count = split_screen_viewport_count();
-    int fb_w = split_screen_fb_width();
-    int fb_h = split_screen_fb_height();
-    int row, vp, p;
+    int order[SPLIT_SCREEN_MAX_PLAYERS];
+    int count = 0;
+    int i, row;
 
-    /* For 3-4 human viewports (576x400), render compact turbo/ammo/mine/health
-     * gauges in the bottom-left 64x200 sidebar area. */
-    if (fb_h >= 400) {
-        for (row = 200; row < 400; ++row)
-            memset(VGA_FRAMEBUFFER + row * fb_w, 0, 64);
+    if (vp_count <= 1)
+        return;
 
-        for (vp = 1; vp < vp_count; ++vp) {
-            int saved_racer = current_racer;
-            int orig = split_screen_human_slot_for_viewport(vp);
-            int racer = split_screen_racer_for_slot(orig);
-            int panel_y = 204 + (vp - 1) * 64;
-            char label[16];
+    get_sorted_racers(order, &count);
 
-            for (row = 0; row < 48; ++row)
-                memset(race_frame_buffer + row * 512 + 96, 0, 64);
+    /* 2P + 1-2 Bots: shared 24px bottom standings strip (y = 376..399) */
+    if (vp_count == 2 && split_screen_player_count > 2) {
+        int strip_y = 376;
+        int col_w = (count > 0) ? (640 / count) : 160;
 
-            snprintf(label, sizeof(label), "P%d %s", orig + 1, race_cars[racer].name);
-            label[9] = '\0';
-            draw_small_text(2 * 512 + 98, label);
+        fb_fill_rect(0, strip_y, 640, 24, g_hud_cols.bg_dark);
+        fb_fill_rect(0, strip_y, 640, 1, g_hud_cols.border);
 
-            for (row = 0; row < 12; ++row)
-                memcpy(VGA_FRAMEBUFFER + (panel_y + row) * fb_w,
-                       race_frame_buffer + row * 512 + 96, 64);
+        for (i = 0; i < count; ++i) {
+            int r = order[i];
+            int cx = i * col_w;
+            int lap = network_race_cars[r].lap;
+            int hp = racer_hp_pct(r);
+            int is_bot = !split_screen_is_human(r);
+            int bar_w = col_w - 64;
+            char line[32];
 
-            current_racer = racer;
-            for (row = 0; row < 32; ++row)
-                memset(race_frame_buffer + row * 512 + 96, 0, 64);
-            draw_race_hud_status();
-            current_racer = saved_racer;
+            if (lap < 1) lap = 1;
+            if (lap > race_lap_count) lap = race_lap_count;
+            if (bar_w < 30) bar_w = 30;
 
-            for (row = 0; row < 32; ++row)
-                memcpy(VGA_FRAMEBUFFER + (panel_y + 12 + row) * fb_w,
-                       race_frame_buffer + row * 512 + 96, 64);
-        }
+            if (i > 0)
+                fb_fill_rect(cx, strip_y + 2, 1, 20, g_hud_cols.border);
 
-        /* For 3 human viewports, fill the empty 4th quadrant (x=320, y=200, 256x200)
-         * with a live standings panel for all racers. */
-        if (vp_count == 3) {
-            int pos;
-            for (row = 0; row < 200; ++row)
-                memset(race_frame_buffer + row * 512 + 96 + 64, 0, 256);
+            fb_fill_rect(cx + 5, strip_y + 4, 3, 16, g_hud_cols.player[r & 3]);
 
-            draw_small_text(24 * 512 + 96 + 64 + 78, "LOCAL GAME");
-            draw_small_text(44 * 512 + 96 + 64 + 86, "STANDINGS");
-            for (pos = 1; pos <= split_screen_player_count; ++pos) {
-                for (p = 0; p < split_screen_player_count; ++p) {
-                    if (network_race_cars[p].race_position == pos) {
-                        char line[32];
-                        snprintf(line, sizeof(line), "%d. %s  LAP %d/%d",
-                                 pos, race_cars[p].name,
-                                 network_race_cars[p].lap, race_lap_count);
-                        draw_small_text((68 + (pos - 1) * 18) * 512 + 96 + 64 + 28, line);
-                        break;
-                    }
-                }
-            }
-            for (row = 0; row < 200; ++row) {
-                memcpy(VGA_FRAMEBUFFER + (200 + row) * fb_w + 320,
-                       race_frame_buffer + row * 512 + 96 + 64, 256);
-            }
+            if (is_bot)
+                snprintf(line, sizeof(line), "%d. %.8s [B]", i + 1, race_cars[r].name);
+            else
+                snprintf(line, sizeof(line), "%d. %.11s", i + 1, race_cars[r].name);
+            fb_draw_small_text(cx + 12, strip_y + 4, line, g_hud_cols.white, 0);
+
+            snprintf(line, sizeof(line), "L%d/%d", lap, race_lap_count);
+            fb_draw_small_text(cx + 12, strip_y + 13, line, g_hud_cols.white, 0);
+
+            fb_fill_rect(cx + 48, strip_y + 14, bar_w, 5, g_hud_cols.bar_bg);
+            if (hp > 0)
+                fb_fill_rect(cx + 48, strip_y + 14, (bar_w * hp) / 100, 5, hp_color_for_pct(hp));
         }
     }
 
-    /* Draw crisp 1px dark divider lines between sidebar and viewports */
-    for (row = 0; row < fb_h; ++row) {
-        VGA_FRAMEBUFFER[row * fb_w + 64] = 0;
-        if (fb_w > 320)
-            VGA_FRAMEBUFFER[row * fb_w + 320] = 0;
-    }
-    if (fb_h >= 400) {
-        memset(VGA_FRAMEBUFFER + 200 * fb_w + 64, 0, 512);
+    /* 3P (with or without 1 bot): 4th quadrant = Live Track Minimap + Standings */
+    if (vp_count == 3) {
+        int qx = 320;
+        int qy = 200;
+        int map_box_x = qx + 12;
+        int map_box_y = qy + 20;
+        int map_box_w = 296;
+        int map_box_h = 100;
+        int map_x = map_box_x + (map_box_w - g_minimap_w) / 2;
+        int map_y = map_box_y + (map_box_h - g_minimap_h) / 2;
+        int row_y, row_h;
+
+        fb_fill_rect(qx, qy, 320, 200, g_hud_cols.bg_dark);
+        fb_draw_small_text(qx + 12, qy + 8, "TRACK MAP & LIVE STANDINGS", g_hud_cols.gold, 1);
+
+        fb_fill_rect(map_box_x, map_box_y, map_box_w, map_box_h, g_hud_cols.divider);
+        fb_draw_border(map_box_x, map_box_y, map_box_w, map_box_h, g_hud_cols.border);
+
+        if (g_minimap_w > 0 && g_minimap_h > 0) {
+            for (row = 0; row < g_minimap_h; ++row) {
+                memcpy(VGA_FRAMEBUFFER + (map_y + row) * 640 + map_x,
+                       g_minimap_buf + row * g_minimap_w, (size_t)g_minimap_w);
+            }
+            /* Draw live colored car markers on minimap */
+            for (i = 0; i < split_screen_player_count; ++i) {
+                int dot_x, dot_y;
+                if (split_screen_is_racer_removed(i))
+                    continue;
+                dot_x = map_x + (int)((network_race_cars[i].x * (float)g_minimap_w) / (float)mask_width);
+                dot_y = map_y + (int)((network_race_cars[i].y * (float)g_minimap_h) / (float)mask_height);
+                if (dot_x < map_x + 2) dot_x = map_x + 2;
+                if (dot_x > map_x + g_minimap_w - 3) dot_x = map_x + g_minimap_w - 3;
+                if (dot_y < map_y + 2) dot_y = map_y + 2;
+                if (dot_y > map_y + g_minimap_h - 3) dot_y = map_y + g_minimap_h - 3;
+                fb_fill_rect(dot_x - 2, dot_y - 2, 5, 5, g_hud_cols.divider);
+                fb_fill_rect(dot_x - 1, dot_y - 1, 3, 3, g_hud_cols.player[i & 3]);
+                VGA_FRAMEBUFFER[dot_y * 640 + dot_x] = g_hud_cols.white;
+            }
+        }
+
+        /* Standings rows below minimap */
+        row_y = qy + 125;
+        row_h = (count <= 3) ? 21 : 18;
+        for (i = 0; i < count; ++i) {
+            int r = order[i];
+            int lap = network_race_cars[r].lap;
+            int hp = racer_hp_pct(r);
+            int is_bot = !split_screen_is_human(r);
+            int ty = row_y + (row_h - 6) / 2;
+            char line[32];
+
+            if (lap < 1) lap = 1;
+            if (lap > race_lap_count) lap = race_lap_count;
+
+            fb_fill_rect(qx + 12, row_y, 296, row_h - 2, g_hud_cols.bg_card);
+            fb_fill_rect(qx + 12, row_y, 3, row_h - 2, g_hud_cols.player[r & 3]);
+
+            snprintf(line, sizeof(line), "%d.", i + 1);
+            fb_draw_small_text(qx + 19, ty, line, g_hud_cols.white, 0);
+
+            if (is_bot) {
+                snprintf(line, sizeof(line), "%.8s [BOT]", race_cars[r].name);
+                fb_draw_small_text(qx + 34, ty, line, g_hud_cols.white, 0);
+            } else {
+                snprintf(line, sizeof(line), "%.12s", race_cars[r].name);
+                fb_draw_small_text(qx + 34, ty, line, g_hud_cols.player[r & 3], 1);
+            }
+
+            snprintf(line, sizeof(line), "LAP %d/%d", lap, race_lap_count);
+            fb_draw_small_text(qx + 168, ty, line, g_hud_cols.white, 0);
+
+            fb_fill_rect(qx + 224, ty, 52, 6, g_hud_cols.bar_bg);
+            if (hp > 0)
+                fb_fill_rect(qx + 224, ty, (52 * hp) / 100, 6, hp_color_for_pct(hp));
+
+            snprintf(line, sizeof(line), "%3d", hp);
+            fb_draw_small_text(qx + 282, ty, line, g_hud_cols.white, 0);
+
+            row_y += row_h;
+        }
     }
 
-    (void)draw_small_text_to_fb;
+    /* Crisp 2px dark divider lines between viewports */
+    if (vp_count == 2) {
+        int div_h = (split_screen_player_count > 2) ? 376 : 400;
+        fb_fill_rect(319, 0, 2, div_h, g_hud_cols.divider);
+    } else if (vp_count >= 3) {
+        fb_fill_rect(319, 0, 2, 400, g_hud_cols.divider);
+        fb_fill_rect(0, 199, 640, 2, g_hud_cols.divider);
+    }
 }
 
 /* --- Split-Screen Setup Menu & Match Runner --- */

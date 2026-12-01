@@ -2447,7 +2447,7 @@ void draw_car_flame(void)
     if (network_race_cars[network_racer].flame_pending) {
         x = network_race_cars[network_racer].flame_x - camera_x + hud_panel_width;
         y = network_race_cars[network_racer].flame_y - camera_y;
-        if (x >= 0 && x + 8 < 320 && y >= 0 && y + 8 < 200) {
+        if (x >= 0 && x + 8 < 320 && y >= 0 && y + 8 < viewport_height) {
             for (row = 0; row < 8; ++row) {
                 for (column = 0; column < 8; ++column) {
                     if (*(flame_graphics[race_cars[network_racer].flame_types[
@@ -2482,7 +2482,7 @@ void draw_car_shots(void)
     if (network_race_cars[network_racer].shot_frame_3 > 0) {
         x = network_race_cars[network_racer].shot_x_3 - camera_x + hud_panel_width;
         y_3 = network_race_cars[network_racer].shot_y_3 - camera_y;
-        if (x >= 0 && x + 8 < 320 && y_3 >= 0 && y_3 + 8 < 200) {
+        if (x >= 0 && x + 8 < 320 && y_3 >= 0 && y_3 + 8 < viewport_height) {
             frame = (network_race_cars[network_racer].shot_frame_3 - 1) * 64;
             for (row_3 = 0; row_3 < 8; ++row_3) {
                 for (column_3 = 0; column_3 < 8; ++column_3)
@@ -2500,7 +2500,7 @@ void draw_car_shots(void)
         y_2 = network_race_cars[network_racer].shot_y_2 - camera_y;
         network_race_cars[network_racer].shot_x_3 = network_race_cars[network_racer].shot_x_2;
         network_race_cars[network_racer].shot_y_3 = network_race_cars[network_racer].shot_y_2;
-        if (x >= 0 && x + 8 < 320 && y_2 >= 0 && y_2 + 8 < 200) {
+        if (x >= 0 && x + 8 < 320 && y_2 >= 0 && y_2 + 8 < viewport_height) {
             frame = (network_race_cars[network_racer].shot_frame_2 - 1) * 64;
             for (row_2 = 0; row_2 < 8; ++row_2) {
                 for (column_2 = 0; column_2 < 8; ++column_2)
@@ -2520,7 +2520,7 @@ void draw_car_shots(void)
         y = network_race_cars[network_racer].shot_y - camera_y;
         network_race_cars[network_racer].shot_x_2 = network_race_cars[network_racer].shot_x;
         network_race_cars[network_racer].shot_y_2 = network_race_cars[network_racer].shot_y;
-        if (x >= 0 && x + 8 < 320 && y >= 0 && y + 8 < 200) {
+        if (x >= 0 && x + 8 < 320 && y >= 0 && y + 8 < viewport_height) {
             int column;
 
             row_3 = (network_race_cars[network_racer].shot_frame - 1) * 64;
@@ -2547,7 +2547,7 @@ void draw_car_smoke(void)
             x = network_race_cars[network_racer].smoke_x[index]
                 - camera_x + hud_panel_width;
             y = network_race_cars[network_racer].smoke_y[index] - camera_y;
-            if (x >= 4 && x + 4 < 320 && y >= 4 && y + 4 < 200) {
+            if (x >= 4 && x + 4 < 320 && y >= 4 && y + 4 < viewport_height) {
                 if (network_race_cars[network_racer].smoke_frame[index] > 0
                     && network_race_cars[network_racer].smoke_frame[index] <= 4)
                     frame = 0;
@@ -2571,7 +2571,7 @@ void draw_car_smoke(void)
             x = network_race_cars[network_racer].smoke_x_2[index]
                 - camera_x + hud_panel_width;
             y = network_race_cars[network_racer].smoke_y_2[index] - camera_y;
-            if (x >= 4 && x + 4 < 320 && y >= 4 && y + 4 < 200) {
+            if (x >= 4 && x + 4 < 320 && y >= 4 && y + 4 < viewport_height) {
                 if (network_race_cars[network_racer].smoke_frame_2[index] > 0
                     && network_race_cars[network_racer].smoke_frame_2[index] <= 4)
                     frame = 0;
@@ -2613,7 +2613,7 @@ void draw_car_rocket(void)
         dy = cos((network_race_cars[network_racer].angle + 180.0f) * 3.14159265359 / 180.0) * 0.833333 * (race_cars[network_racer].weight * -2.3) - (int)(cos((network_race_cars[network_racer].angle + 180.0f) * 3.14159265359 / 180.0) * 0.833333 * (race_cars[network_racer].weight * -2.3)) >= 0.5 ? (int)(cos((network_race_cars[network_racer].angle + 180.0f) * 3.14159265359 / 180.0) * 0.833333 * (race_cars[network_racer].weight * -2.3) + 1.0) : (int)(cos((network_race_cars[network_racer].angle + 180.0f) * 3.14159265359 / 180.0) * 0.833333 * (race_cars[network_racer].weight * -2.3));
         x = network_race_cars[network_racer].screen_x - 8 + dx;
         y = network_race_cars[network_racer].screen_y - 8 + dy;
-        if (x >= 0 && x + 16 < 320 && y >= 0 && y + 16 < 200) {
+        if (x >= 0 && x + 16 < 320 && y >= 0 && y + 16 < viewport_height) {
             int frame;
 
             frame = network_race_cars[network_racer].animation_frame / 4 * 256;
@@ -2736,7 +2736,7 @@ void update_race_effects(void)
             continue;
         x = race_effects[index].x - camera_x + hud_panel_width;
         y = race_effects[index].y - camera_y;
-        if (x >= 8 && x + 8 < 320 && y >= 8 && y + 8 < 200
+        if (x >= 8 && x + 8 < 320 && y >= 8 && y + 8 < viewport_height
                 && race_effects[index].frame != 5) {
             for (row = 0; row < 16; ++row)
                 for (column = 0; column < 16; ++column)
@@ -2785,7 +2785,7 @@ void update_pickup_labels(void)
             x = race_pickups[index].x - camera_x + hud_panel_width;
             y = race_pickups[index].y - 10 + (race_pickups[index].label_ticks >> 3)
                 - camera_y;
-            if (x >= -18 && x < 320 && y >= 0 && y + 6 < 200) {
+            if (x >= -18 && x < 320 && y >= 0 && y + 6 < viewport_height) {
                 switch (race_pickups[index].kind) {
                 case 1:
                 case 2:
@@ -3138,7 +3138,7 @@ void draw_track_obstacles(void)
         if (x > camera_x - 16 &&
             x < camera_x + 320 &&
             y > camera_y - 16 &&
-            y < camera_y + 200 &&
+            y < camera_y + viewport_height &&
             x != 0 && y != 0) {
             x = x - camera_x + hud_panel_width;
             y = y - camera_y;
@@ -3148,16 +3148,16 @@ void draw_track_obstacles(void)
                 y = 0;
             }
 
-            if (y > 183) {
-                rows = 200 - y;
+            if (y > viewport_height - 17) {
+                rows = viewport_height - y;
                 if (track_obstacles[i].splatted == 0) {
                     src = pedestrian_graphics + track_obstacles[i].sprite_type * 3072 +
                           track_obstacles[i].kind * 768 + track_obstacles[i].anim_frame * 256;
-                    dst = race_frame_buffer + 96 + (200 - rows) * 512 + x;
+                    dst = race_frame_buffer + 96 + (viewport_height - rows) * 512 + x;
                     blit_obstacle_16(dst, src, rows);
                 } else {
                     src = splat_graphics[track_obstacles[i].x % 2] + track_obstacles[i].anim_frame * 256;
-                    dst = race_frame_buffer + 96 + (200 - rows) * 512 + x;
+                    dst = race_frame_buffer + 96 + (viewport_height - rows) * 512 + x;
                     blit_obstacle_16(dst, src, rows);
                 }
             } else {

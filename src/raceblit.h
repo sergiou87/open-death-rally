@@ -8,6 +8,7 @@
 extern unsigned char *race_frame_buffer;
 extern unsigned char *race_car_graphics;
 extern unsigned char *burn_graphics;
+extern int viewport_height;
 
 static inline void copy_race_glyph(unsigned char *destination, const unsigned char *source,
                                    unsigned width, unsigned height)
@@ -75,7 +76,7 @@ static inline void draw_race_car_sprite(int x, int y, int offset)
             src += 40;
         }
         pos += 512;
-        if (pos >= 102400)
+        if (pos >= viewport_height * 512)
             break;
     }
 }
@@ -98,7 +99,7 @@ static inline void draw_burn_sprite(int x, int y, int offset)
             src += 16;
         }
         pos += 512;
-        if (pos >= 102400)
+        if (pos >= viewport_height * 512)
             break;
     }
 }
@@ -131,7 +132,7 @@ static inline void draw_track_decoration_sprite(int x, int y, const void *decora
             src += width;
         }
         pos += 512;
-        if (pos >= 102400)
+        if (pos >= viewport_height * 512)
             break;
     } while (--row != 0);
 }

@@ -356,6 +356,7 @@ unsigned char *side_bomb_graphics;
 unsigned char *signup_line_graphic;
 unsigned char *slider_cursor_graphic;
 unsigned char small_bar_graphics[2048];
+unsigned char split_small_bars[4][2048];
 unsigned char small_font_graphics[2304];
 unsigned char *small_font_gray;
 unsigned char *small_font_shop;

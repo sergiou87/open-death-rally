@@ -85,12 +85,15 @@ void reset_race_overlays(void)
 void draw_race_hud_status(void)
 {
     int row, column, index, offset, gauge, level, bomb;
+    const unsigned char *bar_gfx = (split_screen_active && current_racer >= 0 && current_racer < 4)
+        ? split_small_bars[current_racer]
+        : small_bar_graphics;
     index = 0;
     offset = 96;
     for (row = 0; row < 32; ++row) {
         for (column = 0; column < 64; ++column) {
-            if (small_bar_graphics[index] > 0)
-                race_frame_buffer[offset] = small_bar_graphics[index];
+            if (bar_gfx[index] > 0)
+                race_frame_buffer[offset] = bar_gfx[index];
             ++index;
             ++offset;
         }
@@ -697,6 +700,13 @@ void load_hud_graphics(void)
     } else {
         bpk_decode_slice(0x800, current_racer * 0x800 + 0x2000,
                          small_bar_graphics, archive_scratch);
+    }
+    if (split_screen_active) {
+        int r;
+        for (r = 0; r < 4; ++r) {
+            int off = r * 0x800 + (race_cars[r].board_variant ? 0 : 0x2000);
+            bpk_decode_slice(0x800, off, split_small_bars[r], archive_scratch);
+        }
     }
 }
 

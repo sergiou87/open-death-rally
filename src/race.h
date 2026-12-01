@@ -75,6 +75,7 @@ extern unsigned char other_number_graphics[];
 extern unsigned char *goal_number_graphics;
 extern unsigned char *side_bomb_graphics;
 extern unsigned char small_bar_graphics[];
+extern unsigned char split_small_bars[4][2048];
 extern unsigned char percent_sign_graphics[];
 int draw_hud_number(const unsigned char *glyphs, int width, int height, int value,
                     int first_glyph, int offset, int align, int adjust);
