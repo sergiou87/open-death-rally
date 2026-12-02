@@ -226,7 +226,7 @@ int platform_video_init(void)
     }
 #if !defined(__SWITCH__) && !defined(__vita__)
     SDL_SetWindowMinimumSize(g_window, 640, 480);
-#ifdef DRALLY_HAS_APP_ICON
+#if defined(DRALLY_HAS_APP_ICON) && !defined(__APPLE__)
     {
         SDL_Surface *icon_surface = SDL_CreateRGBSurfaceWithFormatFrom(
             (void *)drally_app_icon_rgba,
