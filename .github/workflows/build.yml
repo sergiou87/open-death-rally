@@ -59,9 +59,10 @@ jobs:
       - name: Smoke test & stage (macOS)
         if: runner.os == 'macOS'
         run: |
-          ./build/open-death-rally --help
+          "./build/Open Death Rally.app/Contents/MacOS/Open Death Rally" --help
+          python3 scripts/bundle_macos_dylibs.py "build/Open Death Rally.app"
           mkdir -p dist
-          cp build/open-death-rally dist/
+          cp -R "build/Open Death Rally.app" dist/
 
       # --- Linux ---
       - name: Install Linux dependencies

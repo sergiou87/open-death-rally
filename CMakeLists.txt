@@ -214,6 +214,25 @@ if(NOT NINTENDO_SWITCH AND NOT VITA)
         endif()
     elseif(APPLE)
         drally_generate_icon(macos "${DRALLY_GEN_DIR}" DRALLY_MAC_ICON_OK)
+        set_target_properties(open-death-rally PROPERTIES
+            MACOSX_BUNDLE TRUE
+            OUTPUT_NAME "Open Death Rally"
+            MACOSX_BUNDLE_BUNDLE_NAME "Open Death Rally"
+            MACOSX_BUNDLE_GUI_IDENTIFIER "org.opendeathrally.game"
+            MACOSX_BUNDLE_SHORT_VERSION_STRING "1.1"
+            MACOSX_BUNDLE_BUNDLE_VERSION "1.1"
+            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Info.plist.in"
+        )
+        if(DRALLY_MAC_ICON_OK)
+            set(DRALLY_MAC_ICNS "${DRALLY_GEN_DIR}/open-death-rally.icns")
+            set_source_files_properties("${DRALLY_MAC_ICNS}" PROPERTIES
+                MACOSX_PACKAGE_LOCATION "Resources"
+            )
+            target_sources(open-death-rally PRIVATE "${DRALLY_MAC_ICNS}")
+            set_target_properties(open-death-rally PROPERTIES
+                MACOSX_BUNDLE_ICON_FILE "open-death-rally.icns"
+            )
+        endif()
     elseif(UNIX)
         drally_generate_icon(linux "${DRALLY_GEN_DIR}" DRALLY_LINUX_ICON_OK)
     endif()
