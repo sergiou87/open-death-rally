@@ -33,7 +33,8 @@ if [[ ! -s "${NRO}" ]]; then
     exit 1
 fi
 
-echo "Sending open-death-rally.nro to Switch at $1 and streaming logs (Ctrl+C stops)..."
+echo "Uploading to sdmc:/switch/open-death-rally/open-death-rally.nro on $1 (Ctrl+C stops logs)..."
+echo "Note: sdmc:/switch/open-death-rally/ must exist on the SD card (create once via FTP/USB/NX-Shell)."
 exec docker run --rm --platform linux/amd64 \
     -u "$(id -u):$(id -g)" \
     --publish 28771:28771/tcp \
@@ -42,4 +43,5 @@ exec docker run --rm --platform linux/amd64 \
     "${IMAGE}" \
     stdbuf -o0 -e0 nxlink \
         --address "$1" \
+        --path open-death-rally/open-death-rally.nro \
         --server switch/open-death-rally/open-death-rally.nro
