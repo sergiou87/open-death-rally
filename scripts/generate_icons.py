@@ -486,10 +486,10 @@ def gen_vita(src: Path, out_dir: Path) -> Path:
         pic0_rgba = load_resized_rgba(custom_pic0, 960, 544)
         save_png_indexed_8bit(out_dir / "pic0.png", 960, 544, pic0_rgba)
 
-    # 5. template.xml
+    # 5. template.xml (style="a2" places gate at (340, 149) above the racing cars in bg.png)
     (out_dir / "template.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'
-        '<livearea style="a1" format-ver="01.00" content-rev="1">\n'
+        '<livearea style="a2" format-ver="01.00" content-rev="1">\n'
         '    <livearea-background>\n'
         '        <image>bg.png</image>\n'
         '    </livearea-background>\n'
