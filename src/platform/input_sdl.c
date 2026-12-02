@@ -352,9 +352,26 @@ static PlatformGamepadType detect_gamepad_type(SDL_GameController *ctrl)
 #endif
 }
 
+static SDL_GameControllerButton normalize_face_button(SDL_GameControllerButton btn)
+{
+#ifdef __SWITCH__
+    /* devkitPro switch-sdl2 maps Switch Controller by Xbox position
+     * (a:b1, b:b0, x:b3, y:b2). Swap face buttons so physical A/B/X/Y
+     * match Nintendo button labels and on-screen glyphs. */
+    switch (btn) {
+    case SDL_CONTROLLER_BUTTON_A: return SDL_CONTROLLER_BUTTON_B;
+    case SDL_CONTROLLER_BUTTON_B: return SDL_CONTROLLER_BUTTON_A;
+    case SDL_CONTROLLER_BUTTON_X: return SDL_CONTROLLER_BUTTON_Y;
+    case SDL_CONTROLLER_BUTTON_Y: return SDL_CONTROLLER_BUTTON_X;
+    default: break;
+    }
+#endif
+    return btn;
+}
+
 static int sdl_controller_btn_to_platform(Uint8 btn)
 {
-    switch (btn) {
+    switch (normalize_face_button((SDL_GameControllerButton)btn)) {
     case SDL_CONTROLLER_BUTTON_A:             return PLATFORM_BTN_A;
     case SDL_CONTROLLER_BUTTON_B:             return PLATFORM_BTN_B;
     case SDL_CONTROLLER_BUTTON_X:             return PLATFORM_BTN_X;
@@ -724,13 +741,13 @@ int platform_read_gameport_buttons(void)
     SDL_Joystick *joy = active_menu_joystick();
 
     if (ctrl) {
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_A))
+        if (SDL_GameControllerGetButton(ctrl, normalize_face_button(SDL_CONTROLLER_BUTTON_A)))
             bits &= ~GAMEPORT_BUTTON_1;
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_B))
+        if (SDL_GameControllerGetButton(ctrl, normalize_face_button(SDL_CONTROLLER_BUTTON_B)))
             bits &= ~GAMEPORT_BUTTON_2;
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_X))
+        if (SDL_GameControllerGetButton(ctrl, normalize_face_button(SDL_CONTROLLER_BUTTON_X)))
             bits &= ~GAMEPORT_BUTTON_3;
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_Y))
+        if (SDL_GameControllerGetButton(ctrl, normalize_face_button(SDL_CONTROLLER_BUTTON_Y)))
             bits &= ~GAMEPORT_BUTTON_4;
     } else if (joy) {
         if (SDL_JoystickGetButton(joy, 0)) bits &= ~GAMEPORT_BUTTON_1;
@@ -812,13 +829,13 @@ int platform_input_read_gamepad_controls(int pad_index)
         if (cx + 50 < x) state[joystick_actions[1]] = 1;
         if (cy - 50 > y) state[joystick_actions[2]] = 1;
         if (cy + 50 < y) state[joystick_actions[3]] = 1;
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_A))
+        if (SDL_GameControllerGetButton(ctrl, normalize_face_button(SDL_CONTROLLER_BUTTON_A)))
             state[joystick_actions[4]] = 1;
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_B))
+        if (SDL_GameControllerGetButton(ctrl, normalize_face_button(SDL_CONTROLLER_BUTTON_B)))
             state[joystick_actions[5]] = 1;
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_X))
+        if (SDL_GameControllerGetButton(ctrl, normalize_face_button(SDL_CONTROLLER_BUTTON_X)))
             state[joystick_actions[6]] = 1;
-        if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_Y))
+        if (SDL_GameControllerGetButton(ctrl, normalize_face_button(SDL_CONTROLLER_BUTTON_Y)))
             state[joystick_actions[7]] = 1;
         if (SDL_GameControllerGetButton(ctrl, SDL_CONTROLLER_BUTTON_LEFTSHOULDER))
             state[joystick_actions[8]] = 1;
