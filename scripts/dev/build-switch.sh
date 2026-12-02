@@ -36,7 +36,7 @@ LOG="${ROOT}/build_logs/switch-build-$(date +%Y%m%d-%H%M%S).log"
         -w /src \
         "${DEV_IMAGE}" \
         bash -euo pipefail -c '
-            aarch64-none-elf-cmake -S /src -B /src/out/build/switch \
+            /opt/devkitpro/portlibs/switch/bin/aarch64-none-elf-cmake -S /src -B /src/out/build/switch \
                 -DCMAKE_BUILD_TYPE=Release
             cmake --build /src/out/build/switch --parallel
 

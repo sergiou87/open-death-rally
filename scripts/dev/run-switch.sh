@@ -8,7 +8,20 @@ fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 NRO="${ROOT}/out/switch/switch/open-death-rally/open-death-rally.nro"
-IMAGE="$(tr -d '[:space:]' < "${ROOT}/docker/switch-image.txt")"
+BASE_IMAGE="$(tr -d '[:space:]' < "${ROOT}/docker/switch-image.txt")"
+sha256_short() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$@" | cut -c1-12
+    else
+        shasum -a 256 "$@" | cut -c1-12
+    fi
+}
+DEV_IMAGE="open-death-rally-switch-sdk:$(printf '%s' "${BASE_IMAGE}" | sha256_short)-$(sha256_short "${ROOT}/docker/Dockerfile.switch")"
+if docker image inspect "${DEV_IMAGE}" >/dev/null 2>&1; then
+    IMAGE="${DEV_IMAGE}"
+else
+    IMAGE="${BASE_IMAGE}"
+fi
 
 if ! command -v docker >/dev/null 2>&1; then
     echo "Docker is required to run nxlink." >&2
