@@ -38,11 +38,16 @@ char menu_labels[9][9][50] = {
     {
         "Music Volume",
         "Effect Volume",
+#if !defined(__SWITCH__) && !defined(__vita__)
         "Define Keyboard",
+#endif
         "Define Gamepad/Joystick",
         "Scaling: Integer",
         "Show FPS: Off",
         "Previous Menu",
+#if defined(__SWITCH__) || defined(__vita__)
+        "",
+#endif
         "",
         ""
     },

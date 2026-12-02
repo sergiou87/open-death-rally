@@ -18,10 +18,20 @@
 #include "soundcfg.h"
 #include "platform/platform.h"
 
+#if defined(__SWITCH__) || defined(__vita__)
+#define SPLIT_SCREEN_ALLOW_KEYBOARD 0
+#else
+#define SPLIT_SCREEN_ALLOW_KEYBOARD 1
+#endif
+
 int split_screen_active = 0;
 int split_screen_player_count = 2;
 int split_screen_input_devices[SPLIT_SCREEN_MAX_PLAYERS] = {
+#if SPLIT_SCREEN_ALLOW_KEYBOARD
     SPLIT_INPUT_KEYBOARD,
+#else
+    0,
+#endif
     SPLIT_INPUT_BOT_MED,
     SPLIT_INPUT_BOT_MED,
     SPLIT_INPUT_BOT_HARD
@@ -83,8 +93,12 @@ int split_screen_is_removed(int device_id)
 
 int split_screen_is_valid_input(int device_id)
 {
-    if (device_id == SPLIT_INPUT_KEYBOARD || split_screen_is_bot(device_id))
+    if (split_screen_is_bot(device_id))
         return 1;
+#if SPLIT_SCREEN_ALLOW_KEYBOARD
+    if (device_id == SPLIT_INPUT_KEYBOARD)
+        return 1;
+#endif
     if (device_id >= 0 && device_id < PLATFORM_MAX_GAMEPADS)
         return platform_input_gamepad_is_connected(device_id);
     return 0;
@@ -230,7 +244,9 @@ void split_screen_auto_assign_inputs(void)
     int connected_pads[PLATFORM_MAX_GAMEPADS];
     int pad_count = 0;
     int next_pad = 0;
+#if SPLIT_SCREEN_ALLOW_KEYBOARD
     int kb_used = 0;
+#endif
     int i;
 
     for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
@@ -241,9 +257,11 @@ void split_screen_auto_assign_inputs(void)
     for (i = 0; i < SPLIT_SCREEN_MAX_PLAYERS; ++i) {
         if (next_pad < pad_count) {
             split_screen_input_devices[i] = connected_pads[next_pad++];
+#if SPLIT_SCREEN_ALLOW_KEYBOARD
         } else if (!kb_used) {
             split_screen_input_devices[i] = SPLIT_INPUT_KEYBOARD;
             kb_used = 1;
+#endif
         } else {
             split_screen_input_devices[i] = SPLIT_INPUT_BOT_MED;
         }
@@ -278,7 +296,9 @@ int split_screen_cycle_input(int device_id, int delta)
     int idx = -1;
     int i;
 
+#if SPLIT_SCREEN_ALLOW_KEYBOARD
     order[count++] = SPLIT_INPUT_KEYBOARD;
+#endif
     for (i = 0; i < PLATFORM_MAX_GAMEPADS; ++i) {
         if (platform_input_gamepad_is_connected(i))
             order[count++] = i;
@@ -1671,8 +1691,10 @@ static int find_unused_human_input(int exclude_slot)
             !is_input_used_by_other(pad, exclude_slot))
             return pad;
     }
+#if SPLIT_SCREEN_ALLOW_KEYBOARD
     if (!is_input_used_by_other(SPLIT_INPUT_KEYBOARD, exclude_slot))
         return SPLIT_INPUT_KEYBOARD;
+#endif
     return SPLIT_INPUT_BOT_MED;
 }
 
@@ -1703,7 +1725,11 @@ static int validate_split_screen_setup(void)
 
     if (split_screen_human_count() <= 0) {
         show_split_notice("At least one human player is required!",
+#if SPLIT_SCREEN_ALLOW_KEYBOARD
                           "Assign Keyboard or a Gamepad to a player.");
+#else
+                          "Assign a Gamepad to at least one player.");
+#endif
         return 0;
     }
 

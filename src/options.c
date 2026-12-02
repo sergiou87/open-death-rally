@@ -859,6 +859,17 @@ void show_gamepad_error(void)
 
 void run_options_menu(void)
 {
+    enum {
+        OPT_MUSIC = 0,
+        OPT_EFFECT = 1,
+#if !defined(__SWITCH__) && !defined(__vita__)
+        OPT_KEYBOARD,
+#endif
+        OPT_GAMEPAD,
+        OPT_SCALING,
+        OPT_SHOW_FPS,
+        OPT_PREV
+    };
     int effect_vol, music_vol, choice, row;
     unsigned char key[2];
     char text[10];
@@ -867,9 +878,9 @@ void run_options_menu(void)
     effect_vol = menu_sound_volume / 512;
     choice = 0;
     while (choice != -1 && !menu_cancel_requested) {
-        snprintf(menu_labels[3][4], 50, "Scaling: %s",
+        snprintf(menu_labels[3][OPT_SCALING], 50, "Scaling: %s",
                  platform_video_scaling_mode_name(platform_video_get_scaling_mode()));
-        snprintf(menu_labels[3][5], 50, "Show FPS: %s",
+        snprintf(menu_labels[3][OPT_SHOW_FPS], 50, "Show FPS: %s",
                  platform_video_get_show_fps() ? "On" : "Off");
         memcpy(menu_screen_buffer + 0xd200, menu_background + 0xd200, 0x2c380);
         draw_menu_section(0, 0);
@@ -945,26 +956,28 @@ void run_options_menu(void)
             menu_sound_volume = effect_vol * 512;
             play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
             break;
-        case 2:
+#if !defined(__SWITCH__) && !defined(__vita__)
+        case OPT_KEYBOARD:
             configure_keyboard();
             break;
-        case 3:
+#endif
+        case OPT_GAMEPAD:
             if (!joystick_enabled)
                 show_gamepad_error();
             else
                 configure_gamepad();
             break;
-        case 4: {
+        case OPT_SCALING: {
             int next_mode = ((int)platform_video_get_scaling_mode() + 1) % PLATFORM_SCALING_COUNT;
             platform_video_set_scaling_mode((PlatformScalingMode)next_mode);
             play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
             break;
         }
-        case 5:
+        case OPT_SHOW_FPS:
             platform_video_set_show_fps(!platform_video_get_show_fps());
             play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
             break;
-        case 6:
+        case OPT_PREV:
             choice = -1;
             menu_layouts[3].selection = 0;
             while (!menu_item_enabled[3][menu_layouts[3].selection]) {
