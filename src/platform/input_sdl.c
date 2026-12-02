@@ -3,6 +3,9 @@
 #include "drally.h"
 #include <SDL.h>
 #include <string.h>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 #ifdef __vita__
 #include <psp2/apputil.h>
 #include <psp2/common_dialog.h>
@@ -934,8 +937,73 @@ void platform_input_clear_buttons(void)
 int platform_prompt_text(const char *title, char *out_buf, int max_len,
                          const unsigned char *allowed)
 {
+#ifdef __SWITCH__
+    SwkbdConfig kbd;
+    Result rc;
+    char initial_utf8[64];
+    char result_buf[256];
+    const char *prompt_title = (title && title[0]) ? title : "Enter text";
+    u32 disable_mask = 0;
+    int i, out_pos;
+
+    if (!out_buf || max_len <= 0)
+        return -1;
+    if (max_len > 63)
+        max_len = 63;
+
+    rc = swkbdCreate(&kbd, 0);
+    if (R_FAILED(rc))
+        return -1;
+
+    swkbdConfigMakePresetDefault(&kbd);
+    swkbdConfigSetType(&kbd, SwkbdType_QWERTY);
+    swkbdConfigSetTextDrawType(&kbd, SwkbdTextDrawType_Line);
+    swkbdConfigSetHeaderText(&kbd, prompt_title);
+    swkbdConfigSetGuideText(&kbd, prompt_title);
+    swkbdConfigSetStringLenMax(&kbd, (u32)max_len);
+    swkbdConfigSetInitialCursorPos(&kbd, 1);
+    swkbdConfigSetBlurBackground(&kbd, 1);
+
+    if (allowed && !allowed[' '])
+        disable_mask |= SwkbdKeyDisableBitmask_Space;
+    if (disable_mask)
+        swkbdConfigSetKeySetDisableBitmask(&kbd, disable_mask);
+
+    for (i = 0; out_buf[i] && i < max_len; ++i) {
+        unsigned char c = (unsigned char)out_buf[i];
+        if (c >= 'a' && c <= 'z')
+            c = (unsigned char)(c - 32);
+        initial_utf8[i] = (char)c;
+    }
+    initial_utf8[i] = '\0';
+    swkbdConfigSetInitialText(&kbd, initial_utf8);
+
+    memset(result_buf, 0, sizeof(result_buf));
+    rc = swkbdShow(&kbd, result_buf, sizeof(result_buf));
+    swkbdClose(&kbd);
+
+    /* Drain any button/key presses from closing the applet. */
+    platform_pump_events();
+    memset((void *)keyboard_state, 0, sizeof(keyboard_state));
+    memset(g_sdl_key_down, 0, sizeof(g_sdl_key_down));
+    memset(g_btn_down, 0, sizeof(g_btn_down));
+    memset(g_btn_pressed, 0, sizeof(g_btn_pressed));
+    key_latch_clear();
+    platform_video_present();
+
+    if (R_SUCCEEDED(rc)) {
+        out_pos = 0;
+        for (i = 0; result_buf[i] && out_pos < max_len; ++i) {
+            unsigned char c = (unsigned char)result_buf[i];
+            if (c >= 0x20 && c <= 0x7E)
+                out_buf[out_pos++] = (char)c;
+        }
+        out_buf[out_pos] = '\0';
+        return 1;
+    }
+    return 0;
+#elif defined(__vita__)
     (void)allowed;
-#ifdef __vita__
     static int g_vita_common_dialog_configured = 0;
     static SceWChar16 title_utf16[SCE_IME_DIALOG_MAX_TITLE_LENGTH + 1];
     static SceWChar16 initial_utf16[SCE_IME_DIALOG_MAX_TEXT_LENGTH + 1];
@@ -1028,9 +1096,10 @@ int platform_prompt_text(const char *title, char *out_buf, int max_len,
     (void)title;
     (void)out_buf;
     (void)max_len;
-    /* Native platform on-screen keyboards (e.g. Nintendo Switch swkbd or
-     * mobile/Steam Deck native IME) can be wired here and return 1 (confirmed)
-     * or 0 (cancelled). Return -1 to use the built-in OSK. */
+    (void)allowed;
+    /* Native platform on-screen keyboards (e.g. mobile/Steam Deck native IME)
+     * can be wired here and return 1 (confirmed) or 0 (cancelled).
+     * Return -1 to use the built-in OSK. */
     return -1;
 #endif
 }
