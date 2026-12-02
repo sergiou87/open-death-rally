@@ -71,6 +71,7 @@ void draw_menu_section(int menu, int mode)
 void present_menu_rectangle(int offset, const unsigned char *pixels, int width, int height)
 {
     int row;
+    int start_offset = offset;
     for (row = 0; row < height; ++row) {
         if (offset >= 0 && offset + width <= 640 * 480) {
             memcpy(VGA_FRAMEBUFFER + offset, pixels, (size_t)width);
@@ -78,8 +79,16 @@ void present_menu_rectangle(int offset, const unsigned char *pixels, int width, 
         offset += 640;
         pixels += 640;
     }
+    if (width > 0 && height > 0) {
+        int x = start_offset % 640;
+        int y = start_offset / 640;
+        if (start_offset < 0 || x + width > 640) {
+            platform_video_mark_dirty_rect(0, y < 0 ? 0 : y, 640, height + 1);
+        } else {
+            platform_video_mark_dirty_rect(x, y, width, height);
+        }
+    }
     platform_pump_events();
-    platform_video_present();
 }
 
 void draw_menu_selection_marker(int menu)

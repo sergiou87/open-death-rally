@@ -218,6 +218,7 @@ void platform_pump_events(void)
 
     platform_input_end_pump();
     platform_timer_update();
+    platform_video_flush_dirty_if_due();
 }
 
 int platform_should_quit(void)

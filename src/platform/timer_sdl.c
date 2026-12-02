@@ -114,7 +114,7 @@ void wait_for_tick(void)
 {
     unsigned start = tick_count;
 
-    platform_video_present();
+    platform_video_present_if_dirty();
     while (tick_count == start) {
         platform_pump_events();
         SDL_Delay(1);
@@ -130,7 +130,7 @@ void wait_vertical_retrace(void)
         platform_timer_init();
 
     platform_pump_events();
-    platform_video_present();
+    platform_video_present_if_dirty();
 
     /* Pace to VGA 70 Hz vertical retrace without double-waiting on VSync. */
     interval = g_perf_freq / 70u;
