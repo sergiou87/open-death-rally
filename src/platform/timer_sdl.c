@@ -115,9 +115,10 @@ void wait_for_tick(void)
     unsigned start = tick_count;
 
     platform_video_present_if_dirty();
-    while (tick_count == start) {
-        platform_pump_events();
+    platform_pump_events();
+    while (tick_count == start && !platform_should_quit()) {
         SDL_Delay(1);
+        platform_pump_events();
     }
 }
 

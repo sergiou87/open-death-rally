@@ -15,7 +15,14 @@ unsigned char *sdl_vga_framebuffer = NULL;
 static SDL_Window *g_window = NULL;
 static SDL_Renderer *g_renderer = NULL;
 static SDL_Texture *g_texture = NULL;
+#ifdef __vita__
+static SDL_Texture *g_textures[2] = { NULL, NULL };
+static int g_tex_index = 0;
+static uint16_t g_rgb565_lut[256];
+#else
 static uint32_t *g_rgba_buffer = NULL;
+static uint32_t g_rgba_lut[256];
+#endif
 
 static int g_mode_width = 640;
 static int g_mode_height = 480;
@@ -25,7 +32,6 @@ static SDL_Rect g_window_viewport = {0, 0, 640, 480};
 
 /* 256-entry 6-bit VGA DAC palette (0..63 per channel). */
 static unsigned char g_dac_palette[256][3];
-static uint32_t g_rgba_lut[256];
 static int g_dac_write_index = 0;
 static int g_dac_write_comp = 0;
 static int g_dac_read_index = 0;
@@ -39,11 +45,13 @@ static int g_dirty_x1 = 0;
 static int g_dirty_y1 = 0;
 static uint64_t g_last_present_ms = 0;
 
+#ifndef __vita__
 static unsigned char dac6_to_8(unsigned char v)
 {
     v &= 0x3f;
     return (unsigned char)((v << 2) | (v >> 4));
 }
+#endif
 
 void platform_video_update_viewport(void)
 {
@@ -160,6 +168,32 @@ static void recreate_texture(int width, int height)
 {
     if (!g_renderer)
         return;
+#ifdef __vita__
+    if (g_textures[0]) {
+        SDL_DestroyTexture(g_textures[0]);
+        g_textures[0] = NULL;
+    }
+    if (g_textures[1]) {
+        SDL_DestroyTexture(g_textures[1]);
+        g_textures[1] = NULL;
+    }
+    g_mode_width = width;
+    g_mode_height = height;
+    g_textures[0] = SDL_CreateTexture(
+        g_renderer,
+        SDL_PIXELFORMAT_RGB565,
+        SDL_TEXTUREACCESS_STREAMING,
+        width,
+        height);
+    g_textures[1] = SDL_CreateTexture(
+        g_renderer,
+        SDL_PIXELFORMAT_RGB565,
+        SDL_TEXTUREACCESS_STREAMING,
+        width,
+        height);
+    g_tex_index = 0;
+    g_texture = g_textures[0];
+#else
     if (g_texture) {
         SDL_DestroyTexture(g_texture);
         g_texture = NULL;
@@ -172,6 +206,7 @@ static void recreate_texture(int width, int height)
         SDL_TEXTUREACCESS_STREAMING,
         width,
         height);
+#endif
     g_palette_dirty = 1;
     g_full_dirty = 1;
     g_rect_dirty = 0;
@@ -189,11 +224,13 @@ int platform_video_init(void)
         if (!sdl_vga_framebuffer)
             return -1;
     }
+#ifndef __vita__
     if (!g_rgba_buffer) {
         g_rgba_buffer = (uint32_t *)calloc(640 * 480, sizeof(uint32_t));
         if (!g_rgba_buffer)
             return -1;
     }
+#endif
 
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
 
@@ -283,10 +320,22 @@ void platform_video_shutdown(void)
     if (g_window) {
         SDL_DelEventWatch(window_resize_event_watcher, g_window);
     }
+#ifdef __vita__
+    if (g_textures[0]) {
+        SDL_DestroyTexture(g_textures[0]);
+        g_textures[0] = NULL;
+    }
+    if (g_textures[1]) {
+        SDL_DestroyTexture(g_textures[1]);
+        g_textures[1] = NULL;
+    }
+    g_texture = NULL;
+#else
     if (g_texture) {
         SDL_DestroyTexture(g_texture);
         g_texture = NULL;
     }
+#endif
     if (g_renderer) {
         SDL_DestroyRenderer(g_renderer);
         g_renderer = NULL;
@@ -295,8 +344,10 @@ void platform_video_shutdown(void)
         SDL_DestroyWindow(g_window);
         g_window = NULL;
     }
+#ifndef __vita__
     free(g_rgba_buffer);
     g_rgba_buffer = NULL;
+#endif
     free(sdl_vga_framebuffer);
     sdl_vga_framebuffer = NULL;
 }
@@ -320,12 +371,21 @@ static void rebuild_rgba_lut_if_needed(void)
     int i;
     if (!g_palette_dirty)
         return;
+#ifdef __vita__
+    for (i = 0; i < 256; ++i) {
+        uint16_t r = (uint16_t)((g_dac_palette[i][0] >> 1) & 0x1fu);
+        uint16_t g = (uint16_t)(g_dac_palette[i][1] & 0x3fu);
+        uint16_t b = (uint16_t)((g_dac_palette[i][2] >> 1) & 0x1fu);
+        g_rgb565_lut[i] = (uint16_t)((r << 11) | (g << 5) | b);
+    }
+#else
     for (i = 0; i < 256; ++i) {
         uint32_t r = dac6_to_8(g_dac_palette[i][0]);
         uint32_t g = dac6_to_8(g_dac_palette[i][1]);
         uint32_t b = dac6_to_8(g_dac_palette[i][2]);
         g_rgba_lut[i] = 0xff000000u | (r << 16) | (g << 8) | b;
     }
+#endif
     g_palette_dirty = 0;
 }
 
@@ -361,6 +421,34 @@ void platform_video_mark_dirty_rect(int x, int y, int w, int h)
 
 void platform_video_present(void)
 {
+#ifdef __vita__
+    void *pixels = NULL;
+    int pitch = 0;
+    int row, col;
+    int pairs;
+
+    if (!g_renderer || !g_textures[0] || !g_textures[1] || !sdl_vga_framebuffer)
+        return;
+
+    rebuild_rgba_lut_if_needed();
+
+    g_tex_index ^= 1;
+    g_texture = g_textures[g_tex_index];
+    if (SDL_LockTexture(g_texture, NULL, &pixels, &pitch) == 0) {
+        pairs = g_mode_width >> 1;
+        for (row = 0; row < g_mode_height; ++row) {
+            const unsigned char *src = sdl_vga_framebuffer + row * g_mode_width;
+            uint32_t *dst32 = (uint32_t *)((unsigned char *)pixels + row * pitch);
+            for (col = 0; col < pairs; ++col) {
+                uint32_t p0 = g_rgb565_lut[src[0]];
+                uint32_t p1 = g_rgb565_lut[src[1]];
+                dst32[col] = p0 | (p1 << 16);
+                src += 2;
+            }
+        }
+        SDL_UnlockTexture(g_texture);
+    }
+#else
     int count;
     int i;
 
@@ -375,6 +463,7 @@ void platform_video_present(void)
     }
 
     SDL_UpdateTexture(g_texture, NULL, g_rgba_buffer, g_mode_width * (int)sizeof(uint32_t));
+#endif
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
     SDL_RenderCopy(g_renderer, g_texture, NULL, &g_window_viewport);
@@ -389,8 +478,13 @@ void platform_video_present_if_dirty(void)
     SDL_Rect r;
     int row, col;
 
+#ifdef __vita__
+    if (!g_renderer || !g_texture || !sdl_vga_framebuffer)
+        return;
+#else
     if (!g_renderer || !g_texture || !sdl_vga_framebuffer || !g_rgba_buffer)
         return;
+#endif
 
     if (g_mode_width != 640 || g_mode_height != 480) {
         platform_video_present();
@@ -410,6 +504,22 @@ void platform_video_present_if_dirty(void)
     r.w = g_dirty_x1 - g_dirty_x0;
     r.h = g_dirty_y1 - g_dirty_y0;
 
+#ifdef __vita__
+    {
+        void *pixels = NULL;
+        int pitch = 0;
+        if (SDL_LockTexture(g_texture, &r, &pixels, &pitch) == 0) {
+            for (row = 0; row < r.h; ++row) {
+                const unsigned char *src = sdl_vga_framebuffer + (r.y + row) * g_mode_width + r.x;
+                uint16_t *dst = (uint16_t *)((unsigned char *)pixels + row * pitch);
+                for (col = 0; col < r.w; ++col) {
+                    dst[col] = g_rgb565_lut[src[col]];
+                }
+            }
+            SDL_UnlockTexture(g_texture);
+        }
+    }
+#else
     for (row = r.y; row < g_dirty_y1; ++row) {
         const unsigned char *src = sdl_vga_framebuffer + row * g_mode_width + r.x;
         uint32_t *dst = g_rgba_buffer + row * g_mode_width + r.x;
@@ -423,6 +533,7 @@ void platform_video_present_if_dirty(void)
         &r,
         g_rgba_buffer + r.y * g_mode_width + r.x,
         g_mode_width * (int)sizeof(uint32_t));
+#endif
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
     SDL_RenderCopy(g_renderer, g_texture, NULL, &g_window_viewport);
@@ -574,8 +685,8 @@ void present_menu_buffer(void)
     if (menu_screen_buffer && sdl_vga_framebuffer) {
         memcpy(sdl_vga_framebuffer, menu_screen_buffer, 640 * 480);
     }
-    platform_pump_events();
     platform_video_present();
+    platform_pump_events();
 }
 
 void present_title_buffer(void)
@@ -583,8 +694,8 @@ void present_title_buffer(void)
     if (menu_screen_buffer && sdl_vga_framebuffer) {
         memcpy(sdl_vga_framebuffer, menu_screen_buffer, 640 * 480);
     }
-    platform_pump_events();
     platform_video_present();
+    platform_pump_events();
 }
 
 void present_lower_banks(void)
