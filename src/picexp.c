@@ -31,6 +31,7 @@ void save_configuration(void);
 
 extern unsigned char *particle_background;
 static RaceOverlayRedrawFn g_overlay_redraw_fn = NULL;
+static unsigned char *g_split_overlay_bg = NULL;
 
 void set_race_overlay_redraw(RaceOverlayRedrawFn fn)
 {
@@ -71,12 +72,14 @@ static void capture_overlay_background(unsigned char *dst_320x200)
     if (split_screen_active) {
         int fb_w = split_screen_fb_width();
         int fb_h = split_screen_fb_height();
-        int ox = (fb_w > 320) ? (64 + (512 - 320) / 2) : 0;
-        int oy = (fb_h - 200) / 2;
-        int row;
-        for (row = 0; row < 200; ++row)
-            memcpy(dst_320x200 + row * 320,
-                   VGA_FRAMEBUFFER + (oy + row) * fb_w + ox, 320);
+        size_t fb_bytes = (size_t)fb_w * (size_t)fb_h;
+        if (g_split_overlay_bg) {
+            free_memory(g_split_overlay_bg);
+            g_split_overlay_bg = NULL;
+        }
+        g_split_overlay_bg = allocate_memory((int)fb_bytes);
+        memcpy(g_split_overlay_bg, VGA_FRAMEBUFFER, fb_bytes);
+        memset(dst_320x200, 0, 64000);
     } else {
         int source, offset;
         for (source = 0, offset = 0; offset < 64000; offset += 320, source += 512)
@@ -84,17 +87,62 @@ static void capture_overlay_background(unsigned char *dst_320x200)
     }
 }
 
+static void release_overlay_background(void)
+{
+    if (g_split_overlay_bg) {
+        free_memory(g_split_overlay_bg);
+        g_split_overlay_bg = NULL;
+    }
+}
+
 static void blit_overlay_to_vga(const unsigned char *src_320x200, int y_start, int y_count)
 {
-    if (split_screen_active) {
+    if (split_screen_active && g_split_overlay_bg) {
         int fb_w = split_screen_fb_width();
         int fb_h = split_screen_fb_height();
-        int ox = (fb_w > 320) ? (64 + (512 - 320) / 2) : 0;
-        int oy = (fb_h - 200) / 2;
-        int row;
-        for (row = y_start; row < y_start + y_count; ++row)
-            memcpy(VGA_FRAMEBUFFER + (oy + row) * fb_w + ox,
-                   src_320x200 + row * 320, 320);
+        int scale_x = fb_w / 320;
+        int scale_y = fb_h / 200;
+        int dst_y0 = y_start * scale_y;
+        int dst_rows = y_count * scale_y;
+        int i, r;
+
+        memcpy(VGA_FRAMEBUFFER + dst_y0 * fb_w,
+               g_split_overlay_bg + dst_y0 * fb_w,
+               (size_t)dst_rows * (size_t)fb_w);
+
+        if (src_320x200 == particle_background)
+            return;
+
+        /* Composite active 4x4 banner particles at 2x (8x8) over the crisp 640x400 scene. */
+        if (scale_x == 2 && scale_y == 2) {
+            for (i = 0; i < 969; ++i) {
+                int x, y;
+                if (sprite_particles[i].phase == 100)
+                    continue;
+                x = (sprite_particles[i].x + 32768) >> 16;
+                y = (sprite_particles[i].y + 32768) >> 16;
+                if (x < 0 || x > 316 || y < 0 || y > 196)
+                    continue;
+                for (r = 0; r < 4; ++r) {
+                    int py = y + r;
+                    unsigned char *dst0, *dst1;
+                    const unsigned char *s;
+                    if (py < y_start || py >= y_start + y_count)
+                        continue;
+                    dst0 = VGA_FRAMEBUFFER + (py * 2) * fb_w + x * 2;
+                    dst1 = dst0 + fb_w;
+                    s = sprite_particles[i].pixels[r];
+                    dst0[0] = dst0[1] = dst1[0] = dst1[1] = s[0];
+                    dst0[2] = dst0[3] = dst1[2] = dst1[3] = s[1];
+                    dst0[4] = dst0[5] = dst1[4] = dst1[5] = s[2];
+                    dst0[6] = dst0[7] = dst1[6] = dst1[7] = s[3];
+                }
+            }
+        } else {
+            int row;
+            for (row = y_start; row < y_start + y_count; ++row)
+                memcpy(VGA_FRAMEBUFFER + row * fb_w, src_320x200 + row * 320, 320);
+        }
     } else {
         copy_dwords(VGA_FRAMEBUFFER + y_start * 320,
                     src_320x200 + y_start * 320,
@@ -241,6 +289,7 @@ void show_picture_explosion(int auto_exit)
     }
     stop_mixer_channel(5);
     blit_overlay_to_vga(particle_background, 0, 200);
+    release_overlay_background();
     free_memory(particle_frame_buffer);
     free_memory(particle_background);
     race_frame_ticks = 0;
@@ -617,6 +666,7 @@ void show_race_pause_menu(void)
     }
     stop_mixer_channel(5);
     blit_overlay_to_vga(particle_background, 0, 200);
+    release_overlay_background();
     free_memory(particle_frame_buffer);
     free_memory(particle_background);
     race_frame_ticks = 0;
@@ -667,9 +717,7 @@ extern volatile int race_network_output_active;
 void run_picture_explosion(int mode)
 {
     int done;
-    int offset;
     int count;
-    int source;
     int j;
     int i;
     int pressed;
@@ -684,8 +732,7 @@ void run_picture_explosion(int mode)
     particle_frame_buffer = allocate_memory(64000);
     particle_background = allocate_memory(64000);
     memset(particle_frame_buffer, 0, 64000);
-    for (source = 0, offset = 0; offset < 64000; offset += 320, source += 512)
-        memcpy(particle_background + offset, race_frame_buffer + 96 + source, 320);
+    capture_overlay_background(particle_background);
     for (i = 0; i < 969; ++i) {
         sprite_particles[i].x = 0;
         sprite_particles[i].y = 0;
@@ -695,7 +742,7 @@ void run_picture_explosion(int mode)
     }
     { int m316 = 316; for (i = 0; i < 100; ++i) particle_launch_x[i] = rand() % m316; }
     copy_dwords(particle_frame_buffer, particle_background, 16000);
-    copy_dwords(VGA_FRAMEBUFFER, particle_frame_buffer, SCREEN_DWORDS);
+    blit_overlay_to_vga(particle_frame_buffer, 0, 200);
     stop_mixer_channel(5);
     play_sound_effect(5, 17, 0, MIXER_FULL_VOLUME, 0x28000, MIXER_PAN_CENTER);
     for (j = 0; j < 256; ++j)
@@ -753,7 +800,7 @@ void run_picture_explosion(int mode)
         race_frame_ticks = 0;
         pending_race_ticks = race_frame_ticks;
         wait_for_tick();
-        copy_dwords(VGA_FRAMEBUFFER + 0x5000, particle_frame_buffer + 0x5000, 0x2a80);
+        blit_overlay_to_vga(particle_frame_buffer, 64, 136);
         platform_video_present();
         copy_dwords(particle_frame_buffer + 0x5000, particle_background + 0x5000, 0x2a80);
         particle_step_count = race_frame_ticks;
@@ -794,7 +841,7 @@ void run_picture_explosion(int mode)
         race_frame_ticks = 0;
         pending_race_ticks = race_frame_ticks;
         wait_for_tick();
-        copy_dwords(VGA_FRAMEBUFFER, particle_frame_buffer, SCREEN_DWORDS);
+        blit_overlay_to_vga(particle_frame_buffer, 0, 200);
         platform_video_present();
         copy_dwords(particle_frame_buffer, particle_background, 16000);
         if (update_sprite_particles() >= count)
@@ -802,7 +849,8 @@ void run_picture_explosion(int mode)
         particle_step_count = (race_frame_ticks < 1 ? 1 : race_frame_ticks) * 2;
     }
     stop_mixer_channel(5);
-    copy_dwords(VGA_FRAMEBUFFER, particle_background, SCREEN_DWORDS);
+    blit_overlay_to_vga(particle_background, 0, 200);
+    release_overlay_background();
     free_memory(particle_frame_buffer);
     free_memory(particle_background);
     race_frame_ticks = 0;
