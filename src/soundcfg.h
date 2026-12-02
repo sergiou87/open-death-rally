@@ -1,11 +1,30 @@
 #ifndef SOUNDCFG_H
 #define SOUNDCFG_H
 
-#define MIXER_MAX_CHANNELS      32
-#define MIXER_UNITY             0x10000
+#define MIXER_MAX_CHANNELS          32
+#define MIXER_UNITY                 0x10000
 #ifndef MIXER_PAN_CENTER
-#define MIXER_PAN_CENTER        0x8000
+#define MIXER_PAN_CENTER            0x8000
 #endif
+
+/* Sound device identifiers */
+#define SOUND_DEVICE_NONE           0x00
+#define SOUND_DEVICE_PC_SPEAKER     0x01
+#define SOUND_DEVICE_LPT_DAC        0x02
+#define SOUND_DEVICE_SB_AUTODETECT  0x10
+#define SOUND_DEVICE_SB_MONO        0x11
+#define SOUND_DEVICE_SB_PRO         0x12
+#define SOUND_DEVICE_SB16           0x13
+#define SOUND_DEVICE_SB_COMPAT      0x18
+#define SOUND_DEVICE_SB_COMPAT_MONO 0x19
+#define SOUND_DEVICE_SB_COMPAT_PRO  0x1a
+#define SOUND_DEVICE_GUS            0x20
+#define SOUND_DEVICE_GUS_SOFTWARE   0x21
+
+/* Music module formats */
+#define MUSIC_FORMAT_NONE           0
+#define MUSIC_FORMAT_S3M            1
+#define MUSIC_FORMAT_XM             2
 
 extern char sound_card_menu_separator[], sound_card_menu_heading[];
 extern char sound_card_menu_choices[6][32];

@@ -8,16 +8,16 @@
 static unsigned align_sample_storage(unsigned bytes)
 {
     switch (sound_device) {
-    case 1:
-    case 2:
-    case 0x11:
-    case 0x12:
-    case 0x13:
-    case 0x19:
-    case 0x1a:
-    case 0x21:
+    case SOUND_DEVICE_PC_SPEAKER:
+    case SOUND_DEVICE_LPT_DAC:
+    case SOUND_DEVICE_SB_MONO:
+    case SOUND_DEVICE_SB_PRO:
+    case SOUND_DEVICE_SB16:
+    case SOUND_DEVICE_SB_COMPAT_MONO:
+    case SOUND_DEVICE_SB_COMPAT_PRO:
+    case SOUND_DEVICE_GUS_SOFTWARE:
         return bytes;
-    case 0x20:
+    case SOUND_DEVICE_GUS:
         bytes += get_sample_bank_size();
         --bytes;
         bytes &= ~(get_sample_bank_size() - 1);

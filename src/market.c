@@ -5,6 +5,7 @@
 #include "profile.h"
 #include "assets.h"
 #include "blit.h"
+#include "controls.h"
 #include "drally.h"
 #include "glyphs.h"
 #include "fixed.h"
@@ -794,31 +795,31 @@ void run_market_menu(void)
             }
         }
         switch (key) {
-        case 0x3b:
+        case KEY_F1:
             if (multiplayer_enabled)
                 show_menu_chat();
             break;
-        case 0x48:
-        case 0xc8:
+        case KEY_KP_UP:
+        case KEY_UP:
             focus_market_left();
             break;
-        case 0x50:
-        case 0xd0:
+        case KEY_KP_DOWN:
+        case KEY_DOWN:
             focus_market_right();
             break;
-        case 0x4b:
-        case 0xcb:
+        case KEY_KP_LEFT:
+        case KEY_LEFT:
             move_market_selection_left();
             break;
-        case 0x4d:
-        case 0xcd:
+        case KEY_KP_RIGHT:
+        case KEY_RIGHT:
             move_market_selection_right();
             break;
-        case 0x1c:
-        case 0x9c:
+        case KEY_ENTER:
+        case KEY_KP_ENTER:
             handle_market_action();
             break;
-        case 1:
+        case KEY_ESC:
             menu_music_resume_pending = 1;
             done = -1;
             break;

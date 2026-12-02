@@ -2787,26 +2787,26 @@ void update_pickup_labels(void)
                 - camera_y;
             if (x >= -18 && x < 320 && y >= 0 && y + 6 < viewport_height) {
                 switch (race_pickups[index].kind) {
-                case 1:
-                case 2:
+                case PICKUP_AMMO:
+                case PICKUP_TURBO:
                     break;
-                case 3:
+                case PICKUP_MONEY:
                     itoa(race_states[0].money_pickup_value, number, 10);
                     strcpy(label, "$");
                     strcat(label, number);
                     draw_small_text(y * 512 + 96 + x, label);
                     break;
-                case 4:
+                case PICKUP_DRUGS:
                     break;
-                case 5:
-                case 8:
+                case PICKUP_REPAIR_SMALL:
+                case PICKUP_REPAIR_LARGE:
                     itoa(race_pickups[index].value, number, 10);
                     strcat(number, "%");
                     draw_small_text(y * 512 + 96 + x, number);
                     break;
-                case 6:
+                case PICKUP_SECRET:
                     break;
-                case 7:
+                case PICKUP_MONEY_LARGE:
                     itoa(race_states[0].money_pickup_value * 10, number, 10);
                     strcpy(label, "$");
                     strcat(label, number);
@@ -2970,38 +2970,38 @@ void collect_race_pickups(void)
                                    + (race_pickups[index].y + row - 8) * mask_width,
                                race_pickups[index].background + row * 16, 16);
                     switch (race_pickups[index].active_kind) {
-                    case 1:
+                    case PICKUP_AMMO:
                         race_cars[network_racer].ammo += 0x7800;
                         if (race_cars[network_racer].ammo > 0x19000)
                             race_cars[network_racer].ammo = 0x19000;
                         break;
-                    case 2:
+                    case PICKUP_TURBO:
                         race_cars[network_racer].turbo_fuel += 0x3c00;
                         if (race_cars[network_racer].turbo_fuel > 0x19000)
                             race_cars[network_racer].turbo_fuel = 0x19000;
                         break;
-                    case 3:
+                    case PICKUP_MONEY:
                         ++race_cars[network_racer].money_pickups;
                         break;
-                    case 4:
+                    case PICKUP_DRUGS:
                         network_race_cars[network_racer].drug_ticks = 560;
                         if (network_racer == current_racer)
                             play_sound_effect(2, 6, 0, MIXER_FULL_VOLUME, 0x50000, MIXER_PAN_CENTER);
                         break;
-                    case 5:
+                    case PICKUP_REPAIR_SMALL:
                         race_pickups[index].value = rand() % 4 + 2;
                         race_cars[network_racer].damage += race_pickups[index].value << 10;
                         if (race_cars[network_racer].damage > 0x19000)
                             race_cars[network_racer].damage = 0x19000;
                         break;
-                    case 6:
+                    case PICKUP_SECRET:
                         if (network_racer == current_racer)
                             secret_pickup_spawned = 1;
                         break;
-                    case 7:
+                    case PICKUP_MONEY_LARGE:
                         race_cars[network_racer].money_pickups += 10;
                         break;
-                    case 8:
+                    case PICKUP_REPAIR_LARGE:
                         race_pickups[index].value = 20;
                         race_cars[network_racer].damage += race_pickups[index].value << 10;
                         if (race_cars[network_racer].damage > 0x19000)

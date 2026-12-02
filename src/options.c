@@ -1210,12 +1210,12 @@ void show_hall_of_fame(void)
     do {
         update_menu_frame();
         switch (read_key()) {
-        case 0x3b:
+        case KEY_F1:
             if (multiplayer_enabled)
                 show_menu_chat();
             break;
-        case 0x4b:
-        case 0xcb:
+        case KEY_KP_LEFT:
+        case KEY_LEFT:
             if (track > 0)
                 --track;
             else
@@ -1230,8 +1230,8 @@ void show_hall_of_fame(void)
             copy_menu_words_sd((track_arrows_graphic), (menu_screen_buffer + 228 * 640 + 24), (16), (84));
             present_menu_buffer();
             break;
-        case 0x4d:
-        case 0xcd:
+        case KEY_KP_RIGHT:
+        case KEY_RIGHT:
             if (track < 17)
                 ++track;
             else
@@ -1246,9 +1246,9 @@ void show_hall_of_fame(void)
             copy_menu_words_sd((track_arrows_graphic + 1344), (menu_screen_buffer + 228 * 640 + 168), (16), (84));
             present_menu_buffer();
             break;
-        case 0x01:
-        case 0x1c:
-        case 0x9c:
+        case KEY_ESC:
+        case KEY_ENTER:
+        case KEY_KP_ENTER:
             done = -1;
             break;
         }
@@ -1430,10 +1430,10 @@ void show_menu_chat(void)
                                notice_font_widths[0x61], 15);
         ch[0] = read_extended_key();
         switch (ch[0]) {
-        case 0x1b:
+        case ASCII_ESC:
             done = -1;
             break;
-        case 0x0d:
+        case ASCII_CR:
             if (strlen(input) > 0) {
                 x = 0;
                 for (row = 450; row < 466; ++row) {
@@ -1468,7 +1468,7 @@ void show_menu_chat(void)
                 }
             }
             break;
-        case 0x08:
+        case ASCII_BS:
             if (strlen(input) > 0) {
                 x -= notice_font_widths[(unsigned char)input[strlen(input) - 1] - 30];
                 for (row = 450; row < 466; ++row) {

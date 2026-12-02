@@ -660,22 +660,22 @@ void load_hud_graphics(void)
     bpa_read("IBFILES.BPA", archive_scratch, "RASTI1.BPK");
     bpk_decode(race_marker_graphics, archive_scratch);
     switch (race_cars[current_racer].model) {
-    case 0:
+    case CAR_VAGABOND:
         bpa_read("IBFILES.BPA", archive_scratch, "DAM-KUP.BPK");
         break;
-    case 1:
+    case CAR_DERVISH:
         bpa_read("IBFILES.BPA", archive_scratch, "DAM-PIC.BPK");
         break;
-    case 2:
+    case CAR_SENTINEL:
         bpa_read("IBFILES.BPA", archive_scratch, "DAM-SED.BPK");
         break;
-    case 3:
+    case CAR_SHRIEKER:
         bpa_read("IBFILES.BPA", archive_scratch, "DAM-CAM.BPK");
         break;
-    case 4:
+    case CAR_WRAITH:
         bpa_read("IBFILES.BPA", archive_scratch, "DAM-POR.BPK");
         break;
-    case 5:
+    case CAR_DELIVERATOR:
         bpa_read("IBFILES.BPA", archive_scratch, "DAM-LOT.BPK");
         break;
     }

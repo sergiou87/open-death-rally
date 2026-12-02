@@ -1,6 +1,20 @@
 #ifndef RACE_H
 #define RACE_H
 
+/* Playable car model indices */
+#define CAR_VAGABOND        0
+#define CAR_DERVISH         1
+#define CAR_SENTINEL        2
+#define CAR_SHRIEKER        3
+#define CAR_WRAITH          4
+#define CAR_DELIVERATOR     5
+
+/* Championship race classes */
+#define RACE_CLASS_EASY     0
+#define RACE_CLASS_MEDIUM   1
+#define RACE_CLASS_HARD     2
+#define RACE_CLASS_FINAL    3
+
 struct RaceCarVisual {
     int model;
     float max_speed;

@@ -636,8 +636,8 @@ void join_network_game(void)
         }
         key = read_key();
         switch (key) {
-        case 0x48:
-        case 0xc8:
+        case KEY_KP_UP:
+        case KEY_UP:
             if (selected > 0)
                 --selected;
             else
@@ -645,8 +645,8 @@ void join_network_game(void)
             redraw = 1;
             play_sound_effect(1, 26, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
             break;
-        case 0x50:
-        case 0xd0:
+        case KEY_KP_DOWN:
+        case KEY_DOWN:
             if (selected < 3)
                 ++selected;
             else
@@ -654,8 +654,8 @@ void join_network_game(void)
             redraw = 1;
             play_sound_effect(1, 26, 0, menu_sound_volume, menu_sound_pitch, MIXER_PAN_CENTER);
             break;
-        case 0x1c:
-        case 0x9c:
+        case KEY_ENTER:
+        case KEY_KP_ENTER:
             host = network_game_ads[selected].host;
             if (strlen(host) > 0 &&
                     (unsigned char)network_game_ads[selected].host[0] != 255) {

@@ -5,16 +5,16 @@
 static unsigned get_sample_bank_size_local(void)
 {
     switch (sound_device) {
-    case 1:
-    case 2:
-    case 0x11:
-    case 0x12:
-    case 0x13:
-    case 0x19:
-    case 0x1a:
-    case 0x21:
+    case SOUND_DEVICE_PC_SPEAKER:
+    case SOUND_DEVICE_LPT_DAC:
+    case SOUND_DEVICE_SB_MONO:
+    case SOUND_DEVICE_SB_PRO:
+    case SOUND_DEVICE_SB16:
+    case SOUND_DEVICE_SB_COMPAT_MONO:
+    case SOUND_DEVICE_SB_COMPAT_PRO:
+    case SOUND_DEVICE_GUS_SOFTWARE:
         return 0;
-    case 0x20:
+    case SOUND_DEVICE_GUS:
         return 0x40000;
     default:
         return 0;

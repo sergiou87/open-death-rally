@@ -13,20 +13,34 @@ unsigned get_sample_bank_size(void);
 unsigned align_sample_bank_address(unsigned addr)
 {
     switch (sound_device) {
-    case 0x20:
+    case SOUND_DEVICE_GUS:
     {
         unsigned size;
         switch (sound_device) {
-        case 1: case 2: case 0x11: case 0x12: case 0x13: case 0x19: case 0x1a: case 0x21:
+        case SOUND_DEVICE_PC_SPEAKER:
+        case SOUND_DEVICE_LPT_DAC:
+        case SOUND_DEVICE_SB_MONO:
+        case SOUND_DEVICE_SB_PRO:
+        case SOUND_DEVICE_SB16:
+        case SOUND_DEVICE_SB_COMPAT_MONO:
+        case SOUND_DEVICE_SB_COMPAT_PRO:
+        case SOUND_DEVICE_GUS_SOFTWARE:
             size = 0; break;
-        case 0x20:
+        case SOUND_DEVICE_GUS:
             size = 0x40000; break;
         default:
             size = 0; break;
         }
         return ((addr + size - 1) & ~(get_sample_bank_size() - 1)) + get_sample_bank_size();
     }
-    case 1: case 2: case 0x11: case 0x12: case 0x13: case 0x19: case 0x1a: case 0x21:
+    case SOUND_DEVICE_PC_SPEAKER:
+    case SOUND_DEVICE_LPT_DAC:
+    case SOUND_DEVICE_SB_MONO:
+    case SOUND_DEVICE_SB_PRO:
+    case SOUND_DEVICE_SB16:
+    case SOUND_DEVICE_SB_COMPAT_MONO:
+    case SOUND_DEVICE_SB_COMPAT_PRO:
+    case SOUND_DEVICE_GUS_SOFTWARE:
         return addr;
     default:
         return addr;
@@ -36,9 +50,16 @@ unsigned align_sample_bank_address(unsigned addr)
 int is_sound_device_ready(void)
 {
     switch (sound_device) {
-    case 0x20:
+    case SOUND_DEVICE_GUS:
         return 1;
-    case 1: case 2: case 0x11: case 0x12: case 0x13: case 0x19: case 0x1a: case 0x21:
+    case SOUND_DEVICE_PC_SPEAKER:
+    case SOUND_DEVICE_LPT_DAC:
+    case SOUND_DEVICE_SB_MONO:
+    case SOUND_DEVICE_SB_PRO:
+    case SOUND_DEVICE_SB16:
+    case SOUND_DEVICE_SB_COMPAT_MONO:
+    case SOUND_DEVICE_SB_COMPAT_PRO:
+    case SOUND_DEVICE_GUS_SOFTWARE:
         return soft_mixer_16bit != 0;
     default:
         return 0;
@@ -51,16 +72,16 @@ void upload_sample_storage(void)
     int memory, index, size;
 
     switch (sound_device) {
-    case 1:
-    case 2:
-    case 0x11:
-    case 0x12:
-    case 0x13:
-    case 0x19:
-    case 0x1a:
-    case 0x21:
+    case SOUND_DEVICE_PC_SPEAKER:
+    case SOUND_DEVICE_LPT_DAC:
+    case SOUND_DEVICE_SB_MONO:
+    case SOUND_DEVICE_SB_PRO:
+    case SOUND_DEVICE_SB16:
+    case SOUND_DEVICE_SB_COMPAT_MONO:
+    case SOUND_DEVICE_SB_COMPAT_PRO:
+    case SOUND_DEVICE_GUS_SOFTWARE:
         break;
-    case 0x20:
+    case SOUND_DEVICE_GUS:
         configure_gus_voices(32);
         memory = probe_gus_memory();
         size = memory << 10;
@@ -105,16 +126,16 @@ void upload_sample_storage(void)
 unsigned get_sample_bank_size(void)
 {
     switch (sound_device) {
-    case 1:
-    case 2:
-    case 0x11:
-    case 0x12:
-    case 0x13:
-    case 0x19:
-    case 0x1a:
-    case 0x21:
+    case SOUND_DEVICE_PC_SPEAKER:
+    case SOUND_DEVICE_LPT_DAC:
+    case SOUND_DEVICE_SB_MONO:
+    case SOUND_DEVICE_SB_PRO:
+    case SOUND_DEVICE_SB16:
+    case SOUND_DEVICE_SB_COMPAT_MONO:
+    case SOUND_DEVICE_SB_COMPAT_PRO:
+    case SOUND_DEVICE_GUS_SOFTWARE:
         return 0;
-    case 0x20:
+    case SOUND_DEVICE_GUS:
         return 0x40000;
     default:
         return 0;
@@ -126,28 +147,28 @@ void activate_mixer_device(void)
     check_sound_debug_environment();
     if (!mixer_initialized) {
         switch (sound_device) {
-        case 0x20:
+        case SOUND_DEVICE_GUS:
             configure_gus_voices(32);
             configure_gus_voices((unsigned char)(mixer_channel_count + 1));
             start_sound_backend_20(0);
             break;
-        case 0x11:
-        case 0x12:
-        case 0x13:
-        case 0x19:
-        case 0x1a:
+        case SOUND_DEVICE_SB_MONO:
+        case SOUND_DEVICE_SB_PRO:
+        case SOUND_DEVICE_SB16:
+        case SOUND_DEVICE_SB_COMPAT_MONO:
+        case SOUND_DEVICE_SB_COMPAT_PRO:
             initialize_sound_backend_sb();
             start_sound_backend_sb();
             break;
-        case 1:
+        case SOUND_DEVICE_PC_SPEAKER:
             initialize_sound_backend_01();
             start_sound_backend_01();
             break;
-        case 2:
+        case SOUND_DEVICE_LPT_DAC:
             initialize_sound_backend_02();
             start_sound_backend_02();
             break;
-        case 0x21:
+        case SOUND_DEVICE_GUS_SOFTWARE:
             start_sound_backend_21();
             break;
         }
@@ -190,23 +211,23 @@ void stop_mixer_playback(void)
 {
     if (mixer_initialized) {
         switch (sound_device) {
-        case 0x20:
+        case SOUND_DEVICE_GUS:
             stop_sound_backend_20();
             break;
-        case 0x11:
-        case 0x12:
-        case 0x13:
-        case 0x19:
-        case 0x1a:
+        case SOUND_DEVICE_SB_MONO:
+        case SOUND_DEVICE_SB_PRO:
+        case SOUND_DEVICE_SB16:
+        case SOUND_DEVICE_SB_COMPAT_MONO:
+        case SOUND_DEVICE_SB_COMPAT_PRO:
             stop_sound_backend_sb();
             break;
-        case 1:
+        case SOUND_DEVICE_PC_SPEAKER:
             stop_sound_backend_01();
             break;
-        case 2:
+        case SOUND_DEVICE_LPT_DAC:
             stop_sound_backend_02();
             break;
-        case 0x21:
+        case SOUND_DEVICE_GUS_SOFTWARE:
             stop_sound_backend_21();
             break;
         }
@@ -234,16 +255,16 @@ unsigned get_mixer_channel_position(unsigned char voice)
 {
     if (mixer_initialized) {
         switch (sound_device) {
-        case 0x20:
+        case SOUND_DEVICE_GUS:
             return gus_get_relative_position(voice);
-        case 1:
-        case 2:
-        case 0x11:
-        case 0x12:
-        case 0x13:
-        case 0x19:
-        case 0x1a:
-        case 0x21:
+        case SOUND_DEVICE_PC_SPEAKER:
+        case SOUND_DEVICE_LPT_DAC:
+        case SOUND_DEVICE_SB_MONO:
+        case SOUND_DEVICE_SB_PRO:
+        case SOUND_DEVICE_SB16:
+        case SOUND_DEVICE_SB_COMPAT_MONO:
+        case SOUND_DEVICE_SB_COMPAT_PRO:
+        case SOUND_DEVICE_GUS_SOFTWARE:
             return get_software_mixer_position(voice);
         default:
             return 0;
@@ -256,16 +277,16 @@ unsigned short get_mixer_output_rate(void)
 {
     if (mixer_initialized) {
         switch (sound_device) {
-        case 0x20:
+        case SOUND_DEVICE_GUS:
             return gus_output_rate;
-        case 1:
-        case 2:
-        case 0x11:
-        case 0x12:
-        case 0x13:
-        case 0x19:
-        case 0x1a:
-        case 0x21:
+        case SOUND_DEVICE_PC_SPEAKER:
+        case SOUND_DEVICE_LPT_DAC:
+        case SOUND_DEVICE_SB_MONO:
+        case SOUND_DEVICE_SB_PRO:
+        case SOUND_DEVICE_SB16:
+        case SOUND_DEVICE_SB_COMPAT_MONO:
+        case SOUND_DEVICE_SB_COMPAT_PRO:
+        case SOUND_DEVICE_GUS_SOFTWARE:
             return sound_rate;
         default:
             return 0;

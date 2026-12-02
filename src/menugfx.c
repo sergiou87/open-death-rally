@@ -295,19 +295,19 @@ void fatal_multiplayer_error(void)
     restore_keyboard();
     restore_text_mode();
     switch (multiplayer_error) {
-    case 100:
+    case MP_ERR_LOW_MEMORY:
         printf("DEATH RALLY MP-ERROR: Not enough low memory available. About 570k needed!\n");
         break;
-    case 101:
+    case MP_ERR_NO_IPX:
         printf("DEATH RALLY MP-ERROR: IPX-driver not installed!\n");
         break;
-    case 102:
+    case MP_ERR_SOCKET_FULL:
         printf("DEATH RALLY MP-ERROR: Socket table is full!\n");
         break;
-    case 103:
+    case MP_ERR_SOCKET_OPEN:
         printf("DEATH RALLY MP-ERROR: Socket already open!\n");
         break;
-    case 104:
+    case MP_ERR_NO_COM_PORT:
         printf("DEATH RALLY MP-ERROR: COM-PORT not detected!\n");
         break;
     default:

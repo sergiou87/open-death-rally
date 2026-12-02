@@ -347,17 +347,17 @@ void handle_shop_action(void)
             if (menu_cursor_frame > 49)
                 menu_cursor_frame = 0;
             key[0] = read_key();
-            if (key[0] == 0x15)
-                key[0] = 0xcb;
-            if (key[0] == 0x31)
-                key[0] = 0xcd;
+            if (key[0] == KEY_Y)
+                key[0] = KEY_LEFT;
+            if (key[0] == KEY_N)
+                key[0] = KEY_RIGHT;
             switch (key[0]) {
-            case 0x3b:
+            case KEY_F1:
                 if (multiplayer_enabled)
                     show_menu_chat();
                 break;
-            case 0x4b:
-            case 0xcb:
+            case KEY_KP_LEFT:
+            case KEY_LEFT:
                 if (choice == 1)
                     play_sound_effect(1, 25, 0, menu_sound_volume, sound_effect_pitches[26], MIXER_PAN_CENTER);
                 choice = 0;
@@ -366,8 +366,8 @@ void handle_shop_action(void)
                 draw_bitmap_text(big_font_white, help_font_widths, "yes", 0x1cf70);
                 draw_bitmap_text(big_font_yellow, help_font_widths, "no", 0x1d01a);
                 break;
-            case 0x4d:
-            case 0xcd:
+            case KEY_KP_RIGHT:
+            case KEY_RIGHT:
                 if (choice == 0)
                     play_sound_effect(1, 25, 0, menu_sound_volume, sound_effect_pitches[26], MIXER_PAN_CENTER);
                 choice = 1;
@@ -376,12 +376,12 @@ void handle_shop_action(void)
                 draw_bitmap_text(big_font_yellow, help_font_widths, "yes", 0x1cf70);
                 draw_bitmap_text(big_font_white, help_font_widths, "no", 0x1d01a);
                 break;
-            case 0x1c:
-            case 0x9c:
+            case KEY_ENTER:
+            case KEY_KP_ENTER:
                 done = -1;
                 play_sound_effect(1, 28, 0, menu_sound_volume, market_purchase_pitch, MIXER_PAN_CENTER);
                 break;
-            case 1:
+            case KEY_ESC:
                 choice = 1;
                 done = -1;
                 break;

@@ -95,36 +95,36 @@ void load_music_module(unsigned first, const char *entry, unsigned third,
         extra = 0;
     music_format = first;
     switch (first) {
-    case 1:
+    case MUSIC_FORMAT_S3M:
         music_module_storage = load_s3m_header(1, entry, &first_size, &first_count);
         break;
-    case 2:
+    case MUSIC_FORMAT_XM:
         music_module_storage = load_xm_header(1, entry, &first_size, &first_count);
         break;
     default:
-        music_format = 0;
+        music_format = MUSIC_FORMAT_NONE;
         break;
     }
     sample_music_format = third;
     switch (third) {
-    case 1:
+    case MUSIC_FORMAT_S3M:
         sound_sample_context = load_s3m_header(0, samples, &second_size, &second_count);
         break;
-    case 2:
+    case MUSIC_FORMAT_XM:
         sound_sample_context = load_xm_header(0, samples, &second_size, &second_count);
         break;
     default:
-        sample_music_format = 0;
+        sample_music_format = MUSIC_FORMAT_NONE;
         break;
     }
     initialize_sample_storage(first_size + second_size, first_count + second_count, 0);
     mixer_channel_offset = (unsigned char)-1;
     switch (music_format) {
-    case 1:
+    case MUSIC_FORMAT_S3M:
         mixer_channel_offset = (unsigned char)(
             load_s3m_instruments(1, music_module_storage, first_size) - 1);
         break;
-    case 2:
+    case MUSIC_FORMAT_XM:
         mixer_channel_offset = (unsigned char)(
             load_xm_instruments(1, music_module_storage, first_size) - 1);
         break;
@@ -132,10 +132,10 @@ void load_music_module(unsigned first, const char *entry, unsigned third,
     music_sample_count = mixer_sample_id_base = sample_decode_slot;
     sample_state_channels = extra;
     switch (sample_music_format) {
-    case 1:
+    case MUSIC_FORMAT_S3M:
         load_s3m_instruments(0, sound_sample_context, second_size);
         break;
-    case 2:
+    case MUSIC_FORMAT_XM:
         load_xm_instruments(0, sound_sample_context, second_size);
         break;
     }
@@ -145,17 +145,17 @@ void load_music_module(unsigned first, const char *entry, unsigned third,
     if (sound_sample_context)
         heap_free(sound_sample_context);
     switch (sound_device) {
-    case 0x20:
+    case SOUND_DEVICE_GUS:
         word_samples = 1;
         break;
-    case 1:
-    case 2:
-    case 0x11:
-    case 0x12:
-    case 0x13:
-    case 0x19:
-    case 0x1a:
-    case 0x21:
+    case SOUND_DEVICE_PC_SPEAKER:
+    case SOUND_DEVICE_LPT_DAC:
+    case SOUND_DEVICE_SB_MONO:
+    case SOUND_DEVICE_SB_PRO:
+    case SOUND_DEVICE_SB16:
+    case SOUND_DEVICE_SB_COMPAT_MONO:
+    case SOUND_DEVICE_SB_COMPAT_PRO:
+    case SOUND_DEVICE_GUS_SOFTWARE:
         word_samples = soft_mixer_16bit != 0;
         break;
     default:
@@ -176,10 +176,10 @@ void release_mixer_device(void)
         stop_mixer_playback();
         if (music_module_storage) {
             switch (music_format) {
-            case 1:
+            case MUSIC_FORMAT_S3M:
                 release_s3m_music();
                 break;
-            case 2:
+            case MUSIC_FORMAT_XM:
                 release_xm_music();
                 break;
             }
@@ -207,10 +207,10 @@ void start_mixer_playback(void)
     if (sound_output_ready) {
         if (music_module_storage) {
             switch (music_format) {
-            case 1:
+            case MUSIC_FORMAT_S3M:
                 start_s3m_music();
                 break;
-            case 2:
+            case MUSIC_FORMAT_XM:
                 start_xm_music();
                 break;
             }
@@ -222,28 +222,28 @@ void start_mixer_playback(void)
             check_sound_debug_environment();
             if (!mixer_initialized) {
                 switch (sound_device) {
-                case 0x20:
+                case SOUND_DEVICE_GUS:
                     configure_gus_voices(32);
                     configure_gus_voices((unsigned char)(mixer_channel_count + 1));
                     start_sound_backend_20(0);
                     break;
-                case 0x11:
-                case 0x12:
-                case 0x13:
-                case 0x19:
-                case 0x1a:
+                case SOUND_DEVICE_SB_MONO:
+                case SOUND_DEVICE_SB_PRO:
+                case SOUND_DEVICE_SB16:
+                case SOUND_DEVICE_SB_COMPAT_MONO:
+                case SOUND_DEVICE_SB_COMPAT_PRO:
                     initialize_sound_backend_sb();
                     start_sound_backend_sb();
                     break;
-                case 1:
+                case SOUND_DEVICE_PC_SPEAKER:
                     initialize_sound_backend_01();
                     start_sound_backend_01();
                     break;
-                case 2:
+                case SOUND_DEVICE_LPT_DAC:
                     initialize_sound_backend_02();
                     start_sound_backend_02();
                     break;
-                case 0x21:
+                case SOUND_DEVICE_GUS_SOFTWARE:
                     start_sound_backend_21();
                     break;
                 }
@@ -259,9 +259,9 @@ void start_mixer_playback(void)
 int read_music_position(void)
 {
     switch (music_format) {
-    case 1:
+    case MUSIC_FORMAT_S3M:
         return read_s3m_position();
-    case 2:
+    case MUSIC_FORMAT_XM:
         return read_xm_position();
     default:
         return -1;
@@ -271,9 +271,9 @@ int read_music_position(void)
 unsigned char request_music_position(unsigned position)
 {
     switch (music_format) {
-    case 1:
+    case MUSIC_FORMAT_S3M:
         return request_music_position_a(position);
-    case 2:
+    case MUSIC_FORMAT_XM:
         return request_music_position_b(position);
     default:
         return 0;

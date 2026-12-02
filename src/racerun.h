@@ -3,6 +3,16 @@
 
 #include "race.h"
 
+/* Track pickup kinds */
+#define PICKUP_AMMO             1
+#define PICKUP_TURBO            2
+#define PICKUP_MONEY            3
+#define PICKUP_DRUGS            4
+#define PICKUP_REPAIR_SMALL     5
+#define PICKUP_SECRET           6
+#define PICKUP_MONEY_LARGE      7
+#define PICKUP_REPAIR_LARGE     8
+
 struct RaceEffect {
     int x;
     int y;

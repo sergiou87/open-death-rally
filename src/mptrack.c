@@ -136,12 +136,12 @@ void choose_multiplayer_tracks(void)
         update_menu_frame();
         key = read_key();
         switch (key) {
-        case 0x3b:
+        case KEY_F1:
             if (multiplayer_enabled)
                 show_menu_chat();
             break;
-        case 0x4b:
-        case 0xcb:
+        case KEY_KP_LEFT:
+        case KEY_LEFT:
             if (track_selection_cursor > 0)
                 --track_selection_cursor;
             else
@@ -167,8 +167,8 @@ void choose_multiplayer_tracks(void)
                                   track_arrows_graphic, 16, 84);
             present_menu_buffer();
             break;
-        case 0x4d:
-        case 0xcd:
+        case KEY_KP_RIGHT:
+        case KEY_RIGHT:
             if (track_selection_cursor < 19)
                 ++track_selection_cursor;
             else
@@ -196,8 +196,8 @@ void choose_multiplayer_tracks(void)
                                   track_arrows_graphic + 1344, 16, 84);
             present_menu_buffer();
             break;
-        case 0x1c:
-        case 0x9c:
+        case KEY_ENTER:
+        case KEY_KP_ENTER:
             play_sound_effect(1, 25, 0, menu_sound_volume, sound_effect_pitches[26], MIXER_PAN_CENTER);
             if (track_selection_cursor == 18) {
                 if (selected_track_count > 0) {
@@ -226,7 +226,7 @@ void choose_multiplayer_tracks(void)
             show_track_description();
             present_menu_buffer();
             break;
-        case 1:
+        case KEY_ESC:
             done = -1;
             break;
         }
@@ -859,8 +859,8 @@ void run_singleplayer_signup(void)
         update_menu_frame();
         add_random_race_signup(75);
         switch (read_key()) {
-        case 0x4b:
-        case 0xcb:
+        case KEY_KP_LEFT:
+        case KEY_LEFT:
             if (selected_race_class > 0) {
                 play_sound_effect(1, 25, 0, menu_sound_volume, sound_effect_pitches[26], MIXER_PAN_CENTER);
                 restore_menu_border(selected_race_class * 160 + 22, 118, 148, 132);
@@ -869,8 +869,8 @@ void run_singleplayer_signup(void)
                 present_menu_buffer();
             }
             break;
-        case 0x4d:
-        case 0xcd:
+        case KEY_KP_RIGHT:
+        case KEY_RIGHT:
             if (selected_race_class < 2) {
                 play_sound_effect(1, 25, 0, menu_sound_volume, sound_effect_pitches[26], MIXER_PAN_CENTER);
                 restore_menu_border(selected_race_class * 160 + 22, 118, 148, 132);
@@ -879,8 +879,8 @@ void run_singleplayer_signup(void)
                 present_menu_buffer();
             }
             break;
-        case 0x1c:
-        case 0x9c:
+        case KEY_ENTER:
+        case KEY_KP_ENTER:
             if (selected_race_class == 1 && menu_selection[2] == 1 &&
                 player_profiles[current_profile].car_model < 2) {
                 show_race_event_message(0);
@@ -960,7 +960,7 @@ void run_singleplayer_signup(void)
                 play_sound_effect(1, 29, 0, menu_sound_volume, gamepad_error_pitch, MIXER_PAN_CENTER);
             }
             break;
-        case 1:
+        case KEY_ESC:
             do {
                 add_random_race_signup(1);
             } while (race_signup_counts[0] < 4 || race_signup_counts[1] < 4 || race_signup_counts[2] < 4);

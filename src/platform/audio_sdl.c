@@ -117,8 +117,8 @@ void platform_audio_unlock(void)
 void detect_sound_configuration(unsigned char *card, unsigned short *port,
                                 unsigned char *irq, unsigned char *dma)
 {
-    /* Report SB16 (0x13) so the game uses its 16-bit stereo software mixer. */
-    if (card) *card = 0x13;
+    /* Report SB16 so the game uses its 16-bit stereo software mixer. */
+    if (card) *card = SOUND_DEVICE_SB16;
     if (port) *port = 0x220;
     if (irq)  *irq = 7;
     if (dma)  *dma = 1;
@@ -130,7 +130,7 @@ unsigned char detect_sound_device(unsigned char device, unsigned short port,
     (void)port;
     (void)irq;
     (void)dma;
-    return device ? 0x13 : 0;
+    return device ? SOUND_DEVICE_SB16 : SOUND_DEVICE_NONE;
 }
 
 unsigned char apply_sound_device(unsigned char device, unsigned short port,
@@ -140,13 +140,13 @@ unsigned char apply_sound_device(unsigned char device, unsigned short port,
     (void)irq;
     (void)dma;
 
-    if (device == 0) {
-        sound_device = 0;
+    if (device == SOUND_DEVICE_NONE) {
+        sound_device = SOUND_DEVICE_NONE;
         sound_output_ready = 0;
         return 0;
     }
 
-    sound_device = 0x13;
+    sound_device = SOUND_DEVICE_SB16;
     sound_rate = (unsigned short)g_audio_rate;
     soft_mixer_16bit = 0;
     sound_output_ready = g_audio_opened ? 1 : 0;
@@ -155,7 +155,7 @@ unsigned char apply_sound_device(unsigned char device, unsigned short port,
 
 void select_sound_configuration(void)
 {
-    unsigned char card = 0x13;
+    unsigned char card = SOUND_DEVICE_SB16;
     unsigned short port = 0x220;
     unsigned char irq = 7;
     unsigned char dma = 1;

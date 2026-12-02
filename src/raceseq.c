@@ -156,7 +156,7 @@ void run_race_sequence(int player_count)
     } else {
         race_states[0].reverse_track = race_track_choices[result_race_class] > 8;
         switch (result_race_class) {
-        case 0:
+        case RACE_CLASS_EASY:
             strcpy(text, track_shape_names[race_track_choices[0]]);
             strcat(text, ".bpk");
             bpa_read("MENU.BPA", archive_scratch, text);
@@ -165,7 +165,7 @@ void run_race_sequence(int player_count)
             strcpy(track_prefix, track_codes[(race_track_choices[0])]);
             race_lap_count = 4;
             break;
-        case 1:
+        case RACE_CLASS_MEDIUM:
             strcpy(text, track_shape_names[race_track_choices[1]]);
             strcat(text, ".bpk");
             bpa_read("MENU.BPA", archive_scratch, text);
@@ -174,7 +174,7 @@ void run_race_sequence(int player_count)
             strcpy(track_prefix, track_codes[(race_track_choices[1])]);
             race_lap_count = 5;
             break;
-        case 2:
+        case RACE_CLASS_HARD:
             strcpy(text, track_shape_names[race_track_choices[2]]);
             strcat(text, ".bpk");
             bpa_read("MENU.BPA", archive_scratch, text);
@@ -183,7 +183,7 @@ void run_race_sequence(int player_count)
             strcpy(track_prefix, track_codes[(race_track_choices[2])]);
             race_lap_count = 6;
             break;
-        case 3:
+        case RACE_CLASS_FINAL:
             strcpy(text, "TSHAPE19.BPK");
             bpa_read("MENU.BPA", archive_scratch, text);
             bpk_decode(race_panel_buffer, archive_scratch);
@@ -572,7 +572,7 @@ void run_race_sequence(int player_count)
                     race_bonus_award = race_states[i].money_pickups * 80;
             }
             switch (result_race_class) {
-            case 0:
+            case RACE_CLASS_EASY:
                 if (race_states[i].finish_position == 1 && race_states[i].health != 100) {
                     player_profiles[lineup[i]].last_income += 750;
                     if (i == network_profile_index) race_cash_award = 750;
@@ -586,7 +586,7 @@ void run_race_sequence(int player_count)
                     if (i == network_profile_index) race_cash_award = 187;
                 }
                 break;
-            case 1:
+            case RACE_CLASS_MEDIUM:
                 if (race_states[i].finish_position == 1 && race_states[i].health != 100) {
                     player_profiles[lineup[i]].last_income += 3000;
                     if (i == network_profile_index) race_cash_award = 3000;
@@ -600,7 +600,7 @@ void run_race_sequence(int player_count)
                     if (i == network_profile_index) race_cash_award = 375;
                 }
                 break;
-            case 2:
+            case RACE_CLASS_HARD:
                 if (race_states[i].finish_position == 1 && race_states[i].health != 100) {
                     player_profiles[lineup[i]].last_income += 12000;
                     if (i == network_profile_index) race_cash_award = 12000;

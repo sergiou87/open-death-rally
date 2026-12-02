@@ -27,6 +27,11 @@
 #define KEY_RIGHT        0xcd
 #define KEY_DOWN         0xd0
 
+/* ASCII control characters for text-entry / chat input */
+#define ASCII_BS         0x08
+#define ASCII_CR         0x0d
+#define ASCII_ESC        0x1b
+
 extern unsigned char keyboard_state[256];
 #define key_esc_pressed  (keyboard_state[KEY_ESC])
 #define key_tab_pressed  (keyboard_state[KEY_TAB])
