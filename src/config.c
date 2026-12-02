@@ -452,6 +452,14 @@ void initialize_default_configuration(void)
     joystick_turbo = joystick_actions[4];       /* A */
     joystick_gun = joystick_actions[5];         /* B */
     joystick_mine = joystick_actions[6];        /* X */
+#elif defined(__vita__)
+    joystick_accelerate = joystick_actions[9];  /* R / RB */
+    joystick_brake = joystick_actions[8];       /* L / LB */
+    joystick_left = joystick_actions[0];
+    joystick_right = joystick_actions[1];
+    joystick_turbo = joystick_actions[5];
+    joystick_gun = joystick_actions[6];
+    joystick_mine = joystick_actions[7];
 #else
     joystick_accelerate = joystick_actions[4];
     joystick_brake = joystick_actions[3];

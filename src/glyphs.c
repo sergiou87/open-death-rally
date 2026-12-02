@@ -418,9 +418,15 @@ const char *input_glyph_label(InputAction action)
         case INPUT_ACTION_BACK:       return "Circle";
         case INPUT_ACTION_EDIT:       return "Square";
         case INPUT_ACTION_ALT:        return "Triangle";
+#ifdef __vita__
+        case INPUT_ACTION_START:      return "Start";
+        case INPUT_ACTION_INFO:       return "Select";
+        case INPUT_ACTION_PAUSE:      return "Start";
+#else
         case INPUT_ACTION_START:      return "Options";
         case INPUT_ACTION_INFO:       return "Share";
         case INPUT_ACTION_PAUSE:      return "Options";
+#endif
         case INPUT_ACTION_NAV:        return "D-Pad";
         case INPUT_ACTION_NAV_UD:     return "D-Pad";
         case INPUT_ACTION_NAV_LR:     return "D-Pad";
@@ -515,9 +521,15 @@ const char *input_glyph_short_label(InputAction action)
         case INPUT_ACTION_BACK:       return "CIRCLE";
         case INPUT_ACTION_EDIT:       return "SQUARE";
         case INPUT_ACTION_ALT:        return "TRIANGLE";
+#ifdef __vita__
+        case INPUT_ACTION_START:      return "START";
+        case INPUT_ACTION_INFO:       return "SELECT";
+        case INPUT_ACTION_PAUSE:      return "START";
+#else
         case INPUT_ACTION_START:      return "OPT";
         case INPUT_ACTION_INFO:       return "SHARE";
         case INPUT_ACTION_PAUSE:      return "OPT";
+#endif
         case INPUT_ACTION_NAV:        return "D-PAD";
         case INPUT_ACTION_NAV_UD:     return "D-PAD";
         case INPUT_ACTION_NAV_LR:     return "D-PAD";
@@ -1049,12 +1061,20 @@ static void draw_race_dpad(unsigned char *buf, int stride, int buf_h,
 static const char *race_pill_label(InputAction action, PlatformGamepadType pad)
 {
     if (action == INPUT_ACTION_INFO) {
+#ifdef __vita__
+        if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "SEL";
+#else
         if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "SHR";
+#endif
         if (pad == PLATFORM_GAMEPAD_NINTENDO)    return NULL; /* circle minus */
         return "BCK";
     }
     if (action == INPUT_ACTION_START || action == INPUT_ACTION_PAUSE) {
+#ifdef __vita__
+        if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "STR";
+#else
         if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "OPT";
+#endif
         if (pad == PLATFORM_GAMEPAD_NINTENDO)    return NULL; /* circle plus */
         return "STR";
     }
