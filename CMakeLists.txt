@@ -305,6 +305,7 @@ if(VITA)
         -Wl,--defsym=__sce_headroom=0x10000
     )
     target_link_libraries(open-death-rally PRIVATE
+        SceKernelDmacMgr_stub
         SceNet_stub
         SceNetCtl_stub
         SceSysmodule_stub

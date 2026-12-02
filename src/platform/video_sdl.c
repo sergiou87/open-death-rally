@@ -9,6 +9,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __vita__
+#include <malloc.h>
+#include <psp2/kernel/clib.h>
+#include <psp2/kernel/dmac.h>
+#endif
 
 unsigned char *sdl_vga_framebuffer = NULL;
 
@@ -392,9 +397,10 @@ int platform_video_init(void)
     }
 #ifdef __vita__
     if (!g_rgb565_buffer) {
-        g_rgb565_buffer = (uint16_t *)calloc(640 * 480, sizeof(uint16_t));
+        g_rgb565_buffer = (uint16_t *)memalign(64, 640 * 480 * sizeof(uint16_t));
         if (!g_rgb565_buffer)
             return -1;
+        memset(g_rgb565_buffer, 0, 640 * 480 * sizeof(uint16_t));
     }
 #else
     if (!g_rgba_buffer) {
@@ -640,12 +646,12 @@ void platform_video_present(void)
     if (SDL_LockTexture(g_texture, NULL, &pixels, &pitch) == 0) {
         size_t row_bytes = (size_t)g_mode_width * sizeof(uint16_t);
         if ((size_t)pitch == row_bytes) {
-            memcpy(pixels, g_rgb565_buffer, row_bytes * (size_t)g_mode_height);
+            sceDmacMemcpy(pixels, g_rgb565_buffer, row_bytes * (size_t)g_mode_height);
         } else {
             for (row = 0; row < g_mode_height; ++row) {
-                memcpy((unsigned char *)pixels + row * pitch,
-                       g_rgb565_buffer + row * g_mode_width,
-                       row_bytes);
+                sceClibMemcpy((unsigned char *)pixels + row * pitch,
+                              g_rgb565_buffer + row * g_mode_width,
+                              row_bytes);
             }
         }
         SDL_UnlockTexture(g_texture);
@@ -737,9 +743,9 @@ void platform_video_present_if_dirty(void)
 #endif
         if (SDL_LockTexture(g_texture, &r, &pixels, &pitch) == 0) {
             for (row = 0; row < r.h; ++row) {
-                memcpy((unsigned char *)pixels + row * pitch,
-                       g_rgb565_buffer + (r.y + row) * g_mode_width + r.x,
-                       row_bytes);
+                sceClibMemcpy((unsigned char *)pixels + row * pitch,
+                              g_rgb565_buffer + (r.y + row) * g_mode_width + r.x,
+                              row_bytes);
             }
             SDL_UnlockTexture(g_texture);
         }
