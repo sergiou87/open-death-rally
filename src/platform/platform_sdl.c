@@ -14,7 +14,7 @@
 #ifdef DRALLY_VITA_DIAGNOSTICS
 #include "vita_log.h"
 #endif
-unsigned int _newlib_heap_size_user = 128 * 1024 * 1024;
+unsigned int _newlib_heap_size_user = 64 * 1024 * 1024;
 #endif
 
 static int g_platform_initialized = 0;
