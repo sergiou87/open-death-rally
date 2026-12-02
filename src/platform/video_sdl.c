@@ -470,6 +470,12 @@ int platform_video_init(void)
 #endif
 #endif
 
+#ifdef __vita__
+    /* VitaSDK's sdl2_vitagl lists opengles2 before VITA gxm; force native GXM
+     * so RGB565 streaming textures map directly to VRAM with zero glTexSubImage2D
+     * or software pixel-format conversion overhead. */
+    SDL_SetHint(SDL_HINT_RENDER_DRIVER, "VITA gxm");
+#endif
     g_renderer = SDL_CreateRenderer(
         g_window,
         -1,
@@ -486,6 +492,16 @@ int platform_video_init(void)
         fprintf(stderr, "SDL_CreateRenderer failed: %s\n", SDL_GetError());
         return -1;
     }
+#ifdef DRALLY_VITA_DIAGNOSTICS
+    {
+        SDL_RendererInfo rinfo;
+        if (SDL_GetRendererInfo(g_renderer, &rinfo) == 0) {
+            fprintf(stderr, "[video] renderer=%s flags=0x%x\n",
+                    rinfo.name ? rinfo.name : "?", rinfo.flags);
+            fflush(stderr);
+        }
+    }
+#endif
 
     recreate_texture(640, 480);
     SDL_AddEventWatch(window_resize_event_watcher, g_window);
