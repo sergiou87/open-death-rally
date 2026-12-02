@@ -274,7 +274,7 @@ endif()
 if(NINTENDO_SWITCH)
     nx_generate_nacp(open-death-rally.nacp
         NAME "Open Death Rally"
-        AUTHOR "Open Death Rally Contributors"
+        AUTHOR "sergiou87"
         VERSION "1.1"
     )
     drally_generate_icon(switch "${DRALLY_GEN_DIR}/switch" DRALLY_SWITCH_ICON_OK)
