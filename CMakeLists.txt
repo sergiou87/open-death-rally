@@ -216,9 +216,9 @@ if(NINTENDO_SWITCH)
 endif()
 
 if(VITA)
+    enable_language(CXX)
+    set_target_properties(open-death-rally PROPERTIES LINKER_LANGUAGE CXX)
     target_link_libraries(open-death-rally PRIVATE
-        stdc++
-        m
         SceNet_stub
         SceNetCtl_stub
         SceSysmodule_stub
