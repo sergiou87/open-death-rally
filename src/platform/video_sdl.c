@@ -18,6 +18,7 @@ static SDL_Texture *g_texture = NULL;
 #ifdef __vita__
 static SDL_Texture *g_textures[2] = { NULL, NULL };
 static int g_tex_index = 0;
+static uint16_t *g_rgb565_buffer = NULL;
 static uint16_t g_rgb565_lut[256];
 #else
 static uint32_t *g_rgba_buffer = NULL;
@@ -74,7 +75,7 @@ static void diag_record_present(int is_part, uint64_t t0, uint64_t t1, uint64_t 
         unsigned total = g_diag_full_presents + g_diag_part_presents;
         if (total > 0) {
             fprintf(stderr,
-                    "[perf] %dx%d fps=%u (full=%u part=%u) avg_us: lock=%u conv=%u draw=%u swap=%u\n",
+                    "[perf] %dx%d fps=%u (full=%u part=%u) avg_us: conv=%u copy=%u draw=%u swap=%u\n",
                     g_mode_width, g_mode_height, total,
                     g_diag_full_presents, g_diag_part_presents,
                     (unsigned)(g_diag_lock_us / total),
@@ -273,7 +274,13 @@ int platform_video_init(void)
         if (!sdl_vga_framebuffer)
             return -1;
     }
-#ifndef __vita__
+#ifdef __vita__
+    if (!g_rgb565_buffer) {
+        g_rgb565_buffer = (uint16_t *)calloc(640 * 480, sizeof(uint16_t));
+        if (!g_rgb565_buffer)
+            return -1;
+    }
+#else
     if (!g_rgba_buffer) {
         g_rgba_buffer = (uint32_t *)calloc(640 * 480, sizeof(uint32_t));
         if (!g_rgba_buffer)
@@ -393,7 +400,10 @@ void platform_video_shutdown(void)
         SDL_DestroyWindow(g_window);
         g_window = NULL;
     }
-#ifndef __vita__
+#ifdef __vita__
+    free(g_rgb565_buffer);
+    g_rgb565_buffer = NULL;
+#else
     free(g_rgba_buffer);
     g_rgba_buffer = NULL;
 #endif
@@ -480,29 +490,46 @@ void platform_video_present(void)
 #ifdef __vita__
     void *pixels = NULL;
     int pitch = 0;
-    int row, col;
-    int pairs;
+    int count;
+    int row;
+    const uint32_t *src32;
+    uint32_t *dst32;
+    const uint16_t *lut = g_rgb565_lut;
 
-    if (!g_renderer || !g_textures[0] || !g_textures[1] || !sdl_vga_framebuffer)
+    if (!g_renderer || !g_textures[0] || !g_textures[1] || !sdl_vga_framebuffer || !g_rgb565_buffer)
         return;
 
     rebuild_rgba_lut_if_needed();
 
+    /* Convert 8-bit indexed -> RGB565 in cached RAM (4 pixels/iter) before burst copy to CDRAM. */
+    count = (g_mode_width * g_mode_height) >> 2;
+    src32 = (const uint32_t *)sdl_vga_framebuffer;
+    dst32 = (uint32_t *)g_rgb565_buffer;
+    while (count--) {
+        uint32_t idx = *src32++;
+        uint32_t p0 = lut[idx & 0xffu];
+        uint32_t p1 = lut[(idx >> 8) & 0xffu];
+        uint32_t p2 = lut[(idx >> 16) & 0xffu];
+        uint32_t p3 = lut[idx >> 24];
+        dst32[0] = p0 | (p1 << 16);
+        dst32[1] = p2 | (p3 << 16);
+        dst32 += 2;
+    }
+#ifdef DRALLY_VITA_DIAGNOSTICS
+    t1 = SDL_GetPerformanceCounter();
+#endif
+
     g_tex_index ^= 1;
     g_texture = g_textures[g_tex_index];
     if (SDL_LockTexture(g_texture, NULL, &pixels, &pitch) == 0) {
-#ifdef DRALLY_VITA_DIAGNOSTICS
-        t1 = SDL_GetPerformanceCounter();
-#endif
-        pairs = g_mode_width >> 1;
-        for (row = 0; row < g_mode_height; ++row) {
-            const unsigned char *src = sdl_vga_framebuffer + row * g_mode_width;
-            uint32_t *dst32 = (uint32_t *)((unsigned char *)pixels + row * pitch);
-            for (col = 0; col < pairs; ++col) {
-                uint32_t p0 = g_rgb565_lut[src[0]];
-                uint32_t p1 = g_rgb565_lut[src[1]];
-                dst32[col] = p0 | (p1 << 16);
-                src += 2;
+        size_t row_bytes = (size_t)g_mode_width * sizeof(uint16_t);
+        if ((size_t)pitch == row_bytes) {
+            memcpy(pixels, g_rgb565_buffer, row_bytes * (size_t)g_mode_height);
+        } else {
+            for (row = 0; row < g_mode_height; ++row) {
+                memcpy((unsigned char *)pixels + row * pitch,
+                       g_rgb565_buffer + row * g_mode_width,
+                       row_bytes);
             }
         }
         SDL_UnlockTexture(g_texture);
@@ -551,7 +578,7 @@ void platform_video_present_if_dirty(void)
     int row, col;
 
 #ifdef __vita__
-    if (!g_renderer || !g_texture || !sdl_vga_framebuffer)
+    if (!g_renderer || !g_texture || !sdl_vga_framebuffer || !g_rgb565_buffer)
         return;
 #else
     if (!g_renderer || !g_texture || !sdl_vga_framebuffer || !g_rgba_buffer)
@@ -580,16 +607,22 @@ void platform_video_present_if_dirty(void)
     {
         void *pixels = NULL;
         int pitch = 0;
-        if (SDL_LockTexture(g_texture, &r, &pixels, &pitch) == 0) {
+        size_t row_bytes = (size_t)r.w * sizeof(uint16_t);
+        for (row = 0; row < r.h; ++row) {
+            const unsigned char *src = sdl_vga_framebuffer + (r.y + row) * g_mode_width + r.x;
+            uint16_t *dst = g_rgb565_buffer + (r.y + row) * g_mode_width + r.x;
+            for (col = 0; col < r.w; ++col) {
+                dst[col] = g_rgb565_lut[src[col]];
+            }
+        }
 #ifdef DRALLY_VITA_DIAGNOSTICS
-            t1 = SDL_GetPerformanceCounter();
+        t1 = SDL_GetPerformanceCounter();
 #endif
+        if (SDL_LockTexture(g_texture, &r, &pixels, &pitch) == 0) {
             for (row = 0; row < r.h; ++row) {
-                const unsigned char *src = sdl_vga_framebuffer + (r.y + row) * g_mode_width + r.x;
-                uint16_t *dst = (uint16_t *)((unsigned char *)pixels + row * pitch);
-                for (col = 0; col < r.w; ++col) {
-                    dst[col] = g_rgb565_lut[src[col]];
-                }
+                memcpy((unsigned char *)pixels + row * pitch,
+                       g_rgb565_buffer + (r.y + row) * g_mode_width + r.x,
+                       row_bytes);
             }
             SDL_UnlockTexture(g_texture);
         }
