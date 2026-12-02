@@ -299,11 +299,22 @@ if(VITA)
         target_compile_definitions(open-death-rally PRIVATE DRALLY_VITA_DIAGNOSTICS=1)
         set_source_files_properties(src/platform/vita_log.c PROPERTIES COMPILE_DEFINITIONS _GNU_SOURCE)
     endif()
+    # Reserve 64 KiB headroom after segment 0 so vita-elf-create always has
+    # room for SCE metadata even when .text/.rodata ends near a 64 KiB boundary.
+    target_link_options(open-death-rally PRIVATE
+        -Wl,--defsym=__sce_headroom=0x10000
+    )
     target_link_libraries(open-death-rally PRIVATE
         SceNet_stub
         SceNetCtl_stub
         SceSysmodule_stub
     )
+    # VitaSDK's sdl2.pc links vitashark without SceShaccCgExt/taihen_stub;
+    # append them to PkgConfig::SDL2 so they appear after libvitashark.a on the link line.
+    if(TARGET PkgConfig::SDL2)
+        set_property(TARGET PkgConfig::SDL2 APPEND PROPERTY
+            INTERFACE_LINK_LIBRARIES SceShaccCgExt SceShaccCg_stub taihen_stub)
+    endif()
     set(VITA_APP_NAME "Open Death Rally")
     set(VITA_TITLEID  "ODRL00001")
     set(VITA_VERSION  "01.10")
