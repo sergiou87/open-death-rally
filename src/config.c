@@ -444,6 +444,15 @@ void initialize_default_configuration(void)
     keyboard_gun = 29;
     keyboard_mine = 56;
     keyboard_horn = 57;
+#ifdef __SWITCH__
+    joystick_accelerate = joystick_actions[11]; /* ZR */
+    joystick_brake = joystick_actions[10];      /* ZL */
+    joystick_left = joystick_actions[0];
+    joystick_right = joystick_actions[1];
+    joystick_turbo = joystick_actions[4];       /* A */
+    joystick_gun = joystick_actions[5];         /* B */
+    joystick_mine = joystick_actions[6];        /* X */
+#else
     joystick_accelerate = joystick_actions[4];
     joystick_brake = joystick_actions[3];
     joystick_left = joystick_actions[0];
@@ -451,6 +460,7 @@ void initialize_default_configuration(void)
     joystick_turbo = joystick_actions[5];
     joystick_gun = joystick_actions[6];
     joystick_mine = joystick_actions[7];
+#endif
     strcpy(default_opponents[0].name, "SAM SPEED ");
     default_opponents[0].races = 50;
     strcpy(default_opponents[1].name, "JANE HONDA");
