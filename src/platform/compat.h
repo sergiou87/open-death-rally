@@ -58,6 +58,7 @@ static inline int strnicmp(const char *a, const char *b, size_t n)
     return strncasecmp(a, b, n);
 }
 
+#if !defined(__NEWLIB__) || (defined(__MISC_VISIBLE) && !__MISC_VISIBLE)
 static inline char *strupr(char *s)
 {
     char *p = s;
@@ -91,6 +92,7 @@ static inline char *itoa(int value, char *str, int base)
     }
     return str;
 }
+#endif
 #endif
 
 /* Watcom-compatible 15-bit RNG (RAND_MAX == 32767).
