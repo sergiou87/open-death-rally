@@ -29,6 +29,12 @@
 #include <unistd.h>
 #endif
 
+#if defined(__SWITCH__)
+#define FIXED_CONSOLE_DATA_DIR "sdmc:/drally"
+#elif defined(__vita__)
+#define FIXED_CONSOLE_DATA_DIR "ux0:/data/drally"
+#endif
+
 /* Minimum set of original Death Rally archives required by this port.
  * Checking presence + non-empty size (no SHA-256 or exact byte size) allows
  * both US and European releases to load cleanly. */
@@ -50,7 +56,9 @@ static const char *const k_required_files[] = {
 };
 #define REQUIRED_FILE_COUNT ((int)(sizeof(k_required_files) / sizeof(k_required_files[0])))
 
+#ifndef FIXED_CONSOLE_DATA_DIR
 static const char *const k_cfg_header = "Open Death Rally paths 1";
+#endif
 
 /* -------------------------------------------------------------------------
  * Minimal 8x8 ASCII bitmap font (codes 32..126, 8 bytes/glyph, MSB left)
@@ -156,6 +164,7 @@ static const unsigned char k_font8x8[95][8] = {
 /* -------------------------------------------------------------------------
  * Path helpers & validation
  * ------------------------------------------------------------------------- */
+#ifndef FIXED_CONSOLE_DATA_DIR
 static void strip_trailing_slashes(char *p)
 {
     size_t len = strlen(p);
@@ -164,17 +173,10 @@ static void strip_trailing_slashes(char *p)
         if (len == 3 && p[1] == ':')
             break;
 #endif
-#ifdef __SWITCH__
-        if (len == 6 && strncmp(p, "sdmc:/", 6) == 0)
-            break;
-#endif
-#ifdef __vita__
-        if (len == 5 && strncmp(p, "ux0:/", 5) == 0)
-            break;
-#endif
         p[--len] = '\0';
     }
 }
+#endif
 
 static int is_directory(const char *path)
 {
@@ -186,6 +188,7 @@ static int is_directory(const char *path)
     return S_ISDIR(st.st_mode) ? 1 : 0;
 }
 
+#ifndef FIXED_CONSOLE_DATA_DIR
 static int make_absolute_path(const char *in, char *out, size_t out_size)
 {
     if (!in || !*in || !out || out_size == 0)
@@ -193,19 +196,9 @@ static int make_absolute_path(const char *in, char *out, size_t out_size)
 #ifdef _WIN32
     if (!_fullpath(out, in, out_size))
         return 0;
-#elif defined(__vita__)
-    if (in[0] == '/' || strstr(in, ":/") != NULL) {
-        snprintf(out, out_size, "%s", in);
-    } else {
-        snprintf(out, out_size, "ux0:/data/open-death-rally/%s", in);
-    }
 #else
     if (realpath(in, out) == NULL) {
-        if (in[0] == '/'
-#ifdef __SWITCH__
-            || strncmp(in, "sdmc:/", 6) == 0
-#endif
-        ) {
+        if (in[0] == '/') {
             snprintf(out, out_size, "%s", in);
         } else {
             char cwd[1024];
@@ -218,6 +211,7 @@ static int make_absolute_path(const char *in, char *out, size_t out_size)
     strip_trailing_slashes(out);
     return 1;
 }
+#endif
 
 static int file_exists_nonempty_ci(const char *dir, const char *filename)
 {
@@ -299,8 +293,22 @@ int platform_validate_data_dir(const char *dir, char *err_buf, size_t err_size)
 }
 
 /* -------------------------------------------------------------------------
- * Persistent config file (SDL_GetPrefPath)
+ * Persistent config file (SDL_GetPrefPath) - desktop only
  * ------------------------------------------------------------------------- */
+#ifdef FIXED_CONSOLE_DATA_DIR
+int platform_load_data_dir(char *out_buf, size_t out_size)
+{
+    if (out_buf && out_size > 0)
+        out_buf[0] = '\0';
+    return 0;
+}
+
+int platform_save_data_dir(const char *dir)
+{
+    (void)dir;
+    return 0;
+}
+#else
 static int get_config_file_path(char *out, size_t out_size)
 {
     char *pref = SDL_GetPrefPath("OpenDeathRally", "OpenDeathRally");
@@ -309,19 +317,7 @@ static int get_config_file_path(char *out, size_t out_size)
         SDL_free(pref);
         return 1;
     }
-#ifdef __SWITCH__
-    mkdir("sdmc:/switch", 0777);
-    mkdir("sdmc:/switch/open-death-rally", 0777);
-    snprintf(out, out_size, "sdmc:/switch/open-death-rally/data_path.cfg");
-    return 1;
-#elif defined(__vita__)
-    mkdir("ux0:/data", 0777);
-    mkdir("ux0:/data/open-death-rally", 0777);
-    snprintf(out, out_size, "ux0:/data/open-death-rally/data_path.cfg");
-    return 1;
-#else
     return 0;
-#endif
 }
 
 int platform_load_data_dir(char *out_buf, size_t out_size)
@@ -539,6 +535,7 @@ static int show_native_folder_dialog(const char *start_dir, char *out, size_t ou
     return -1;
 #endif
 }
+#endif /* !FIXED_CONSOLE_DATA_DIR */
 
 /* -------------------------------------------------------------------------
  * 640x480 MS-DOS GUI drawing helpers (asset-free, classic 16-color VGA)
@@ -793,6 +790,7 @@ static void ui_draw_button(const UiButton *b, int focused, int hovered)
     }
 }
 
+#ifndef FIXED_CONSOLE_DATA_DIR
 static void format_friendly_path(const char *path, char *out, size_t out_size)
 {
 #ifdef _WIN32
@@ -812,6 +810,7 @@ static void format_friendly_path(const char *path, char *out, size_t out_size)
     }
     snprintf(out, out_size, "%s", path);
 }
+#endif
 
 static void scan_required_files(const char *dir, int present_out[REQUIRED_FILE_COUNT], int *found_out)
 {
@@ -829,7 +828,121 @@ static void scan_required_files(const char *dir, int present_out[REQUIRED_FILE_C
 }
 
 /* -------------------------------------------------------------------------
- * In-window folder browser fallback (for consoles / gamepad / no native UI)
+ * Console missing-data error screen (Switch / PS Vita)
+ * Fixed data path only; displays missing files and a single Quit action.
+ * ------------------------------------------------------------------------- */
+#ifdef FIXED_CONSOLE_DATA_DIR
+static void run_console_missing_data_screen(const char *required_dir, const char *err_msg)
+{
+    int file_present[REQUIRED_FILE_COUNT];
+    int files_found = 0;
+    int mx = -1, my = -1;
+    UiButton quit_btn;
+    SDL_Event ev;
+
+    memset(file_present, 0, sizeof(file_present));
+    scan_required_files(required_dir, file_present, &files_found);
+
+    platform_video_set_mode(640, 480);
+    init_setup_palette();
+
+    quit_btn.x = 264;
+    quit_btn.y = 382;
+    quit_btn.w = 112;
+    quit_btn.h = 28;
+    quit_btn.label = "Quit";
+    quit_btn.enabled = 1;
+    quit_btn.primary = 1;
+
+    for (;;) {
+        int i, hx;
+        int hovered = pt_in_btn(&quit_btn, mx, my);
+        char header_buf[64];
+
+        ui_draw_dos_desktop();
+        ui_text(12, 8, "OPEN DEATH RALLY  -  DATA REQUIRED", DOS_BLACK, 1, 0);
+        ui_text(520, 8, "v1.1 [SDL2]", DOS_DGRAY, 1, 0);
+
+        ui_draw_dos_window(36, 44, 568, 388, " DEATH RALLY (1996) - ORIGINAL DATA REQUIRED ");
+
+        ui_fill(56, 70, 528, 36, DOS_RED);
+        ui_rect(56, 70, 528, 36, DOS_YELLOW);
+        ui_text(66, 76, "ERROR: ORIGINAL GAME DATA NOT FOUND", DOS_YELLOW, 1, 0);
+        ui_text(66, 92, "Copy your Death Rally (US or EU) files to the folder below.", DOS_WHITE, 1, 0);
+
+        ui_text(56, 120, "EXPECTED DIRECTORY:", DOS_BLACK, 1, 0);
+        ui_fill(56, 134, 528, 26, DOS_NAVY);
+        ui_rect(56, 134, 528, 26, DOS_WHITE);
+        ui_text(64, 143, ">", DOS_YELLOW, 1, 0);
+        ui_text_fit(78, 143, required_dir, 498, DOS_WHITE, 1, 0, 1);
+
+        snprintf(header_buf, sizeof(header_buf), "REQUIRED ARCHIVES (%d/%d):",
+                 files_found, REQUIRED_FILE_COUNT);
+        ui_text(56, 174, header_buf, DOS_BLACK, 1, 0);
+
+        ui_fill(56, 188, 528, 128, DOS_NAVY);
+        ui_rect(56, 188, 528, 128, DOS_WHITE);
+        for (i = 0; i < REQUIRED_FILE_COUNT; ++i) {
+            int col = i % 4;
+            int row = i / 4;
+            int fx = 66 + col * 128;
+            int fy = 198 + row * 28;
+            int ok = file_present[i];
+            unsigned char tag_col = ok ? DOS_BGREEN : DOS_BRED;
+            unsigned char name_col = ok ? DOS_WHITE : DOS_LGRAY;
+            ui_text(fx, fy, ok ? "[OK]" : "[--]", tag_col, 1, 0);
+            ui_text(fx + 36, fy, k_required_files[i], name_col, 1, 0);
+        }
+
+        ui_fill(56, 330, 528, 26, DOS_RED);
+        ui_rect(56, 330, 528, 26, DOS_YELLOW);
+        ui_text_fit(66, 339,
+                    (err_msg && *err_msg) ? err_msg : "ORIGINAL GAME DATA MISSING",
+                    508, DOS_WHITE, 1, 0, 0);
+
+        ui_draw_button(&quit_btn, 1, hovered);
+
+        hx = 12;
+#ifdef __vita__
+        ui_draw_hotkey(hx, 464, "Cross / Circle", "Quit");
+#else
+        ui_draw_hotkey(hx, 464, "A / B", "Quit");
+#endif
+
+        platform_video_present();
+
+        while (SDL_PollEvent(&ev)) {
+            if (ev.type == SDL_QUIT)
+                return;
+            if (ev.type == SDL_WINDOWEVENT &&
+                (ev.window.event == SDL_WINDOWEVENT_RESIZED ||
+                 ev.window.event == SDL_WINDOWEVENT_SIZE_CHANGED)) {
+                platform_video_update_viewport();
+            } else if (ev.type == SDL_MOUSEMOTION) {
+                platform_video_window_to_fb(ev.motion.x, ev.motion.y, &mx, &my);
+            } else if (ev.type == SDL_MOUSEBUTTONDOWN && ev.button.button == SDL_BUTTON_LEFT) {
+                platform_video_window_to_fb(ev.button.x, ev.button.y, &mx, &my);
+                if (pt_in_btn(&quit_btn, mx, my))
+                    return;
+            } else if (ev.type == SDL_KEYDOWN) {
+                SDL_Keycode sym = ev.key.keysym.sym;
+                if (sym == SDLK_ESCAPE || sym == SDLK_RETURN ||
+                    sym == SDLK_KP_ENTER || sym == SDLK_SPACE)
+                    return;
+            } else if (ev.type == SDL_CONTROLLERBUTTONDOWN) {
+                Uint8 b = ev.cbutton.button;
+                if (b == SDL_CONTROLLER_BUTTON_A || b == SDL_CONTROLLER_BUTTON_B ||
+                    b == SDL_CONTROLLER_BUTTON_START || b == SDL_CONTROLLER_BUTTON_BACK)
+                    return;
+            }
+        }
+
+        SDL_Delay(16);
+    }
+}
+#else
+/* -------------------------------------------------------------------------
+ * In-window folder browser fallback (for Linux without zenity/kdialog)
  * ------------------------------------------------------------------------- */
 #ifndef _WIN32
 #define BROWSER_MAX_ENTRIES 256
@@ -859,29 +972,14 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
         const char *home = getenv("HOME");
         if (home && is_directory(home))
             make_absolute_path(home, cur_dir, sizeof(cur_dir));
-#ifdef __SWITCH__
-        else
-            snprintf(cur_dir, sizeof(cur_dir), "sdmc:/");
-#elif defined(__vita__)
-        else
-            snprintf(cur_dir, sizeof(cur_dir), "ux0:/");
-#else
         else
             snprintf(cur_dir, sizeof(cur_dir), "/");
-#endif
     }
 
     for (;;) {
         int i;
         int hx;
-        int is_root = (strcmp(cur_dir, "/") == 0
-#ifdef __SWITCH__
-                       || strcmp(cur_dir, "sdmc:/") == 0
-#endif
-#ifdef __vita__
-                       || strcmp(cur_dir, "ux0:/") == 0
-#endif
-        );
+        int is_root = (strcmp(cur_dir, "/") == 0);
         if (need_reload) {
             DIR *d;
             struct dirent *ent;
@@ -947,22 +1045,10 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
         }
 
         hx = 12;
-#ifdef __SWITCH__
-        hx = ui_draw_hotkey(hx, 464, "D-Pad", "Move");
-        hx = ui_draw_hotkey(hx, 464, "A", "Open Dir");
-        hx = ui_draw_hotkey(hx, 464, "X", "Use This Dir");
-        ui_draw_hotkey(hx, 464, "B", "Cancel");
-#elif defined(__vita__)
-        hx = ui_draw_hotkey(hx, 464, "D-Pad", "Move");
-        hx = ui_draw_hotkey(hx, 464, "Cross", "Open Dir");
-        hx = ui_draw_hotkey(hx, 464, "Square", "Use This Dir");
-        ui_draw_hotkey(hx, 464, "Circle", "Cancel");
-#else
         hx = ui_draw_hotkey(hx, 464, "Up/Down", "Move");
         hx = ui_draw_hotkey(hx, 464, "Enter", "Open Dir");
         hx = ui_draw_hotkey(hx, 464, "Space", "Use This Dir");
         ui_draw_hotkey(hx, 464, "Esc", "Cancel");
-#endif
 
         platform_video_present();
 
@@ -1020,20 +1106,6 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
             if (do_open) {
                 if (strcmp(entries[sel], "..") == 0) {
                     char *slash = strrchr(cur_dir, '/');
-#ifdef __SWITCH__
-                    if (slash && slash > cur_dir + 5)
-                        *slash = '\0';
-                    else if (strncmp(cur_dir, "sdmc:/", 6) == 0)
-                        snprintf(cur_dir, sizeof(cur_dir), "sdmc:/");
-                    else
-#endif
-#ifdef __vita__
-                    if (slash && slash > cur_dir + 4)
-                        *slash = '\0';
-                    else if (strncmp(cur_dir, "ux0:/", 5) == 0)
-                        snprintf(cur_dir, sizeof(cur_dir), "ux0:/");
-                    else
-#endif
                     if (slash && slash != cur_dir)
                         *slash = '\0';
                     else
@@ -1227,20 +1299,10 @@ static int run_data_setup_screen(const char *initial_path, const char *initial_n
 
         /* Bottom DOS hotkey bar */
         hx = 12;
-#ifdef __SWITCH__
-        hx = ui_draw_hotkey(hx, 464, "D-Pad", "Move");
-        hx = ui_draw_hotkey(hx, 464, "A", "Select");
-        ui_draw_hotkey(hx, 464, "B", "Quit");
-#elif defined(__vita__)
-        hx = ui_draw_hotkey(hx, 464, "D-Pad", "Move");
-        hx = ui_draw_hotkey(hx, 464, "Cross", "Select");
-        ui_draw_hotkey(hx, 464, "Circle", "Quit");
-#else
         hx = ui_draw_hotkey(hx, 464, "Tab/Arrows", "Move");
         hx = ui_draw_hotkey(hx, 464, "Enter", "Select");
         hx = ui_draw_hotkey(hx, 464, "Esc", "Quit");
         ui_draw_hotkey(hx, 464, "Drop Folder", "Load Path");
-#endif
 
         platform_video_present();
 
@@ -1362,15 +1424,28 @@ static int run_data_setup_screen(const char *initial_path, const char *initial_n
         SDL_Delay(16);
     }
 }
+#endif /* !FIXED_CONSOLE_DATA_DIR */
 
 int platform_ensure_data_dir(const char *cli_data_dir)
 {
-    char candidate[1024];
     char err[256];
+#ifndef FIXED_CONSOLE_DATA_DIR
+    char candidate[1024];
     char notice[256];
+#endif
 
-    candidate[0] = '\0';
     err[0] = '\0';
+
+#ifdef FIXED_CONSOLE_DATA_DIR
+    (void)cli_data_dir;
+    if (platform_validate_data_dir(FIXED_CONSOLE_DATA_DIR, err, sizeof(err))) {
+        platform_set_data_dir(FIXED_CONSOLE_DATA_DIR);
+        return 1;
+    }
+    run_console_missing_data_screen(FIXED_CONSOLE_DATA_DIR, err);
+    return 0;
+#else
+    candidate[0] = '\0';
     notice[0] = '\0';
 
     if (cli_data_dir && *cli_data_dir) {
@@ -1408,36 +1483,6 @@ int platform_ensure_data_dir(const char *cli_data_dir)
         return 1;
     }
 
-#ifdef __SWITCH__
-    {
-        static const char *const k_switch_dirs[] = {
-            "sdmc:/switch/open-death-rally/data",
-            "sdmc:/switch/open-death-rally"
-        };
-        int i;
-        for (i = 0; i < (int)(sizeof(k_switch_dirs) / sizeof(k_switch_dirs[0])); ++i) {
-            if (platform_validate_data_dir(k_switch_dirs[i], err, sizeof(err))) {
-                platform_set_data_dir(k_switch_dirs[i]);
-                return 1;
-            }
-        }
-    }
-#endif
-#ifdef __vita__
-    {
-        static const char *const k_vita_dirs[] = {
-            "ux0:/data/open-death-rally/data",
-            "ux0:/data/open-death-rally"
-        };
-        int i;
-        for (i = 0; i < (int)(sizeof(k_vita_dirs) / sizeof(k_vita_dirs[0])); ++i) {
-            if (platform_validate_data_dir(k_vita_dirs[i], err, sizeof(err))) {
-                platform_set_data_dir(k_vita_dirs[i]);
-                return 1;
-            }
-        }
-    }
-#endif
-
     return run_data_setup_screen(NULL, NULL);
+#endif
 }
