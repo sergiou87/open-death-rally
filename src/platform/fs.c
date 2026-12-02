@@ -178,12 +178,12 @@ int platform_open(const char *path, int oflag, ...)
 {
     char resolved[1024];
     int for_write = ((oflag & (O_WRONLY | O_RDWR | O_CREAT | O_TRUNC)) != 0);
-    mode_t mode = 0644;
+    int mode = 0644;
 
     if (oflag & O_CREAT) {
         va_list ap;
         va_start(ap, oflag);
-        mode = (mode_t)va_arg(ap, int);
+        mode = va_arg(ap, int);
         va_end(ap);
     }
 
