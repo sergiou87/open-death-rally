@@ -8,11 +8,21 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#undef fopen
+#undef open
+
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
 #include <windows.h>
 #include <shlobj.h>
 #include <direct.h>
+#ifndef S_ISDIR
+#define S_ISDIR(m) (((m) & _S_IFDIR) != 0)
+#endif
+#ifndef S_ISREG
+#define S_ISREG(m) (((m) & _S_IFREG) != 0)
+#endif
 #else
 #include <dirent.h>
 #include <limits.h>

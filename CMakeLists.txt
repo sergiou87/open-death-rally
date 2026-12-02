@@ -12,12 +12,16 @@ find_package(SDL2 QUIET CONFIG)
 if(NOT SDL2_FOUND AND PkgConfig_FOUND)
     pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
     add_library(SDL2::SDL2 ALIAS PkgConfig::SDL2)
+elseif(TARGET SDL2::SDL2-static AND NOT TARGET SDL2::SDL2)
+    add_library(SDL2::SDL2 ALIAS SDL2::SDL2-static)
 endif()
 
 find_package(SDL2_mixer QUIET CONFIG)
 if(NOT SDL2_mixer_FOUND AND PkgConfig_FOUND)
     pkg_check_modules(SDL2_MIXER REQUIRED IMPORTED_TARGET SDL2_mixer)
     add_library(SDL2_mixer::SDL2_mixer ALIAS PkgConfig::SDL2_MIXER)
+elseif(TARGET SDL2_mixer::SDL2_mixer-static AND NOT TARGET SDL2_mixer::SDL2_mixer)
+    add_library(SDL2_mixer::SDL2_mixer ALIAS SDL2_mixer::SDL2_mixer-static)
 endif()
 
 # Standalone translation units in src/.
@@ -169,6 +173,11 @@ endif()
 
 if(WIN32)
     target_link_libraries(open-death-rally PRIVATE ws2_32 ole32 shell32)
+    target_compile_definitions(open-death-rally PRIVATE
+        _CRT_SECURE_NO_WARNINGS
+        _CRT_NONSTDC_NO_DEPRECATE
+        SDL_MAIN_HANDLED
+    )
 endif()
 
 if(MSVC)

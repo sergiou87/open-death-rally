@@ -1,0 +1,141 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macos-arm64
+            os: macos-15
+          - name: macos-x64
+            os: macos-15-intel
+          - name: linux-x64
+            os: ubuntu-24.04
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+          - name: windows-x64
+            os: windows-2022
+            cmake_arch: x64
+            vcpkg_triplet: x64-windows
+          - name: windows-arm64
+            os: windows-11-arm
+            cmake_arch: ARM64
+            vcpkg_triplet: arm64-windows
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # --- macOS ---
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: brew install sdl2 sdl2_mixer pkg-config
+
+      - name: Configure & build (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      - name: Smoke test & stage (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          ./build/open-death-rally --help
+          mkdir -p dist
+          cp build/open-death-rally dist/
+
+      # --- Linux ---
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends cmake ninja-build pkg-config libsdl2-dev libsdl2-mixer-dev
+
+      - name: Configure & build (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      - name: Smoke test & stage (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          ./build/open-death-rally --help
+          mkdir -p dist
+          cp build/open-death-rally dist/
+
+      # --- Windows ---
+      - name: Setup vcpkg (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vcpkgRoot = $env:VCPKG_INSTALLATION_ROOT
+          if (-not $vcpkgRoot -or -not (Test-Path "$vcpkgRoot\vcpkg.exe")) {
+            $vcpkgRoot = "$env:GITHUB_WORKSPACE\vcpkg"
+            if (-not (Test-Path "$vcpkgRoot\vcpkg.exe")) {
+              git clone --depth 1 https://github.com/microsoft/vcpkg.git $vcpkgRoot
+              & "$vcpkgRoot\bootstrap-vcpkg.bat" -disableMetrics
+            }
+          }
+          "VCPKG_ROOT=$vcpkgRoot" >> $env:GITHUB_ENV
+          "VCPKG_DEFAULT_BINARY_CACHE=$env:GITHUB_WORKSPACE\vcpkg-cache" >> $env:GITHUB_ENV
+          "VCPKG_DISABLE_METRICS=1" >> $env:GITHUB_ENV
+
+      - name: Cache vcpkg binaries (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/vcpkg-cache
+          key: vcpkg-${{ matrix.vcpkg_triplet }}-sdl2-sdl2-mixer-core-v1
+
+      - name: Install Windows dependencies via vcpkg
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force "$env:VCPKG_DEFAULT_BINARY_CACHE" | Out-Null
+          & "$env:VCPKG_ROOT\vcpkg.exe" install "sdl2:${{ matrix.vcpkg_triplet }}" "sdl2-mixer[core]:${{ matrix.vcpkg_triplet }}"
+
+      - name: Configure & build (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake -S . -B build -A ${{ matrix.cmake_arch }} `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT\scripts\buildsystems\vcpkg.cmake" `
+            -DVCPKG_TARGET_TRIPLET=${{ matrix.vcpkg_triplet }}
+          cmake --build build --config Release --parallel
+
+      - name: Smoke test & stage (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & .\build\Release\open-death-rally.exe --help
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item build\Release\open-death-rally.exe dist\
+          Copy-Item build\Release\*.dll dist\ -ErrorAction SilentlyContinue
+
+      # --- Upload artifact ---
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-death-rally-${{ matrix.name }}
+          path: dist/
+          if-no-files-found: error
