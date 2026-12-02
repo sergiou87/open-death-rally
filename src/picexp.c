@@ -421,12 +421,25 @@ static void draw_pause_menu_buffer(int page, int sel)
         draw_overlay_text(0, 0, "          D I S P L A Y         ");
 #if !defined(__SWITCH__) && !defined(__vita__)
         {
-            int win_w = 0, win_h = 0;
+            PlatformWindowMode wmode = platform_video_get_window_mode();
+            const char *raw_wm = platform_video_window_mode_name(wmode);
+            char wm_str[20];
             char res_str[20];
+            int win_w = 0, win_h = 0;
+            for (k = 0; k < (int)sizeof(wm_str) - 1 && raw_wm[k]; ++k) {
+                char c = raw_wm[k];
+                wm_str[k] = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
+            }
+            wm_str[k] = '\0';
             platform_video_get_resolution(&win_w, &win_h);
-            snprintf(res_str, sizeof(res_str), "%dX%d", win_w, win_h);
-            draw_pause_setting_row(row++, sel == PAUSE_DISP_WINDOW_MODE, "WINDOW MODE",
-                                   platform_video_get_fullscreen() ? "FULLSCREEN" : "WINDOWED");
+            if (wmode == PLATFORM_WINDOW_FULLSCREEN) {
+                snprintf(res_str, sizeof(res_str), "%dX%d", win_w, win_h);
+            } else if (wmode == PLATFORM_WINDOW_BORDERLESS) {
+                snprintf(res_str, sizeof(res_str), "NATIVE");
+            } else {
+                snprintf(res_str, sizeof(res_str), "WINDOW");
+            }
+            draw_pause_setting_row(row++, sel == PAUSE_DISP_WINDOW_MODE, "WINDOW MODE", wm_str);
             draw_pause_setting_row(row++, sel == PAUSE_DISP_RESOLUTION, "RESOLUTION", res_str);
         }
 #endif
@@ -468,13 +481,16 @@ static void toggle_pause_display_setting(int sel, int dir)
 {
     switch (sel) {
 #if !defined(__SWITCH__) && !defined(__vita__)
-    case PAUSE_DISP_WINDOW_MODE:
-        platform_video_set_fullscreen(!platform_video_get_fullscreen());
+    case PAUSE_DISP_WINDOW_MODE: {
+        int cur = (int)platform_video_get_window_mode();
+        int next = (cur + dir + PLATFORM_WINDOW_MODE_COUNT) % PLATFORM_WINDOW_MODE_COUNT;
+        platform_video_set_window_mode((PlatformWindowMode)next);
         save_configuration();
         break;
+    }
     case PAUSE_DISP_RESOLUTION: {
         int count = platform_video_get_resolution_count();
-        if (count > 0) {
+        if (platform_video_get_window_mode() == PLATFORM_WINDOW_FULLSCREEN && count > 0) {
             int cur = platform_video_get_resolution_index();
             int next = (cur + dir + count) % count;
             platform_video_set_resolution_index(next);
@@ -623,9 +639,19 @@ void show_race_pause_menu(void)
             int count_items = (page == 0) ? 4 : (page == 1 ? 3 : PAUSE_DISP_COUNT);
             if (move_up) {
                 sel = (sel + count_items - 1) % count_items;
+#if !defined(__SWITCH__) && !defined(__vita__)
+                if (page == 2 && sel == PAUSE_DISP_RESOLUTION &&
+                    platform_video_get_window_mode() != PLATFORM_WINDOW_FULLSCREEN)
+                    sel = (sel + count_items - 1) % count_items;
+#endif
                 dirty = 1;
             } else if (move_down) {
                 sel = (sel + 1) % count_items;
+#if !defined(__SWITCH__) && !defined(__vita__)
+                if (page == 2 && sel == PAUSE_DISP_RESOLUTION &&
+                    platform_video_get_window_mode() != PLATFORM_WINDOW_FULLSCREEN)
+                    sel = (sel + 1) % count_items;
+#endif
                 dirty = 1;
             } else if (page == 1 && (move_left || move_right)) {
                 if (sel == 0 && move_right) {

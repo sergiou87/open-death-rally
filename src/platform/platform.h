@@ -46,9 +46,17 @@ void platform_video_set_scaling_mode(PlatformScalingMode mode);
 const char *platform_video_scaling_mode_name(PlatformScalingMode mode);
 int platform_video_get_show_fps(void);
 void platform_video_set_show_fps(int enabled);
+typedef enum {
+    PLATFORM_WINDOW_WINDOWED = 0,
+    PLATFORM_WINDOW_BORDERLESS = 1,
+    PLATFORM_WINDOW_FULLSCREEN = 2,
+    PLATFORM_WINDOW_MODE_COUNT = 3
+} PlatformWindowMode;
+
 int platform_video_supports_window_mode(void);
-int platform_video_get_fullscreen(void);
-void platform_video_set_fullscreen(int fullscreen);
+PlatformWindowMode platform_video_get_window_mode(void);
+void platform_video_set_window_mode(PlatformWindowMode mode);
+const char *platform_video_window_mode_name(PlatformWindowMode mode);
 int platform_video_get_resolution_count(void);
 int platform_video_get_resolution_index(void);
 void platform_video_set_resolution_index(int index);

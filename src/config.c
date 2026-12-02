@@ -112,11 +112,11 @@ void load_configuration(void)
             platform_video_set_show_fps(0);
         }
         if (count >= 2946) {
-            int fullscreen = 1;
-            memcpy(&fullscreen, data + 2942, 4);
-            platform_video_set_fullscreen(fullscreen);
+            int window_mode = (int)PLATFORM_WINDOW_BORDERLESS;
+            memcpy(&window_mode, data + 2942, 4);
+            platform_video_set_window_mode((PlatformWindowMode)window_mode);
         } else {
-            platform_video_set_fullscreen(1);
+            platform_video_set_window_mode(PLATFORM_WINDOW_BORDERLESS);
         }
         if (count >= 2954) {
             int win_w = 0, win_h = 0;
@@ -205,7 +205,7 @@ void save_configuration(void)
     {
         int scaling_mode = (int)platform_video_get_scaling_mode();
         int show_fps = platform_video_get_show_fps();
-        int fullscreen = platform_video_get_fullscreen();
+        int window_mode = (int)platform_video_get_window_mode();
         int win_w = 0, win_h = 0;
         int shadows = race_shadows_enabled ? 1 : 0;
         int details = track_decorations_enabled ? 1 : 0;
@@ -213,7 +213,7 @@ void save_configuration(void)
         platform_video_get_resolution(&win_w, &win_h);
         memcpy(buffer + 2934, &scaling_mode, 4);
         memcpy(buffer + 2938, &show_fps, 4);
-        memcpy(buffer + 2942, &fullscreen, 4);
+        memcpy(buffer + 2942, &window_mode, 4);
         memcpy(buffer + 2946, &win_w, 4);
         memcpy(buffer + 2950, &win_h, 4);
         memcpy(buffer + 2954, &shadows, 4);
@@ -260,7 +260,7 @@ void initialize_default_configuration(void)
     game_launch_count = 0;
     platform_video_set_scaling_mode(PLATFORM_SCALING_ASPECT_FIT);
     platform_video_set_show_fps(0);
-    platform_video_set_fullscreen(1);
+    platform_video_set_window_mode(PLATFORM_WINDOW_BORDERLESS);
     race_shadows_enabled = 1;
     track_decorations_enabled = 1;
     race_hud_minimized = 1;

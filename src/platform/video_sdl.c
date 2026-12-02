@@ -35,30 +35,16 @@ static int g_mode_height = 480;
 static int g_cur_bank = 0;
 static PlatformScalingMode g_scaling_mode = PLATFORM_SCALING_ASPECT_FIT;
 static int g_show_fps = 0;
-static int g_fullscreen = 1;
+static PlatformWindowMode g_window_mode = PLATFORM_WINDOW_BORDERLESS;
 static int g_window_shown = 0;
 #if !defined(__SWITCH__) && !defined(__vita__)
-typedef struct {
-    int w;
-    int h;
-} VideoResolution;
+static int g_applying_window_mode = 0;
+static int g_pending_windowed_resize = 0;
+static int g_windowed_w = 1280;
+static int g_windowed_h = 960;
 
-static const VideoResolution k_all_resolutions[] = {
-    {  640,  480 },
-    {  800,  600 },
-    {  960,  720 },
-    { 1024,  768 },
-    { 1280,  720 },
-    { 1280,  960 },
-    { 1600,  900 },
-    { 1600, 1200 },
-    { 1920, 1080 },
-    { 1920, 1440 },
-    { 2560, 1440 }
-};
-
-#define MAX_VIDEO_RESOLUTIONS ((int)(sizeof(k_all_resolutions) / sizeof(k_all_resolutions[0])))
-static VideoResolution g_resolutions[MAX_VIDEO_RESOLUTIONS];
+#define MAX_VIDEO_RESOLUTIONS 64
+static SDL_DisplayMode g_display_modes[MAX_VIDEO_RESOLUTIONS];
 static int g_resolution_count = 0;
 static int g_resolution_index = 0;
 #endif
@@ -276,31 +262,64 @@ int platform_video_supports_window_mode(void)
 #if !defined(__SWITCH__) && !defined(__vita__)
 static void init_resolution_list(void)
 {
-    SDL_DisplayMode dm;
-    int max_w = 1920;
-    int max_h = 1080;
-    int i;
+    SDL_DisplayMode desktop;
+    SDL_Rect usable;
+    int display_idx = 0;
+    int num_modes;
+    int i, j;
     int default_idx = 0;
 
-    if (SDL_GetDesktopDisplayMode(0, &dm) == 0 && dm.w > 0 && dm.h > 0) {
-        max_w = dm.w;
-        max_h = dm.h;
+    if (SDL_GetDisplayUsableBounds(display_idx, &usable) == 0 && usable.w > 0 && usable.h > 0) {
+        if (usable.w >= 1280 && usable.h >= 960) {
+            g_windowed_w = 1280;
+            g_windowed_h = 960;
+        } else if (usable.w >= 960 && usable.h >= 720) {
+            g_windowed_w = 960;
+            g_windowed_h = 720;
+        } else {
+            g_windowed_w = 640;
+            g_windowed_h = 480;
+        }
     }
 
     g_resolution_count = 0;
-    for (i = 0; i < MAX_VIDEO_RESOLUTIONS; ++i) {
-        if (i == 0 || (k_all_resolutions[i].w <= max_w && k_all_resolutions[i].h <= max_h)) {
-            g_resolutions[g_resolution_count++] = k_all_resolutions[i];
+    num_modes = SDL_GetNumDisplayModes(display_idx);
+    for (i = 0; i < num_modes && g_resolution_count < MAX_VIDEO_RESOLUTIONS; ++i) {
+        SDL_DisplayMode dm;
+        int duplicate = 0;
+        if (SDL_GetDisplayMode(display_idx, i, &dm) != 0)
+            continue;
+        if (dm.w < 640 || dm.h < 480)
+            continue;
+        for (j = 0; j < g_resolution_count; ++j) {
+            if (g_display_modes[j].w == dm.w && g_display_modes[j].h == dm.h) {
+                duplicate = 1;
+                break;
+            }
+        }
+        if (!duplicate) {
+            g_display_modes[g_resolution_count++] = dm;
         }
     }
 
-    for (i = 0; i < g_resolution_count; ++i) {
-        if (g_resolutions[i].w == 1280 && g_resolutions[i].h == 960) {
-            default_idx = i;
-            break;
+    if (g_resolution_count == 0) {
+        if (SDL_GetDesktopDisplayMode(display_idx, &desktop) == 0 && desktop.w > 0 && desktop.h > 0) {
+            g_display_modes[0] = desktop;
+            g_resolution_count = 1;
+        } else {
+            memset(&g_display_modes[0], 0, sizeof(g_display_modes[0]));
+            g_display_modes[0].w = 640;
+            g_display_modes[0].h = 480;
+            g_resolution_count = 1;
         }
-        if (g_resolutions[i].w == 960 && g_resolutions[i].h == 720) {
-            default_idx = i;
+    }
+
+    if (SDL_GetDesktopDisplayMode(display_idx, &desktop) == 0) {
+        for (i = 0; i < g_resolution_count; ++i) {
+            if (g_display_modes[i].w == desktop.w && g_display_modes[i].h == desktop.h) {
+                default_idx = i;
+                break;
+            }
         }
     }
     g_resolution_index = default_idx;
@@ -308,20 +327,41 @@ static void init_resolution_list(void)
 
 static void apply_window_mode_and_size(void)
 {
-    int w, h;
+    Uint32 cur_flags;
+    int is_borderless;
+    int is_exclusive;
 
     if (!g_window || !g_window_shown)
         return;
 
-    w = g_resolutions[g_resolution_index].w;
-    h = g_resolutions[g_resolution_index].h;
-    if (g_fullscreen) {
+    cur_flags = SDL_GetWindowFlags(g_window);
+    is_borderless = ((cur_flags & SDL_WINDOW_FULLSCREEN_DESKTOP) == SDL_WINDOW_FULLSCREEN_DESKTOP);
+    is_exclusive = (!is_borderless && ((cur_flags & SDL_WINDOW_FULLSCREEN) != 0));
+
+    g_applying_window_mode = 1;
+    if (g_window_mode == PLATFORM_WINDOW_BORDERLESS) {
+        g_pending_windowed_resize = 0;
+        if (is_exclusive) {
+            SDL_SetWindowFullscreen(g_window, 0);
+        }
         SDL_SetWindowFullscreen(g_window, SDL_WINDOW_FULLSCREEN_DESKTOP);
+    } else if (g_window_mode == PLATFORM_WINDOW_FULLSCREEN) {
+        g_pending_windowed_resize = 0;
+        if (is_borderless) {
+            SDL_SetWindowFullscreen(g_window, 0);
+        }
+        if (g_resolution_count > 0) {
+            SDL_SetWindowDisplayMode(g_window, &g_display_modes[g_resolution_index]);
+        }
+        SDL_SetWindowFullscreen(g_window, SDL_WINDOW_FULLSCREEN);
     } else {
+        g_pending_windowed_resize = 1;
         SDL_SetWindowFullscreen(g_window, 0);
-        SDL_SetWindowSize(g_window, w, h);
+        SDL_RestoreWindow(g_window);
+        SDL_SetWindowSize(g_window, g_windowed_w, g_windowed_h);
         SDL_SetWindowPosition(g_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     }
+    g_applying_window_mode = 0;
     platform_video_update_viewport();
     if (g_renderer && g_texture) {
         platform_video_present();
@@ -333,38 +373,58 @@ static void ensure_window_shown(void)
     if (!g_window || g_window_shown)
         return;
     g_window_shown = 1;
-    SDL_SetWindowSize(g_window,
-                      g_resolutions[g_resolution_index].w,
-                      g_resolutions[g_resolution_index].h);
+    g_applying_window_mode = 1;
+    SDL_SetWindowSize(g_window, g_windowed_w, g_windowed_h);
     SDL_SetWindowPosition(g_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
     SDL_ShowWindow(g_window);
-    if (g_fullscreen) {
+    if (g_window_mode == PLATFORM_WINDOW_BORDERLESS) {
         SDL_SetWindowFullscreen(g_window, SDL_WINDOW_FULLSCREEN_DESKTOP);
+    } else if (g_window_mode == PLATFORM_WINDOW_FULLSCREEN) {
+        if (g_resolution_count > 0) {
+            SDL_SetWindowDisplayMode(g_window, &g_display_modes[g_resolution_index]);
+        }
+        SDL_SetWindowFullscreen(g_window, SDL_WINDOW_FULLSCREEN);
     }
+    g_applying_window_mode = 0;
     platform_video_update_viewport();
 }
 #endif
 
-int platform_video_get_fullscreen(void)
+PlatformWindowMode platform_video_get_window_mode(void)
 {
 #if defined(__SWITCH__) || defined(__vita__)
-    return 1;
+    return PLATFORM_WINDOW_BORDERLESS;
 #else
-    return g_fullscreen;
+    return g_window_mode;
 #endif
 }
 
-void platform_video_set_fullscreen(int fullscreen)
+void platform_video_set_window_mode(PlatformWindowMode mode)
 {
 #if defined(__SWITCH__) || defined(__vita__)
-    (void)fullscreen;
+    (void)mode;
 #else
-    int next = fullscreen ? 1 : 0;
-    if (next == g_fullscreen)
+    if (mode < 0 || mode >= PLATFORM_WINDOW_MODE_COUNT)
+        mode = PLATFORM_WINDOW_BORDERLESS;
+    if (mode == g_window_mode)
         return;
-    g_fullscreen = next;
+    g_window_mode = mode;
     apply_window_mode_and_size();
 #endif
+}
+
+const char *platform_video_window_mode_name(PlatformWindowMode mode)
+{
+    switch (mode) {
+    case PLATFORM_WINDOW_BORDERLESS:
+        return "Borderless";
+    case PLATFORM_WINDOW_FULLSCREEN:
+        return "Fullscreen";
+    case PLATFORM_WINDOW_WINDOWED:
+        return "Windowed";
+    default:
+        return "Borderless";
+    }
 }
 
 int platform_video_get_resolution_count(void)
@@ -398,11 +458,21 @@ void platform_video_set_resolution_index(int index)
     if (index == g_resolution_index)
         return;
     g_resolution_index = index;
-    if (g_window && g_window_shown && !g_fullscreen) {
-        SDL_SetWindowSize(g_window,
-                          g_resolutions[g_resolution_index].w,
-                          g_resolutions[g_resolution_index].h);
-        SDL_SetWindowPosition(g_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+    if (g_window && g_window_shown && g_window_mode == PLATFORM_WINDOW_FULLSCREEN) {
+        SDL_DisplayMode cur;
+        int display_idx = SDL_GetWindowDisplayIndex(g_window);
+        if (display_idx < 0)
+            display_idx = 0;
+        g_applying_window_mode = 1;
+        SDL_SetWindowDisplayMode(g_window, &g_display_modes[g_resolution_index]);
+        if (SDL_GetCurrentDisplayMode(display_idx, &cur) != 0 ||
+            cur.w != g_display_modes[g_resolution_index].w ||
+            cur.h != g_display_modes[g_resolution_index].h) {
+            SDL_SetWindowFullscreen(g_window, 0);
+            SDL_SetWindowDisplayMode(g_window, &g_display_modes[g_resolution_index]);
+            SDL_SetWindowFullscreen(g_window, SDL_WINDOW_FULLSCREEN);
+        }
+        g_applying_window_mode = 0;
         platform_video_update_viewport();
         if (g_renderer && g_texture) {
             platform_video_present();
@@ -417,8 +487,8 @@ void platform_video_get_resolution(int *out_w, int *out_h)
     if (out_w) *out_w = 0;
     if (out_h) *out_h = 0;
 #else
-    int w = (g_resolution_count > 0) ? g_resolutions[g_resolution_index].w : 640;
-    int h = (g_resolution_count > 0) ? g_resolutions[g_resolution_index].h : 480;
+    int w = (g_resolution_count > 0) ? g_display_modes[g_resolution_index].w : 640;
+    int h = (g_resolution_count > 0) ? g_display_modes[g_resolution_index].h : 480;
     if (out_w) *out_w = w;
     if (out_h) *out_h = h;
 #endif
@@ -434,7 +504,7 @@ void platform_video_set_resolution(int width, int height)
     if (width <= 0 || height <= 0 || g_resolution_count <= 0)
         return;
     for (i = 0; i < g_resolution_count; ++i) {
-        if (g_resolutions[i].w == width && g_resolutions[i].h == height) {
+        if (g_display_modes[i].w == width && g_display_modes[i].h == height) {
             platform_video_set_resolution_index(i);
             return;
         }
@@ -548,9 +618,36 @@ static int window_resize_event_watcher(void *userdata, SDL_Event *event)
         (event->window.event == SDL_WINDOWEVENT_RESIZED ||
          event->window.event == SDL_WINDOWEVENT_SIZE_CHANGED)) {
 #if !defined(__SWITCH__) && !defined(__vita__)
-        if (g_window && g_window_shown) {
+        if (g_window && g_window_shown && !g_applying_window_mode) {
             Uint32 flags = SDL_GetWindowFlags(g_window);
-            g_fullscreen = ((flags & (SDL_WINDOW_FULLSCREEN | SDL_WINDOW_FULLSCREEN_DESKTOP)) != 0);
+            int is_borderless = ((flags & SDL_WINDOW_FULLSCREEN_DESKTOP) == SDL_WINDOW_FULLSCREEN_DESKTOP);
+            int is_exclusive = (!is_borderless && ((flags & SDL_WINDOW_FULLSCREEN) != 0));
+            if (g_pending_windowed_resize && !is_borderless && !is_exclusive) {
+                int cur_w = 0, cur_h = 0;
+                g_pending_windowed_resize = 0;
+                SDL_GetWindowSize(g_window, &cur_w, &cur_h);
+                if (cur_w != g_windowed_w || cur_h != g_windowed_h) {
+                    g_applying_window_mode = 1;
+                    SDL_SetWindowSize(g_window, g_windowed_w, g_windowed_h);
+                    SDL_SetWindowPosition(g_window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+                    g_applying_window_mode = 0;
+                }
+            } else if (!is_borderless && !is_exclusive && !(flags & SDL_WINDOW_MAXIMIZED)) {
+                int cur_w = 0, cur_h = 0;
+                SDL_GetWindowSize(g_window, &cur_w, &cur_h);
+                if (cur_w >= 640 && cur_h >= 480) {
+                    g_windowed_w = cur_w;
+                    g_windowed_h = cur_h;
+                }
+            }
+            if (!g_pending_windowed_resize) {
+                if (is_borderless)
+                    g_window_mode = PLATFORM_WINDOW_BORDERLESS;
+                else if (is_exclusive)
+                    g_window_mode = PLATFORM_WINDOW_FULLSCREEN;
+                else
+                    g_window_mode = PLATFORM_WINDOW_WINDOWED;
+            }
         }
 #endif
         platform_video_update_viewport();
@@ -656,8 +753,8 @@ int platform_video_init(void)
 #else
     (void)usable;
     init_resolution_list();
-    win_w = g_resolutions[g_resolution_index].w;
-    win_h = g_resolutions[g_resolution_index].h;
+    win_w = g_windowed_w;
+    win_h = g_windowed_h;
 
     g_window = SDL_CreateWindow(
         "Open Death Rally",

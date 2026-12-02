@@ -881,12 +881,21 @@ static void run_display_menu(void)
 
     while (choice != -1 && !menu_cancel_requested) {
 #if !defined(__SWITCH__) && !defined(__vita__)
+        PlatformWindowMode wmode = platform_video_get_window_mode();
+        int is_exclusive = (wmode == PLATFORM_WINDOW_FULLSCREEN);
         int win_w = 0, win_h = 0;
         platform_video_get_resolution(&win_w, &win_h);
+        menu_item_enabled[9][DISP_RESOLUTION] = is_exclusive ? 1 : 0;
         snprintf(menu_labels[9][DISP_WINDOW_MODE], 50, "Window Mode: %s",
-                 platform_video_get_fullscreen() ? "Fullscreen" : "Windowed");
-        snprintf(menu_labels[9][DISP_RESOLUTION], 50, "Resolution: %dx%d",
-                 win_w, win_h);
+                 platform_video_window_mode_name(wmode));
+        if (is_exclusive) {
+            snprintf(menu_labels[9][DISP_RESOLUTION], 50, "Resolution: %dx%d",
+                     win_w, win_h);
+        } else if (wmode == PLATFORM_WINDOW_BORDERLESS) {
+            snprintf(menu_labels[9][DISP_RESOLUTION], 50, "Resolution: Native");
+        } else {
+            snprintf(menu_labels[9][DISP_RESOLUTION], 50, "Resolution: Window");
+        }
 #endif
         snprintf(menu_labels[9][DISP_SCALING], 50, "Scaling: %s",
                  platform_video_scaling_mode_name(platform_video_get_scaling_mode()));
@@ -906,13 +915,15 @@ static void run_display_menu(void)
         choice = select_menu_item(9);
         switch (choice) {
 #if !defined(__SWITCH__) && !defined(__vita__)
-        case DISP_WINDOW_MODE:
-            platform_video_set_fullscreen(!platform_video_get_fullscreen());
+        case DISP_WINDOW_MODE: {
+            int next_wmode = ((int)platform_video_get_window_mode() + 1) % PLATFORM_WINDOW_MODE_COUNT;
+            platform_video_set_window_mode((PlatformWindowMode)next_wmode);
             play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
             break;
+        }
         case DISP_RESOLUTION: {
             int count = platform_video_get_resolution_count();
-            if (count > 0) {
+            if (platform_video_get_window_mode() == PLATFORM_WINDOW_FULLSCREEN && count > 0) {
                 int next = (platform_video_get_resolution_index() + 1) % count;
                 platform_video_set_resolution_index(next);
             }
