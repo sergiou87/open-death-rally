@@ -18,6 +18,9 @@
 #include "platform/platform.h"
 
 extern long get_menu_file_length(const char *filename);
+extern int race_shadows_enabled;
+extern int track_decorations_enabled;
+extern int race_hud_minimized;
 
 void load_configuration(void)
 {
@@ -108,6 +111,32 @@ void load_configuration(void)
         } else {
             platform_video_set_show_fps(0);
         }
+        if (count >= 2946) {
+            int fullscreen = 1;
+            memcpy(&fullscreen, data + 2942, 4);
+            platform_video_set_fullscreen(fullscreen);
+        } else {
+            platform_video_set_fullscreen(1);
+        }
+        if (count >= 2954) {
+            int win_w = 0, win_h = 0;
+            memcpy(&win_w, data + 2946, 4);
+            memcpy(&win_h, data + 2950, 4);
+            platform_video_set_resolution(win_w, win_h);
+        }
+        if (count >= 2966) {
+            int shadows = 1, details = 1, status_bar = 1;
+            memcpy(&shadows, data + 2954, 4);
+            memcpy(&details, data + 2958, 4);
+            memcpy(&status_bar, data + 2962, 4);
+            race_shadows_enabled = shadows ? 1 : 0;
+            track_decorations_enabled = details ? 1 : 0;
+            race_hud_minimized = status_bar ? 1 : 0;
+        } else {
+            race_shadows_enabled = 1;
+            track_decorations_enabled = 1;
+            race_hud_minimized = 1;
+        }
         switch (configuration_serial_port) {
         case 0:
             selected_com_port = 0;
@@ -176,10 +205,22 @@ void save_configuration(void)
     {
         int scaling_mode = (int)platform_video_get_scaling_mode();
         int show_fps = platform_video_get_show_fps();
+        int fullscreen = platform_video_get_fullscreen();
+        int win_w = 0, win_h = 0;
+        int shadows = race_shadows_enabled ? 1 : 0;
+        int details = track_decorations_enabled ? 1 : 0;
+        int status_bar = race_hud_minimized ? 1 : 0;
+        platform_video_get_resolution(&win_w, &win_h);
         memcpy(buffer + 2934, &scaling_mode, 4);
         memcpy(buffer + 2938, &show_fps, 4);
+        memcpy(buffer + 2942, &fullscreen, 4);
+        memcpy(buffer + 2946, &win_w, 4);
+        memcpy(buffer + 2950, &win_h, 4);
+        memcpy(buffer + 2954, &shadows, 4);
+        memcpy(buffer + 2958, &details, 4);
+        memcpy(buffer + 2962, &status_bar, 4);
     }
-    size = 2942;
+    size = 2966;
     for (index = 0; index < size; ++index) {
         buffer[index] -= key;
         buffer[index] += (unsigned char)(index * 12);
@@ -219,6 +260,10 @@ void initialize_default_configuration(void)
     game_launch_count = 0;
     platform_video_set_scaling_mode(PLATFORM_SCALING_ASPECT_FIT);
     platform_video_set_show_fps(0);
+    platform_video_set_fullscreen(1);
+    race_shadows_enabled = 1;
+    track_decorations_enabled = 1;
+    race_hud_minimized = 1;
     strcpy(modem_initial_string, "");
     strcpy(modem_reset_command, "atz");
     for (car = 0; car < 6; ++car) {

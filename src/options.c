@@ -857,6 +857,106 @@ void show_gamepad_error(void)
     read_extended_key();
 }
 
+extern int race_shadows_enabled;
+extern int track_decorations_enabled;
+extern int race_hud_minimized;
+
+static void run_display_menu(void)
+{
+    enum {
+#if !defined(__SWITCH__) && !defined(__vita__)
+        DISP_WINDOW_MODE = 0,
+        DISP_RESOLUTION,
+        DISP_SCALING,
+#else
+        DISP_SCALING = 0,
+#endif
+        DISP_SHOW_FPS,
+        DISP_SHADOWS,
+        DISP_TRACK_DETAILS,
+        DISP_STATUS_BAR,
+        DISP_PREV
+    };
+    int choice = 0;
+
+    while (choice != -1 && !menu_cancel_requested) {
+#if !defined(__SWITCH__) && !defined(__vita__)
+        int win_w = 0, win_h = 0;
+        platform_video_get_resolution(&win_w, &win_h);
+        snprintf(menu_labels[9][DISP_WINDOW_MODE], 50, "Window Mode: %s",
+                 platform_video_get_fullscreen() ? "Fullscreen" : "Windowed");
+        snprintf(menu_labels[9][DISP_RESOLUTION], 50, "Resolution: %dx%d",
+                 win_w, win_h);
+#endif
+        snprintf(menu_labels[9][DISP_SCALING], 50, "Scaling: %s",
+                 platform_video_scaling_mode_name(platform_video_get_scaling_mode()));
+        snprintf(menu_labels[9][DISP_SHOW_FPS], 50, "Show FPS: %s",
+                 platform_video_get_show_fps() ? "On" : "Off");
+        snprintf(menu_labels[9][DISP_SHADOWS], 50, "Shadows: %s",
+                 race_shadows_enabled ? "On" : "Off");
+        snprintf(menu_labels[9][DISP_TRACK_DETAILS], 50, "Track Details: %s",
+                 track_decorations_enabled ? "On" : "Off");
+        snprintf(menu_labels[9][DISP_STATUS_BAR], 50, "Status Bar: %s",
+                 race_hud_minimized ? "On" : "Off");
+        memcpy(menu_screen_buffer + 0xd200, menu_background + 0xd200, 0x2c380);
+        draw_menu_section(0, 0);
+        draw_menu_section(3, 0);
+        draw_menu_section(9, 1);
+        present_title_buffer();
+        choice = select_menu_item(9);
+        switch (choice) {
+#if !defined(__SWITCH__) && !defined(__vita__)
+        case DISP_WINDOW_MODE:
+            platform_video_set_fullscreen(!platform_video_get_fullscreen());
+            play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
+            break;
+        case DISP_RESOLUTION: {
+            int count = platform_video_get_resolution_count();
+            if (count > 0) {
+                int next = (platform_video_get_resolution_index() + 1) % count;
+                platform_video_set_resolution_index(next);
+            }
+            play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
+            break;
+        }
+#endif
+        case DISP_SCALING: {
+            int next_mode = ((int)platform_video_get_scaling_mode() + 1) % PLATFORM_SCALING_COUNT;
+            platform_video_set_scaling_mode((PlatformScalingMode)next_mode);
+            play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
+            break;
+        }
+        case DISP_SHOW_FPS:
+            platform_video_set_show_fps(!platform_video_get_show_fps());
+            play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
+            break;
+        case DISP_SHADOWS:
+            race_shadows_enabled = !race_shadows_enabled;
+            play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
+            break;
+        case DISP_TRACK_DETAILS:
+            track_decorations_enabled = !track_decorations_enabled;
+            play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
+            break;
+        case DISP_STATUS_BAR:
+            race_hud_minimized = !race_hud_minimized;
+            play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
+            break;
+        case DISP_PREV:
+            choice = -1;
+            menu_layouts[9].selection = 0;
+            while (!menu_item_enabled[9][menu_layouts[9].selection]) {
+                if (menu_layouts[9].selection < menu_layouts[9].item_count - 1)
+                    ++menu_layouts[9].selection;
+                else
+                    menu_layouts[9].selection = 0;
+            }
+            break;
+        }
+    }
+    save_configuration();
+}
+
 void run_options_menu(void)
 {
     enum {
@@ -866,8 +966,7 @@ void run_options_menu(void)
         OPT_KEYBOARD,
 #endif
         OPT_GAMEPAD,
-        OPT_SCALING,
-        OPT_SHOW_FPS,
+        OPT_DISPLAY,
         OPT_PREV
     };
     int effect_vol, music_vol, choice, row;
@@ -878,10 +977,6 @@ void run_options_menu(void)
     effect_vol = menu_sound_volume / 512;
     choice = 0;
     while (choice != -1 && !menu_cancel_requested) {
-        snprintf(menu_labels[3][OPT_SCALING], 50, "Scaling: %s",
-                 platform_video_scaling_mode_name(platform_video_get_scaling_mode()));
-        snprintf(menu_labels[3][OPT_SHOW_FPS], 50, "Show FPS: %s",
-                 platform_video_get_show_fps() ? "On" : "Off");
         memcpy(menu_screen_buffer + 0xd200, menu_background + 0xd200, 0x2c380);
         draw_menu_section(0, 0);
         draw_menu_section(3, 1);
@@ -967,15 +1062,8 @@ void run_options_menu(void)
             else
                 configure_gamepad();
             break;
-        case OPT_SCALING: {
-            int next_mode = ((int)platform_video_get_scaling_mode() + 1) % PLATFORM_SCALING_COUNT;
-            platform_video_set_scaling_mode((PlatformScalingMode)next_mode);
-            play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
-            break;
-        }
-        case OPT_SHOW_FPS:
-            platform_video_set_show_fps(!platform_video_get_show_fps());
-            play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
+        case OPT_DISPLAY:
+            run_display_menu();
             break;
         case OPT_PREV:
             choice = -1;

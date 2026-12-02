@@ -1,7 +1,7 @@
 #include "drally.h"
 
 /* Labels are edited in place; \xFA is the menu font's spacing glyph. */
-char menu_labels[9][9][50] = {
+char menu_labels[10][9][50] = {
     {
         "Start Racing",
         "Multiplayer Race",
@@ -42,12 +42,12 @@ char menu_labels[9][9][50] = {
         "Define Keyboard",
 #endif
         "Define Gamepad/Joystick",
-        "Scaling: Integer",
-        "Show FPS: Off",
+        "Display",
         "Previous Menu",
 #if defined(__SWITCH__) || defined(__vita__)
         "",
 #endif
+        "",
         "",
         ""
     },
@@ -96,6 +96,23 @@ char menu_labels[9][9][50] = {
         "Machine Gun  \xFA\xFA\xFA\xFA\xFA\xFA\xFA\xFA\xFA\xFA\xFA\xFAleft control",
         "Drop Mine    \xFA\xFA\xFA\xFA\xFA\xFA\xFA\xFA\xFA\xFA\xFAleft alt",
         "Previous Menu",
+        ""
+    },
+    {
+#if !defined(__SWITCH__) && !defined(__vita__)
+        "Window Mode: Fullscreen",
+        "Resolution: 1280x960",
+#endif
+        "Scaling: Normal",
+        "Show FPS: Off",
+        "Shadows: On",
+        "Track Details: On",
+        "Status Bar: On",
+        "Previous Menu",
+#if defined(__SWITCH__) || defined(__vita__)
+        "",
+        "",
+#endif
         ""
     }
 };

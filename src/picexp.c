@@ -362,6 +362,21 @@ static void draw_pause_setting_row(int row, int selected, const char *label, con
     draw_overlay_text_px(0, row, line);
 }
 
+enum {
+#if !defined(__SWITCH__) && !defined(__vita__)
+    PAUSE_DISP_WINDOW_MODE = 0,
+    PAUSE_DISP_RESOLUTION,
+    PAUSE_DISP_SCALING,
+#else
+    PAUSE_DISP_SCALING = 0,
+#endif
+    PAUSE_DISP_SHOW_FPS,
+    PAUSE_DISP_SHADOWS,
+    PAUSE_DISP_TRACK_DETAILS,
+    PAUSE_DISP_STATUS_BAR,
+    PAUSE_DISP_COUNT
+};
+
 static void draw_pause_menu_buffer(int page, int sel)
 {
     copy_overlay_buffer();
@@ -383,24 +398,43 @@ static void draw_pause_menu_buffer(int page, int sel)
                      (sel == i) ? '>' : ' ', items[i]);
             draw_overlay_text_px(0, row, line);
         }
+    } else if (page == 1) {
+        draw_overlay_text(0, 0, "         S E T T I N G S        ");
+        draw_pause_setting_row(2, sel == 0, "DISPLAY",       ">");
+        draw_pause_setting_row(3, sel == 1, "MUSIC",         race_music_enabled ? "ON" : "OFF");
+        draw_pause_setting_row(4, sel == 2, "SOUND FX",      race_sfx_enabled ? "ON" : "OFF");
     } else {
         const char *raw_sm = platform_video_scaling_mode_name(platform_video_get_scaling_mode());
         char sm_str[20];
         int k;
+#if !defined(__SWITCH__) && !defined(__vita__)
+        int row = 1;
+#else
+        int row = 2;
+#endif
         for (k = 0; k < (int)sizeof(sm_str) - 1 && raw_sm[k]; ++k) {
             char c = raw_sm[k];
             sm_str[k] = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
         }
         sm_str[k] = '\0';
 
-        draw_overlay_text(0, 0, "         S E T T I N G S        ");
-        draw_pause_setting_row(1, sel == 0, "STATUS BAR",    race_hud_minimized ? "ON" : "OFF");
-        draw_pause_setting_row(2, sel == 1, "MUSIC",         race_music_enabled ? "ON" : "OFF");
-        draw_pause_setting_row(3, sel == 2, "SOUND FX",      race_sfx_enabled ? "ON" : "OFF");
-        draw_pause_setting_row(4, sel == 3, "SHADOWS",       race_shadows_enabled ? "ON" : "OFF");
-        draw_pause_setting_row(5, sel == 4, "TRACK DETAILS", track_decorations_enabled ? "ON" : "OFF");
-        draw_pause_setting_row(6, sel == 5, "SCALING",       sm_str);
-        draw_pause_setting_row(7, sel == 6, "SHOW FPS",      platform_video_get_show_fps() ? "ON" : "OFF");
+        draw_overlay_text(0, 0, "          D I S P L A Y         ");
+#if !defined(__SWITCH__) && !defined(__vita__)
+        {
+            int win_w = 0, win_h = 0;
+            char res_str[20];
+            platform_video_get_resolution(&win_w, &win_h);
+            snprintf(res_str, sizeof(res_str), "%dX%d", win_w, win_h);
+            draw_pause_setting_row(row++, sel == PAUSE_DISP_WINDOW_MODE, "WINDOW MODE",
+                                   platform_video_get_fullscreen() ? "FULLSCREEN" : "WINDOWED");
+            draw_pause_setting_row(row++, sel == PAUSE_DISP_RESOLUTION, "RESOLUTION", res_str);
+        }
+#endif
+        draw_pause_setting_row(row++, sel == PAUSE_DISP_SCALING,       "SCALING",       sm_str);
+        draw_pause_setting_row(row++, sel == PAUSE_DISP_SHOW_FPS,      "SHOW FPS",      platform_video_get_show_fps() ? "ON" : "OFF");
+        draw_pause_setting_row(row++, sel == PAUSE_DISP_SHADOWS,       "SHADOWS",       race_shadows_enabled ? "ON" : "OFF");
+        draw_pause_setting_row(row++, sel == PAUSE_DISP_TRACK_DETAILS, "TRACK DETAILS", track_decorations_enabled ? "ON" : "OFF");
+        draw_pause_setting_row(row++, sel == PAUSE_DISP_STATUS_BAR,    "STATUS BAR",    race_hud_minimized ? "ON" : "OFF");
     }
 
     if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
@@ -410,12 +444,9 @@ static void draw_pause_menu_buffer(int page, int sel)
     }
 }
 
-static void toggle_pause_setting(int sel, int dir)
+static void toggle_pause_setting(int sel)
 {
     switch (sel) {
-    case 0:
-        race_hud_minimized = !race_hud_minimized;
-        break;
     case 1:
         race_music_enabled = !race_music_enabled;
         if (race_music_enabled && music_volume == 0)
@@ -428,21 +459,51 @@ static void toggle_pause_setting(int sel, int dir)
             menu_sound_volume = 0x8000;
         set_effects_gain(race_sfx_enabled ? menu_sound_volume : 0);
         break;
-    case 3:
-        race_shadows_enabled = !race_shadows_enabled;
+    default:
         break;
-    case 4:
-        track_decorations_enabled = !track_decorations_enabled;
+    }
+}
+
+static void toggle_pause_display_setting(int sel, int dir)
+{
+    switch (sel) {
+#if !defined(__SWITCH__) && !defined(__vita__)
+    case PAUSE_DISP_WINDOW_MODE:
+        platform_video_set_fullscreen(!platform_video_get_fullscreen());
+        save_configuration();
         break;
-    case 5: {
+    case PAUSE_DISP_RESOLUTION: {
+        int count = platform_video_get_resolution_count();
+        if (count > 0) {
+            int cur = platform_video_get_resolution_index();
+            int next = (cur + dir + count) % count;
+            platform_video_set_resolution_index(next);
+            save_configuration();
+        }
+        break;
+    }
+#endif
+    case PAUSE_DISP_SCALING: {
         int cur = (int)platform_video_get_scaling_mode();
         int next = (cur + dir + PLATFORM_SCALING_COUNT) % PLATFORM_SCALING_COUNT;
         platform_video_set_scaling_mode((PlatformScalingMode)next);
         save_configuration();
         break;
     }
-    case 6:
+    case PAUSE_DISP_SHOW_FPS:
         platform_video_set_show_fps(!platform_video_get_show_fps());
+        save_configuration();
+        break;
+    case PAUSE_DISP_SHADOWS:
+        race_shadows_enabled = !race_shadows_enabled;
+        save_configuration();
+        break;
+    case PAUSE_DISP_TRACK_DETAILS:
+        track_decorations_enabled = !track_decorations_enabled;
+        save_configuration();
+        break;
+    case PAUSE_DISP_STATUS_BAR:
+        race_hud_minimized = !race_hud_minimized;
         save_configuration();
         break;
     default:
@@ -559,7 +620,7 @@ void show_race_pause_menu(void)
         }
 
         if (!finished) {
-            int count_items = (page == 0) ? 4 : 7;
+            int count_items = (page == 0) ? 4 : (page == 1 ? 3 : PAUSE_DISP_COUNT);
             if (move_up) {
                 sel = (sel + count_items - 1) % count_items;
                 dirty = 1;
@@ -567,7 +628,16 @@ void show_race_pause_menu(void)
                 sel = (sel + 1) % count_items;
                 dirty = 1;
             } else if (page == 1 && (move_left || move_right)) {
-                toggle_pause_setting(sel, move_right ? 1 : -1);
+                if (sel == 0 && move_right) {
+                    page = 2;
+                    sel = 0;
+                    dirty = 1;
+                } else if (sel > 0) {
+                    toggle_pause_setting(sel);
+                    dirty = 1;
+                }
+            } else if (page == 2 && (move_left || move_right)) {
+                toggle_pause_display_setting(sel, move_right ? 1 : -1);
                 dirty = 1;
             } else if (accept) {
                 if (page == 0) {
@@ -584,12 +654,25 @@ void show_race_pause_menu(void)
                         finished = 1;
                         race_quit_state = -1;
                     }
+                } else if (page == 1) {
+                    if (sel == 0) {
+                        page = 2;
+                        sel = 0;
+                        dirty = 1;
+                    } else {
+                        toggle_pause_setting(sel);
+                        dirty = 1;
+                    }
                 } else {
-                    toggle_pause_setting(sel, 1);
+                    toggle_pause_display_setting(sel, 1);
                     dirty = 1;
                 }
             } else if (back) {
-                if (page == 1) {
+                if (page == 2) {
+                    page = 1;
+                    sel = 0;
+                    dirty = 1;
+                } else if (page == 1) {
                     page = 0;
                     sel = 1;
                     dirty = 1;

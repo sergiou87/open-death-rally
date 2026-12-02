@@ -46,6 +46,14 @@ void platform_video_set_scaling_mode(PlatformScalingMode mode);
 const char *platform_video_scaling_mode_name(PlatformScalingMode mode);
 int platform_video_get_show_fps(void);
 void platform_video_set_show_fps(int enabled);
+int platform_video_supports_window_mode(void);
+int platform_video_get_fullscreen(void);
+void platform_video_set_fullscreen(int fullscreen);
+int platform_video_get_resolution_count(void);
+int platform_video_get_resolution_index(void);
+void platform_video_set_resolution_index(int index);
+void platform_video_get_resolution(int *out_w, int *out_h);
+void platform_video_set_resolution(int width, int height);
 void platform_video_dac_outp(unsigned port, int value);
 int platform_video_dac_inp(unsigned port);
 

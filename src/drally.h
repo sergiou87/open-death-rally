@@ -260,7 +260,7 @@ void show_loan_paid(void);
 void show_item_description(int item);
 void show_item_purchase(int item);
 
-extern char menu_labels[9][9][50];
+extern char menu_labels[10][9][50];
 extern int sound_effect_pitches[33];
 extern int menu_selection[4];
 struct MenuLayout {
@@ -270,7 +270,7 @@ struct MenuLayout {
     int selection;
 };
 extern struct MenuLayout menu_layouts[];
-extern unsigned char menu_item_enabled[9][9];
+extern unsigned char menu_item_enabled[10][9];
 #define menu_start_racing_enabled (menu_item_enabled[0][1])
 #define menu_continue_enabled (menu_item_enabled[1][1])
 #define menu_save_game_enabled (menu_item_enabled[1][2])
