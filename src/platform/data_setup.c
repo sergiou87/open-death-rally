@@ -500,31 +500,25 @@ static int show_native_folder_dialog(const char *start_dir, char *out, size_t ou
 }
 
 /* -------------------------------------------------------------------------
- * 640x480 software UI drawing helpers (asset-free, VGA palette indices)
+ * 640x480 MS-DOS GUI drawing helpers (asset-free, classic 16-color VGA)
  * ------------------------------------------------------------------------- */
 enum {
-    COL_BG = 1,
-    COL_HEADER,
-    COL_HEADER_LINE,
-    COL_CARD_BG,
-    COL_CARD_SHADOW,
-    COL_CARD_HILITE,
-    COL_TEXT_DARK,
-    COL_TEXT_MUTED,
-    COL_TEXT_WHITE,
-    COL_ACCENT_GRAY,
-    COL_ACCENT_GREEN,
-    COL_ACCENT_RED,
-    COL_BTN_BG,
-    COL_BTN_HOVER,
-    COL_BTN_PRIMARY,
-    COL_BTN_PRIMARY_HOVER,
-    COL_BTN_DISABLED,
-    COL_BTN_BORDER,
-    COL_FOCUS_RING,
-    COL_FOOTER_BG,
-    COL_FOOTER_LINE,
-    COL_LIST_SEL
+    DOS_BLACK = 0,
+    DOS_BLUE = 1,
+    DOS_DARK_BLUE = 2,
+    DOS_GREEN = 3,
+    DOS_CYAN = 4,
+    DOS_RED = 5,
+    DOS_BROWN = 6,
+    DOS_LGRAY = 7,
+    DOS_DGRAY = 8,
+    DOS_BBLUE = 9,
+    DOS_BGREEN = 10,
+    DOS_BCYAN = 11,
+    DOS_BRED = 12,
+    DOS_YELLOW = 13,
+    DOS_WHITE = 14,
+    DOS_NAVY = 15
 };
 
 static void set_pal(unsigned char idx, int r, int g, int b)
@@ -537,29 +531,22 @@ static void set_pal(unsigned char idx, int r, int g, int b)
 
 static void init_setup_palette(void)
 {
-    set_pal(0, 0, 0, 0);
-    set_pal(COL_BG, 232, 234, 238);
-    set_pal(COL_HEADER, 34, 40, 52);
-    set_pal(COL_HEADER_LINE, 200, 56, 40);
-    set_pal(COL_CARD_BG, 255, 255, 255);
-    set_pal(COL_CARD_SHADOW, 176, 182, 192);
-    set_pal(COL_CARD_HILITE, 245, 246, 248);
-    set_pal(COL_TEXT_DARK, 28, 32, 40);
-    set_pal(COL_TEXT_MUTED, 102, 108, 120);
-    set_pal(COL_TEXT_WHITE, 252, 252, 252);
-    set_pal(COL_ACCENT_GRAY, 132, 138, 150);
-    set_pal(COL_ACCENT_GREEN, 20, 134, 68);
-    set_pal(COL_ACCENT_RED, 192, 36, 36);
-    set_pal(COL_BTN_BG, 236, 238, 242);
-    set_pal(COL_BTN_HOVER, 218, 224, 234);
-    set_pal(COL_BTN_PRIMARY, 28, 138, 72);
-    set_pal(COL_BTN_PRIMARY_HOVER, 36, 162, 86);
-    set_pal(COL_BTN_DISABLED, 216, 218, 222);
-    set_pal(COL_BTN_BORDER, 152, 158, 170);
-    set_pal(COL_FOCUS_RING, 36, 108, 220);
-    set_pal(COL_FOOTER_BG, 220, 224, 230);
-    set_pal(COL_FOOTER_LINE, 184, 190, 200);
-    set_pal(COL_LIST_SEL, 44, 104, 196);
+    set_pal(DOS_BLACK,     0,   0,   0);
+    set_pal(DOS_BLUE,      0,   0, 170);
+    set_pal(DOS_DARK_BLUE, 0,   0, 128);
+    set_pal(DOS_GREEN,     0, 150,   0);
+    set_pal(DOS_CYAN,      0, 170, 170);
+    set_pal(DOS_RED,     170,   0,   0);
+    set_pal(DOS_BROWN,   170,  85,   0);
+    set_pal(DOS_LGRAY,   170, 170, 170);
+    set_pal(DOS_DGRAY,    85,  85,  85);
+    set_pal(DOS_BBLUE,    85,  85, 255);
+    set_pal(DOS_BGREEN,   85, 255,  85);
+    set_pal(DOS_BCYAN,    85, 255, 255);
+    set_pal(DOS_BRED,    255,  85,  85);
+    set_pal(DOS_YELLOW,  255, 255,  85);
+    set_pal(DOS_WHITE,   255, 255, 255);
+    set_pal(DOS_NAVY,      0,   0,  88);
 }
 
 static void ui_fill(int x, int y, int w, int h, unsigned char col)
@@ -582,6 +569,29 @@ static void ui_rect(int x, int y, int w, int h, unsigned char col)
     ui_fill(x, y + h - 1, w, 1, col);
     ui_fill(x, y, 1, h, col);
     ui_fill(x + w - 1, y, 1, h, col);
+}
+
+static void ui_double_box(int x, int y, int w, int h, unsigned char col)
+{
+    ui_rect(x, y, w, h, col);
+    ui_rect(x + 3, y + 3, w - 6, h - 6, col);
+}
+
+static void ui_draw_dos_desktop(void)
+{
+    int y, x;
+    /* Classic DOS blue dithered background (Turbo Vision / SETUP.EXE style) */
+    for (y = 26; y < 456; ++y) {
+        unsigned char *row = sdl_vga_framebuffer + y * 640;
+        for (x = 0; x < 640; ++x) {
+            row[x] = (((x ^ y) & 1) == 0) ? DOS_BLUE : DOS_DARK_BLUE;
+        }
+    }
+    /* Top menu/title bar */
+    ui_fill(0, 0, 640, 24, DOS_LGRAY);
+    ui_fill(0, 24, 640, 2, DOS_RED);
+    /* Bottom status bar */
+    ui_fill(0, 456, 640, 24, DOS_LGRAY);
 }
 
 static void ui_draw_char(int x, int y, char ch, unsigned char col, int scale)
@@ -663,46 +673,29 @@ static void ui_text_fit(int x, int y, const char *s, int max_px,
     ui_text(x, y, buf, col, scale, bold);
 }
 
-static void ui_draw_card(int x, int y, int w, int h, unsigned char accent)
+static void ui_draw_dos_window(int x, int y, int w, int h, const char *title)
 {
-    ui_fill(x, y, w, h, COL_CARD_BG);
-    ui_rect(x, y, w, h, COL_CARD_SHADOW);
-    ui_fill(x + 1, y + 1, 5, h - 2, accent);
+    /* Classic DOS hard black drop shadow */
+    ui_fill(x + 10, y + 10, w, h, DOS_BLACK);
+    /* Window body */
+    ui_fill(x, y, w, h, DOS_LGRAY);
+    /* Double-line DOS border */
+    ui_double_box(x + 6, y + 6, w - 12, h - 12, DOS_WHITE);
+    if (title && *title) {
+        int tw = ((int)strlen(title) + 2) * 8;
+        int tx = x + (w - tw) / 2;
+        ui_fill(tx - 4, y + 2, tw + 8, 14, DOS_BLUE);
+        ui_text(tx + 4, y + 5, title, DOS_YELLOW, 1, 0);
+    }
 }
 
-static void ui_draw_status_icon(int cx, int cy, int state, unsigned char col)
+static int ui_draw_hotkey(int x, int y, const char *key, const char *desc)
 {
-    int dy, dx;
-    const int r = 10;
-    for (dy = -r; dy <= r; ++dy) {
-        for (dx = -r; dx <= r; ++dx) {
-            int d2 = dx * dx + dy * dy;
-            if (d2 <= r * r) {
-                int px = cx + dx;
-                int py = cy + dy;
-                if (px >= 0 && px < 640 && py >= 0 && py < 480) {
-                    if (state == 0 && d2 < (r - 2) * (r - 2))
-                        sdl_vga_framebuffer[py * 640 + px] = COL_CARD_BG;
-                    else
-                        sdl_vga_framebuffer[py * 640 + px] = col;
-                }
-            }
-        }
-    }
-    if (state == 1) {
-        /* Checkmark */
-        int i;
-        for (i = 0; i < 4; ++i) {
-            ui_fill(cx - 5 + i, cy + i, 2, 2, COL_TEXT_WHITE);
-        }
-        for (i = 0; i < 7; ++i) {
-            ui_fill(cx - 2 + i, cy + 3 - i, 2, 2, COL_TEXT_WHITE);
-        }
-    } else if (state == 2) {
-        /* Exclamation mark */
-        ui_fill(cx - 1, cy - 6, 3, 8, COL_TEXT_WHITE);
-        ui_fill(cx - 1, cy + 4, 3, 3, COL_TEXT_WHITE);
-    }
+    ui_text(x, y, key, DOS_RED, 1, 0);
+    x += (int)strlen(key) * 8 + 4;
+    ui_text(x, y, desc, DOS_BLACK, 1, 0);
+    x += (int)strlen(desc) * 8 + 18;
+    return x;
 }
 
 typedef struct {
@@ -720,28 +713,43 @@ static int pt_in_btn(const UiButton *b, int px, int py)
 static void ui_draw_button(const UiButton *b, int focused, int hovered)
 {
     unsigned char bg, fg;
+    int active = focused || hovered;
     int tw, tx, ty;
 
     if (!b->enabled) {
-        bg = COL_BTN_DISABLED;
-        fg = COL_TEXT_MUTED;
-    } else if (b->primary) {
-        bg = (hovered || focused) ? COL_BTN_PRIMARY_HOVER : COL_BTN_PRIMARY;
-        fg = COL_TEXT_WHITE;
+        ui_fill(b->x, b->y, b->w, b->h, DOS_LGRAY);
+        ui_rect(b->x, b->y, b->w, b->h, DOS_DGRAY);
+        tw = (int)strlen(b->label) * 8;
+        tx = b->x + (b->w - tw) / 2;
+        ty = b->y + (b->h - 8) / 2;
+        ui_text(tx, ty, b->label, DOS_DGRAY, 1, 0);
+        return;
+    }
+
+    /* DOS button hard black drop shadow */
+    ui_fill(b->x + 4, b->y + 4, b->w, b->h, DOS_BLACK);
+
+    if (b->primary) {
+        bg = active ? DOS_GREEN : DOS_CYAN;
+        fg = active ? DOS_YELLOW : DOS_BLACK;
     } else {
-        bg = (hovered || focused) ? COL_BTN_HOVER : COL_BTN_BG;
-        fg = COL_TEXT_DARK;
+        bg = active ? DOS_BLUE : DOS_CYAN;
+        fg = active ? DOS_YELLOW : DOS_BLACK;
     }
 
     ui_fill(b->x, b->y, b->w, b->h, bg);
-    ui_rect(b->x, b->y, b->w, b->h, focused ? COL_FOCUS_RING : COL_BTN_BORDER);
-    if (focused)
-        ui_rect(b->x + 1, b->y + 1, b->w - 2, b->h - 2, COL_FOCUS_RING);
+    if (active)
+        ui_rect(b->x, b->y, b->w, b->h, DOS_WHITE);
 
     tw = (int)strlen(b->label) * 8;
     tx = b->x + (b->w - tw) / 2;
     ty = b->y + (b->h - 8) / 2;
-    ui_text(tx, ty, b->label, fg, 1, b->primary ? 1 : 0);
+    ui_text(tx, ty, b->label, fg, 1, 0);
+
+    if (active) {
+        ui_draw_char(b->x + 6, ty, '>', DOS_YELLOW, 1);
+        ui_draw_char(b->x + b->w - 14, ty, '<', DOS_YELLOW, 1);
+    }
 }
 
 static void format_friendly_path(const char *path, char *out, size_t out_size)
@@ -764,6 +772,21 @@ static void format_friendly_path(const char *path, char *out, size_t out_size)
     snprintf(out, out_size, "%s", path);
 }
 
+static void scan_required_files(const char *dir, int present_out[REQUIRED_FILE_COUNT], int *found_out)
+{
+    int i;
+    int found = 0;
+    int dir_ok = (dir && *dir && is_directory(dir));
+    for (i = 0; i < REQUIRED_FILE_COUNT; ++i) {
+        int ok = dir_ok ? file_exists_nonempty_ci(dir, k_required_files[i]) : 0;
+        present_out[i] = ok;
+        if (ok)
+            ++found;
+    }
+    if (found_out)
+        *found_out = found;
+}
+
 /* -------------------------------------------------------------------------
  * In-window folder browser fallback (for consoles / gamepad / no native UI)
  * ------------------------------------------------------------------------- */
@@ -784,7 +807,7 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
     int count = 0;
     int sel = 0;
     int scroll = 0;
-    int visible_rows = 14;
+    int visible_rows = 15;
     int need_reload = 1;
     int result = 0;
     SDL_Event ev;
@@ -801,6 +824,7 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
 
     for (;;) {
         int i;
+        int hx;
         if (need_reload) {
             DIR *d;
             struct dirent *ent;
@@ -830,16 +854,20 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
             need_reload = 0;
         }
 
-        /* Draw browser */
-        ui_fill(0, 0, 640, 480, COL_BG);
-        ui_fill(0, 0, 640, 52, COL_HEADER);
-        ui_fill(0, 52, 640, 3, COL_HEADER_LINE);
-        ui_text(24, 18, "SELECT DEATH RALLY DATA FOLDER", COL_TEXT_WHITE, 2, 0);
+        /* Draw DOS folder browser */
+        ui_draw_dos_desktop();
+        ui_text(12, 8, "OPEN DEATH RALLY  -  BROWSE DIRECTORY", DOS_BLACK, 1, 0);
+        ui_text(520, 8, "v1.1 [SDL2]", DOS_DGRAY, 1, 0);
 
-        ui_text_fit(24, 68, cur_dir, 592, COL_TEXT_DARK, 1, 1, 1);
+        ui_draw_dos_window(36, 42, 568, 392, " SELECT DEATH RALLY DIRECTORY ");
 
-        ui_fill(24, 88, 592, visible_rows * 22 + 8, COL_CARD_BG);
-        ui_rect(24, 88, 592, visible_rows * 22 + 8, COL_CARD_SHADOW);
+        ui_text(56, 68, "CURRENT PATH:", DOS_BLACK, 1, 0);
+        ui_fill(56, 82, 528, 22, DOS_NAVY);
+        ui_rect(56, 82, 528, 22, DOS_WHITE);
+        ui_text_fit(64, 89, cur_dir, 512, DOS_YELLOW, 1, 0, 1);
+
+        ui_fill(56, 114, 528, visible_rows * 20 + 6, DOS_NAVY);
+        ui_rect(56, 114, 528, visible_rows * 20 + 6, DOS_WHITE);
 
         if (sel < scroll)
             scroll = sel;
@@ -848,20 +876,21 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
 
         for (i = 0; i < visible_rows && scroll + i < count; ++i) {
             int idx = scroll + i;
-            int ry = 92 + i * 22;
+            int ry = 117 + i * 20;
             int is_sel = (idx == sel);
             char label[280];
             if (is_sel)
-                ui_fill(26, ry, 588, 20, COL_LIST_SEL);
+                ui_fill(58, ry, 524, 18, DOS_CYAN);
             snprintf(label, sizeof(label), "[DIR] %s", entries[idx]);
-            ui_text_fit(34, ry + 6, label, 572,
-                        is_sel ? COL_TEXT_WHITE : COL_TEXT_DARK, 1, is_sel, 0);
+            ui_text_fit(66, ry + 5, label, 508,
+                        is_sel ? DOS_BLACK : DOS_WHITE, 1, 0, 0);
         }
 
-        ui_fill(0, 420, 640, 60, COL_FOOTER_BG);
-        ui_fill(0, 420, 640, 1, COL_FOOTER_LINE);
-        ui_text(24, 434, "Up/Down: Move   Enter: Open folder", COL_TEXT_DARK, 1, 0);
-        ui_text(24, 450, "Space: Use THIS folder   Esc: Cancel", COL_ACCENT_GREEN, 1, 1);
+        hx = 12;
+        hx = ui_draw_hotkey(hx, 464, "Up/Down", "Move");
+        hx = ui_draw_hotkey(hx, 464, "Enter", "Open Dir");
+        hx = ui_draw_hotkey(hx, 464, "Space", "Use This Dir");
+        ui_draw_hotkey(hx, 464, "Esc", "Cancel");
 
         platform_video_present();
 
@@ -918,7 +947,7 @@ done:
 #endif
 
 /* -------------------------------------------------------------------------
- * Main setup screen loop
+ * Main MS-DOS style setup screen loop
  * Returns 1 when a valid folder is confirmed & saved, 0 if user exited.
  * ------------------------------------------------------------------------- */
 enum {
@@ -934,6 +963,8 @@ static int run_data_setup_screen(const char *initial_path, const char *initial_n
     char current_path[1024];
     char status_error[256];
     char notice[256];
+    int file_present[REQUIRED_FILE_COUNT];
+    int files_found = 0;
     int valid = 0;
     int focused = BTN_CHOOSE;
     int hovered = -1;
@@ -944,6 +975,7 @@ static int run_data_setup_screen(const char *initial_path, const char *initial_n
     current_path[0] = '\0';
     status_error[0] = '\0';
     notice[0] = '\0';
+    memset(file_present, 0, sizeof(file_present));
 
     if (initial_notice && *initial_notice)
         snprintf(notice, sizeof(notice), "%s", initial_notice);
@@ -951,6 +983,7 @@ static int run_data_setup_screen(const char *initial_path, const char *initial_n
     if (initial_path && *initial_path) {
         snprintf(current_path, sizeof(current_path), "%s", initial_path);
         valid = platform_validate_data_dir(current_path, status_error, sizeof(status_error));
+        scan_required_files(current_path, file_present, &files_found);
     }
 
     platform_video_set_mode(640, 480);
@@ -959,43 +992,39 @@ static int run_data_setup_screen(const char *initial_path, const char *initial_n
 
     for (;;) {
         int state = valid ? 1 : (current_path[0] ? 2 : 0);
-        unsigned char accent = (state == 1) ? COL_ACCENT_GREEN
-                             : (state == 2) ? COL_ACCENT_RED
-                                            : COL_ACCENT_GRAY;
-        int card_y = notice[0] ? 156 : 140;
-        int card_h = 136;
-        int i;
+        int i, hx;
+        char header_buf[64];
 
-        /* Button layout */
-        btns[BTN_CHOOSE].x = 438;
-        btns[BTN_CHOOSE].y = card_y + 22;
-        btns[BTN_CHOOSE].w = 158;
-        btns[BTN_CHOOSE].h = 34;
+        /* Button layout along bottom of DOS dialog */
+        btns[BTN_CHOOSE].x = 56;
+        btns[BTN_CHOOSE].y = 382;
+        btns[BTN_CHOOSE].w = 186;
+        btns[BTN_CHOOSE].h = 28;
         btns[BTN_CHOOSE].label = current_path[0] ? "Change Folder..." : "Choose Folder...";
         btns[BTN_CHOOSE].enabled = 1;
         btns[BTN_CHOOSE].primary = 0;
 
-        btns[BTN_CLEAR].x = 438;
-        btns[BTN_CLEAR].y = card_y + 66;
-        btns[BTN_CLEAR].w = 158;
-        btns[BTN_CLEAR].h = 30;
+        btns[BTN_CLEAR].x = 256;
+        btns[BTN_CLEAR].y = 382;
+        btns[BTN_CLEAR].w = 92;
+        btns[BTN_CLEAR].h = 28;
         btns[BTN_CLEAR].label = "Clear";
         btns[BTN_CLEAR].enabled = (current_path[0] != '\0');
         btns[BTN_CLEAR].primary = 0;
 
-        btns[BTN_PLAY].x = 412;
-        btns[BTN_PLAY].y = 428;
-        btns[BTN_PLAY].w = 104;
-        btns[BTN_PLAY].h = 34;
-        btns[BTN_PLAY].label = "Play";
+        btns[BTN_PLAY].x = 368;
+        btns[BTN_PLAY].y = 382;
+        btns[BTN_PLAY].w = 114;
+        btns[BTN_PLAY].h = 28;
+        btns[BTN_PLAY].label = "Launch";
         btns[BTN_PLAY].enabled = valid;
         btns[BTN_PLAY].primary = 1;
 
-        btns[BTN_EXIT].x = 528;
-        btns[BTN_EXIT].y = 428;
+        btns[BTN_EXIT].x = 496;
+        btns[BTN_EXIT].y = 382;
         btns[BTN_EXIT].w = 88;
-        btns[BTN_EXIT].h = 34;
-        btns[BTN_EXIT].label = "Exit";
+        btns[BTN_EXIT].h = 28;
+        btns[BTN_EXIT].label = "Quit";
         btns[BTN_EXIT].enabled = 1;
         btns[BTN_EXIT].primary = 0;
 
@@ -1010,68 +1039,85 @@ static int run_data_setup_screen(const char *initial_path, const char *initial_n
             }
         }
 
-        /* Background & header */
-        ui_fill(0, 0, 640, 480, COL_BG);
-        ui_fill(0, 0, 640, 56, COL_HEADER);
-        ui_fill(0, 56, 640, 3, COL_HEADER_LINE);
-        ui_text(24, 20, "WELCOME TO OPEN DEATH RALLY", COL_TEXT_WHITE, 2, 0);
+        /* DOS desktop, top bar, and centered dialog */
+        ui_draw_dos_desktop();
+        ui_text(12, 8, "OPEN DEATH RALLY  -  DATA SETUP", DOS_BLACK, 1, 0);
+        ui_text(520, 8, "v1.1 [SDL2]", DOS_DGRAY, 1, 0);
 
-        /* Intro or notice banner */
+        ui_draw_dos_window(36, 44, 568, 388, " DEATH RALLY (1996) - ORIGINAL DATA ");
+
+        /* Intro or red DOS alert banner */
         if (notice[0]) {
-            ui_draw_card(24, 76, 592, 62, COL_ACCENT_RED);
-            ui_draw_status_icon(50, 107, 2, COL_ACCENT_RED);
-            ui_text(74, 90, "Game data needs your attention", COL_ACCENT_RED, 1, 1);
-            ui_text_fit(74, 108, notice, 526, COL_TEXT_DARK, 1, 0, 0);
+            ui_fill(56, 70, 528, 36, DOS_RED);
+            ui_rect(56, 70, 528, 36, DOS_YELLOW);
+            ui_text(66, 76, "ERROR: GAME DATA NOT FOUND", DOS_YELLOW, 1, 0);
+            ui_text_fit(66, 92, notice, 508, DOS_WHITE, 1, 0, 0);
         } else {
-            ui_text(24, 78, "Show us where your original Death Rally files are installed.",
-                    COL_TEXT_DARK, 1, 1);
-            ui_text(24, 98, "Click Choose Folder, or drag & drop the game folder here.",
-                    COL_TEXT_MUTED, 1, 0);
-            ui_text(24, 114, "Both US and European versions are supported.",
-                    COL_TEXT_MUTED, 1, 0);
+            ui_text(56, 72, "Select your original Death Rally (US or EU) data folder.",
+                    DOS_BLACK, 1, 0);
+            ui_text(56, 88, "Choose a folder below, drag & drop it here, or pass --data.",
+                    DOS_DGRAY, 1, 0);
         }
 
-        /* Game data card */
-        ui_draw_card(24, card_y, 592, card_h, accent);
-        ui_draw_status_icon(50, card_y + 34, state, accent);
-        ui_text(74, card_y + 22, "Death Rally (1996)", COL_TEXT_DARK, 1, 1);
-
-        if (state == 1) {
-            ui_text(74, card_y + 44, "Ready to play - all 14 data files found",
-                    COL_ACCENT_GREEN, 1, 1);
-        } else if (state == 2) {
-            ui_text_fit(74, card_y + 44,
-                        status_error[0] ? status_error : "Invalid Death Rally folder",
-                        350, COL_ACCENT_RED, 1, 1, 0);
-        } else {
-            ui_text(74, card_y + 44, "Not selected yet", COL_TEXT_MUTED, 1, 0);
-        }
-
+        /* Sunken DOS terminal path field */
+        ui_text(56, 120, "DATA DIRECTORY:", DOS_BLACK, 1, 0);
+        ui_fill(56, 134, 528, 26, DOS_NAVY);
+        ui_rect(56, 134, 528, 26, DOS_WHITE);
+        ui_text(64, 143, ">", DOS_YELLOW, 1, 0);
         if (current_path[0]) {
             char friendly[1024];
             format_friendly_path(current_path, friendly, sizeof(friendly));
-            ui_text_fit(74, card_y + 72, friendly, 350, COL_TEXT_DARK, 1, 0, 1);
+            ui_text_fit(78, 143, friendly, 498, DOS_WHITE, 1, 0, 1);
         } else {
-            ui_text_fit(74, card_y + 72,
-                        "Folder containing MENU.BPA, ENGINE.BPA, TR0..TR9.BPA",
-                        350, COL_TEXT_MUTED, 1, 0, 0);
+            ui_text(78, 143, "<none selected>", DOS_LGRAY, 1, 0);
         }
 
-        ui_text(74, card_y + 102, "You can also pass --data <path> on the command line.",
-                COL_TEXT_MUTED, 1, 0);
+        /* 14-file required archives checklist (4 cols x 4 rows) */
+        snprintf(header_buf, sizeof(header_buf), "REQUIRED ARCHIVES (%d/%d):",
+                 files_found, REQUIRED_FILE_COUNT);
+        ui_text(56, 174, header_buf, DOS_BLACK, 1, 0);
 
-        /* Footer */
-        ui_fill(0, 412, 640, 68, COL_FOOTER_BG);
-        ui_fill(0, 412, 640, 1, COL_FOOTER_LINE);
-        if (valid) {
-            ui_text(24, 440, "Death Rally is ready to launch.", COL_ACCENT_GREEN, 1, 1);
+        ui_fill(56, 188, 528, 128, DOS_NAVY);
+        ui_rect(56, 188, 528, 128, DOS_WHITE);
+        for (i = 0; i < REQUIRED_FILE_COUNT; ++i) {
+            int col = i % 4;
+            int row = i / 4;
+            int fx = 66 + col * 128;
+            int fy = 198 + row * 28;
+            int ok = file_present[i];
+            unsigned char tag_col = ok ? DOS_BGREEN
+                                       : (current_path[0] ? DOS_BRED : DOS_LGRAY);
+            unsigned char name_col = ok ? DOS_WHITE : DOS_LGRAY;
+            ui_text(fx, fy, ok ? "[OK]" : "[--]", tag_col, 1, 0);
+            ui_text(fx + 36, fy, k_required_files[i], name_col, 1, 0);
+        }
+
+        /* Status bar inside dialog */
+        if (state == 1) {
+            ui_fill(56, 330, 528, 26, DOS_GREEN);
+            ui_rect(56, 330, 528, 26, DOS_WHITE);
+            ui_text(66, 339, "STATUS: READY - ALL 14 ARCHIVES VERIFIED", DOS_YELLOW, 1, 0);
+        } else if (state == 2) {
+            ui_fill(56, 330, 528, 26, DOS_RED);
+            ui_rect(56, 330, 528, 26, DOS_YELLOW);
+            ui_text_fit(66, 339,
+                        status_error[0] ? status_error : "INVALID DATA DIRECTORY",
+                        508, DOS_WHITE, 1, 0, 0);
         } else {
-            ui_text(24, 440, "Select a valid Death Rally folder to play.",
-                    COL_TEXT_MUTED, 1, 0);
+            ui_fill(56, 330, 528, 26, DOS_BLUE);
+            ui_rect(56, 330, 528, 26, DOS_BCYAN);
+            ui_text(66, 339, "STATUS: WAITING FOR DEATH RALLY DIRECTORY...", DOS_BCYAN, 1, 0);
         }
 
         for (i = 0; i < BTN_COUNT; ++i)
             ui_draw_button(&btns[i], focused == i, hovered == i);
+
+        /* Bottom DOS hotkey bar */
+        hx = 12;
+        hx = ui_draw_hotkey(hx, 464, "Tab/Arrows", "Move");
+        hx = ui_draw_hotkey(hx, 464, "Enter", "Select");
+        hx = ui_draw_hotkey(hx, 464, "Esc", "Quit");
+        ui_draw_hotkey(hx, 464, "Drop Folder", "Load Path");
 
         platform_video_present();
 
@@ -1096,6 +1142,7 @@ static int run_data_setup_screen(const char *initial_path, const char *initial_n
                         snprintf(current_path, sizeof(current_path), "%s", dropped);
                     strip_trailing_slashes(current_path);
                     valid = platform_validate_data_dir(current_path, status_error, sizeof(status_error));
+                    scan_required_files(current_path, file_present, &files_found);
                     notice[0] = '\0';
                     if (valid)
                         focused = BTN_PLAY;
@@ -1154,6 +1201,8 @@ static int run_data_setup_screen(const char *initial_path, const char *initial_n
                 status_error[0] = '\0';
                 notice[0] = '\0';
                 valid = 0;
+                files_found = 0;
+                memset(file_present, 0, sizeof(file_present));
                 focused = BTN_CHOOSE;
             } else if (activate == BTN_CHOOSE) {
                 char chosen[1024];
@@ -1173,6 +1222,7 @@ static int run_data_setup_screen(const char *initial_path, const char *initial_n
                         snprintf(current_path, sizeof(current_path), "%s", chosen);
                     strip_trailing_slashes(current_path);
                     valid = platform_validate_data_dir(current_path, status_error, sizeof(status_error));
+                    scan_required_files(current_path, file_present, &files_found);
                     notice[0] = '\0';
                     if (valid)
                         focused = BTN_PLAY;
