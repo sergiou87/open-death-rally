@@ -2440,9 +2440,16 @@ void fire_race_car_weapon(void)
     }
 }
 
+static int is_last_render_viewport(void)
+{
+    return split_screen_rendering_viewport < 0 ||
+           split_screen_rendering_viewport == split_screen_viewport_count() - 1;
+}
+
 void draw_car_flame(void)
 {
     int x, y, row, column;
+    int advance = is_last_render_viewport();
 
     if (network_race_cars[network_racer].flame_pending) {
         x = network_race_cars[network_racer].flame_x - camera_x + hud_panel_width;
@@ -2463,11 +2470,14 @@ void draw_car_flame(void)
                 }
             }
         }
-        network_race_cars[network_racer].flame_pending = 0;
+        if (advance)
+            network_race_cars[network_racer].flame_pending = 0;
     }
-    ++race_cars[network_racer].flame_index;
-    if (race_cars[network_racer].flame_index > race_cars[network_racer].flame_frame_count - 1) {
-        race_cars[network_racer].flame_index = 0;
+    if (advance) {
+        ++race_cars[network_racer].flame_index;
+        if (race_cars[network_racer].flame_index > race_cars[network_racer].flame_frame_count - 1) {
+            race_cars[network_racer].flame_index = 0;
+        }
     }
 }
 
@@ -2478,6 +2488,7 @@ void draw_car_flame(void)
 void draw_car_shots(void)
 {
     int y_2, column_3, row_2, y_3, column_2, row, row_3, frame, x;
+    int advance = is_last_render_viewport();
 
     if (network_race_cars[network_racer].shot_frame_3 > 0) {
         x = network_race_cars[network_racer].shot_x_3 - camera_x + hud_panel_width;
@@ -2493,13 +2504,12 @@ void draw_car_shots(void)
             }
             ++frame;
         }
-        network_race_cars[network_racer].shot_frame_3 = 0;
+        if (advance)
+            network_race_cars[network_racer].shot_frame_3 = 0;
     }
     if (network_race_cars[network_racer].shot_frame_2 > 0) {
         x = network_race_cars[network_racer].shot_x_2 - camera_x + hud_panel_width;
         y_2 = network_race_cars[network_racer].shot_y_2 - camera_y;
-        network_race_cars[network_racer].shot_x_3 = network_race_cars[network_racer].shot_x_2;
-        network_race_cars[network_racer].shot_y_3 = network_race_cars[network_racer].shot_y_2;
         if (x >= 0 && x + 8 < 320 && y_2 >= 0 && y_2 + 8 < viewport_height) {
             frame = (network_race_cars[network_racer].shot_frame_2 - 1) * 64;
             for (row_2 = 0; row_2 < 8; ++row_2) {
@@ -2510,16 +2520,18 @@ void draw_car_shots(void)
             }
             x += SHOT_TEMP_STEP32(SHOT_TEMP_STEP32(SHOT_TEMP_STEP32(SHOT_TEMP_STEP32(SHOT_TEMP_STEP8(x)))));
         }
-        network_race_cars[network_racer].shot_frame_3 = network_race_cars[network_racer].shot_frame_2 + 1;
-        network_race_cars[network_racer].shot_frame_2 = 0;
+        if (advance) {
+            network_race_cars[network_racer].shot_x_3 = network_race_cars[network_racer].shot_x_2;
+            network_race_cars[network_racer].shot_y_3 = network_race_cars[network_racer].shot_y_2;
+            network_race_cars[network_racer].shot_frame_3 = network_race_cars[network_racer].shot_frame_2 + 1;
+            network_race_cars[network_racer].shot_frame_2 = 0;
+        }
     }
     if (network_race_cars[network_racer].shot_frame > 0) {
         int y;
 
         x = network_race_cars[network_racer].shot_x - camera_x + hud_panel_width;
         y = network_race_cars[network_racer].shot_y - camera_y;
-        network_race_cars[network_racer].shot_x_2 = network_race_cars[network_racer].shot_x;
-        network_race_cars[network_racer].shot_y_2 = network_race_cars[network_racer].shot_y;
         if (x >= 0 && x + 8 < 320 && y >= 0 && y + 8 < viewport_height) {
             int column;
 
@@ -2533,14 +2545,19 @@ void draw_car_shots(void)
             x += row_3;
             ++row_3;
         }
-        network_race_cars[network_racer].shot_frame_2 = network_race_cars[network_racer].shot_frame + 1;
-        network_race_cars[network_racer].shot_frame = 0;
+        if (advance) {
+            network_race_cars[network_racer].shot_x_2 = network_race_cars[network_racer].shot_x;
+            network_race_cars[network_racer].shot_y_2 = network_race_cars[network_racer].shot_y;
+            network_race_cars[network_racer].shot_frame_2 = network_race_cars[network_racer].shot_frame + 1;
+            network_race_cars[network_racer].shot_frame = 0;
+        }
     }
 }
 
 void draw_car_smoke(void)
 {
     int index, row, column, x, y, frame;
+    int advance = is_last_render_viewport();
 
     for (index = 0; index < 15; ++index) {
         if (network_race_cars[network_racer].smoke_frame[index] > 0) {
@@ -2563,9 +2580,11 @@ void draw_car_smoke(void)
                             *(race_frame_buffer + x + column + (y + row - 4) * 512 + 92)
                                 = *(smoke_graphics + frame + column + row * 8);
             }
-            network_race_cars[network_racer].smoke_frame[index] += overlay_slide_step;
-            if (network_race_cars[network_racer].smoke_frame[index] >= 13)
-                network_race_cars[network_racer].smoke_frame[index] = 0;
+            if (advance) {
+                network_race_cars[network_racer].smoke_frame[index] += overlay_slide_step;
+                if (network_race_cars[network_racer].smoke_frame[index] >= 13)
+                    network_race_cars[network_racer].smoke_frame[index] = 0;
+            }
         }
         if (network_race_cars[network_racer].smoke_frame_2[index] > 0) {
             x = network_race_cars[network_racer].smoke_x_2[index]
@@ -2587,9 +2606,11 @@ void draw_car_smoke(void)
                             *(race_frame_buffer + x + column + (y + row - 4) * 512 + 92)
                                 = *(smoke_graphics + frame + column + row * 8);
             }
-            network_race_cars[network_racer].smoke_frame_2[index] += overlay_slide_step;
-            if (network_race_cars[network_racer].smoke_frame_2[index] >= 13)
-                network_race_cars[network_racer].smoke_frame_2[index] = 0;
+            if (advance) {
+                network_race_cars[network_racer].smoke_frame_2[index] += overlay_slide_step;
+                if (network_race_cars[network_racer].smoke_frame_2[index] >= 13)
+                    network_race_cars[network_racer].smoke_frame_2[index] = 0;
+            }
         }
     }
 }
@@ -2630,7 +2651,8 @@ void draw_car_rocket(void)
             }
         }
     }
-    race_cars[network_racer].turbo_active = 0;
+    if (is_last_render_viewport())
+        race_cars[network_racer].turbo_active = 0;
 }
 
 #undef ABS
