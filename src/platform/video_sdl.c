@@ -17,7 +17,7 @@ static uint32_t *g_rgba_buffer = NULL;
 static int g_mode_width = 640;
 static int g_mode_height = 480;
 static int g_cur_bank = 0;
-static PlatformScalingMode g_scaling_mode = PLATFORM_SCALING_INTEGER;
+static PlatformScalingMode g_scaling_mode = PLATFORM_SCALING_ASPECT_FIT;
 static SDL_Rect g_window_viewport = {0, 0, 640, 480};
 
 /* 256-entry 6-bit VGA DAC palette (0..63 per channel). */
@@ -104,7 +104,7 @@ PlatformScalingMode platform_video_get_scaling_mode(void)
 void platform_video_set_scaling_mode(PlatformScalingMode mode)
 {
     if (mode < 0 || mode >= PLATFORM_SCALING_COUNT)
-        mode = PLATFORM_SCALING_INTEGER;
+        mode = PLATFORM_SCALING_ASPECT_FIT;
     if (mode == g_scaling_mode)
         return;
     g_scaling_mode = mode;
@@ -128,7 +128,7 @@ const char *platform_video_scaling_mode_name(PlatformScalingMode mode)
     case PLATFORM_SCALING_FULLSCREEN:
         return "Fullscreen";
     default:
-        return "Integer";
+        return "Normal";
     }
 }
 

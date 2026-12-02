@@ -95,11 +95,11 @@ void load_configuration(void)
         memcpy(&joystick_mine, data + 2926, 4);
         memcpy(&game_launch_count, data + 2930, 4);
         if (count >= 2938) {
-            int scaling_mode = PLATFORM_SCALING_INTEGER;
+            int scaling_mode = PLATFORM_SCALING_ASPECT_FIT;
             memcpy(&scaling_mode, data + 2934, 4);
             platform_video_set_scaling_mode((PlatformScalingMode)scaling_mode);
         } else {
-            platform_video_set_scaling_mode(PLATFORM_SCALING_INTEGER);
+            platform_video_set_scaling_mode(PLATFORM_SCALING_ASPECT_FIT);
         }
         switch (configuration_serial_port) {
         case 0:
@@ -208,7 +208,7 @@ void initialize_default_configuration(void)
     game_difficulty = 1;
     modem_tone_dialing = 1;
     game_launch_count = 0;
-    platform_video_set_scaling_mode(PLATFORM_SCALING_INTEGER);
+    platform_video_set_scaling_mode(PLATFORM_SCALING_ASPECT_FIT);
     strcpy(modem_initial_string, "");
     strcpy(modem_reset_command, "atz");
     for (car = 0; car < 6; ++car) {
