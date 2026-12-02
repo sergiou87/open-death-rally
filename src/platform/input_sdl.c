@@ -3,6 +3,11 @@
 #include "drally.h"
 #include <SDL.h>
 #include <string.h>
+#ifdef __vita__
+#include <psp2/apputil.h>
+#include <psp2/common_dialog.h>
+#include <psp2/ime_dialog.h>
+#endif
 
 unsigned char keyboard_state[256];
 unsigned char joystick_state[13] = { 0 };
@@ -929,12 +934,103 @@ void platform_input_clear_buttons(void)
 int platform_prompt_text(const char *title, char *out_buf, int max_len,
                          const unsigned char *allowed)
 {
+    (void)allowed;
+#ifdef __vita__
+    static int g_vita_common_dialog_configured = 0;
+    static SceWChar16 title_utf16[SCE_IME_DIALOG_MAX_TITLE_LENGTH + 1];
+    static SceWChar16 initial_utf16[SCE_IME_DIALOG_MAX_TEXT_LENGTH + 1];
+    static SceWChar16 input_utf16[SCE_IME_DIALOG_MAX_TEXT_LENGTH + 1];
+    SceImeDialogParam param;
+    SceImeDialogResult result;
+    const char *prompt_title = (title && title[0]) ? title : "Enter text";
+    int i, out_pos;
+
+    if (!out_buf || max_len <= 0)
+        return -1;
+    if (max_len > SCE_IME_DIALOG_MAX_TEXT_LENGTH)
+        max_len = SCE_IME_DIALOG_MAX_TEXT_LENGTH;
+
+    if (!g_vita_common_dialog_configured) {
+        SceCommonDialogConfigParam cfg;
+        int lang = SCE_SYSTEM_PARAM_LANG_ENGLISH_US;
+        int enter = SCE_SYSTEM_PARAM_ENTER_BUTTON_CROSS;
+        sceCommonDialogConfigParamInit(&cfg);
+        if (sceAppUtilSystemParamGetInt(SCE_SYSTEM_PARAM_ID_LANG, &lang) >= 0)
+            cfg.language = (SceSystemParamLang)lang;
+        if (sceAppUtilSystemParamGetInt(SCE_SYSTEM_PARAM_ID_ENTER_BUTTON, &enter) >= 0)
+            cfg.enterButtonAssign = (SceSystemParamEnterButtonAssign)enter;
+        sceCommonDialogSetConfigParam(&cfg);
+        g_vita_common_dialog_configured = 1;
+    }
+
+    for (i = 0; prompt_title[i] && i < SCE_IME_DIALOG_MAX_TITLE_LENGTH; ++i)
+        title_utf16[i] = (SceWChar16)(unsigned char)prompt_title[i];
+    title_utf16[i] = 0;
+
+    for (i = 0; out_buf[i] && i < max_len; ++i) {
+        unsigned char c = (unsigned char)out_buf[i];
+        if (c >= 'a' && c <= 'z')
+            c = (unsigned char)(c - 32);
+        initial_utf16[i] = (SceWChar16)c;
+    }
+    initial_utf16[i] = 0;
+    memset(input_utf16, 0, sizeof(input_utf16));
+
+    sceImeDialogParamInit(&param);
+    param.supportedLanguages = 0;
+    param.languagesForced = SCE_FALSE;
+    param.type = SCE_IME_TYPE_BASIC_LATIN;
+    param.option = 0;
+    param.dialogMode = SCE_IME_DIALOG_DIALOG_MODE_WITH_CANCEL;
+    param.textBoxMode = SCE_IME_DIALOG_TEXTBOX_MODE_WITH_CLEAR;
+    param.title = title_utf16;
+    param.maxTextLength = (SceUInt32)max_len;
+    param.initialText = initial_utf16;
+    param.inputTextBuffer = input_utf16;
+
+    if (sceImeDialogInit(&param) < 0)
+        return -1;
+
+    while (sceImeDialogGetStatus() != SCE_COMMON_DIALOG_STATUS_FINISHED) {
+        if (platform_should_quit())
+            sceImeDialogAbort();
+        platform_pump_events();
+        /* SDL2's VITA gxm RenderPresent runs sceCommonDialogUpdate + VSync. */
+        platform_video_present();
+    }
+
+    memset(&result, 0, sizeof(result));
+    sceImeDialogGetResult(&result);
+    sceImeDialogTerm();
+
+    /* Drain any button/key presses from closing the dialog. */
+    platform_pump_events();
+    memset((void *)keyboard_state, 0, sizeof(keyboard_state));
+    memset(g_sdl_key_down, 0, sizeof(g_sdl_key_down));
+    memset(g_btn_down, 0, sizeof(g_btn_down));
+    memset(g_btn_pressed, 0, sizeof(g_btn_pressed));
+    key_latch_clear();
+    platform_video_present();
+
+    if (result.result == SCE_COMMON_DIALOG_RESULT_OK &&
+        result.button == SCE_IME_DIALOG_BUTTON_ENTER) {
+        out_pos = 0;
+        for (i = 0; input_utf16[i] && out_pos < max_len; ++i) {
+            SceWChar16 wc = input_utf16[i];
+            if (wc >= 0x20 && wc <= 0x7E)
+                out_buf[out_pos++] = (char)wc;
+        }
+        out_buf[out_pos] = '\0';
+        return 1;
+    }
+    return 0;
+#else
     (void)title;
     (void)out_buf;
     (void)max_len;
-    (void)allowed;
-    /* Native platform on-screen keyboards (e.g. Nintendo Switch swkbd, PS Vita
-     * SceImeDialog, or mobile/Steam Deck native IME) can be wired here and
-     * return 1 (confirmed) or 0 (cancelled). Return -1 to use the built-in OSK. */
+    /* Native platform on-screen keyboards (e.g. Nintendo Switch swkbd or
+     * mobile/Steam Deck native IME) can be wired here and return 1 (confirmed)
+     * or 0 (cancelled). Return -1 to use the built-in OSK. */
     return -1;
+#endif
 }
