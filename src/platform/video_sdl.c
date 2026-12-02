@@ -62,12 +62,17 @@ static uint64_t g_diag_lock_us = 0;
 static uint64_t g_diag_conv_us = 0;
 static uint64_t g_diag_draw_us = 0;
 static uint64_t g_diag_swap_us = 0;
+static uint64_t g_diag_gap_us = 0;
+static uint64_t g_diag_prev_t4 = 0;
 
 static void diag_record_present(int is_part, uint64_t t0, uint64_t t1, uint64_t t2, uint64_t t3, uint64_t t4)
 {
     uint64_t freq = SDL_GetPerformanceFrequency();
     uint64_t now_ms = SDL_GetTicks64();
     if (freq > 0) {
+        if (g_diag_prev_t4 != 0 && t0 > g_diag_prev_t4)
+            g_diag_gap_us += ((t0 - g_diag_prev_t4) * 1000000ULL) / freq;
+        g_diag_prev_t4 = t4;
         g_diag_lock_us += ((t1 - t0) * 1000000ULL) / freq;
         g_diag_conv_us += ((t2 - t1) * 1000000ULL) / freq;
         g_diag_draw_us += ((t3 - t2) * 1000000ULL) / freq;
@@ -84,13 +89,14 @@ static void diag_record_present(int is_part, uint64_t t0, uint64_t t1, uint64_t 
         unsigned total = g_diag_full_presents + g_diag_part_presents;
         if (total > 0) {
             fprintf(stderr,
-                    "[perf] %dx%d fps=%u (full=%u part=%u) avg_us: conv=%u copy=%u draw=%u swap=%u\n",
+                    "[perf] %dx%d fps=%u (full=%u part=%u) avg_us: conv=%u copy=%u draw=%u swap=%u gap=%u\n",
                     g_mode_width, g_mode_height, total,
                     g_diag_full_presents, g_diag_part_presents,
                     (unsigned)(g_diag_lock_us / total),
                     (unsigned)(g_diag_conv_us / total),
                     (unsigned)(g_diag_draw_us / total),
-                    (unsigned)(g_diag_swap_us / total));
+                    (unsigned)(g_diag_swap_us / total),
+                    (unsigned)(g_diag_gap_us / total));
             fflush(stderr);
         }
         g_diag_last_report_ms = now_ms;
@@ -100,6 +106,7 @@ static void diag_record_present(int is_part, uint64_t t0, uint64_t t1, uint64_t 
         g_diag_conv_us = 0;
         g_diag_draw_us = 0;
         g_diag_swap_us = 0;
+        g_diag_gap_us = 0;
     }
 }
 #endif
@@ -293,31 +300,37 @@ static void video_fps_update_and_draw(void)
     SDL_RenderFillRect(g_renderer, &bg);
 
     SDL_SetRenderDrawColor(g_renderer, 255, 235, 64, 255);
-    for (i = 0; i < len; ++i) {
-        int glyph = -1;
-        char ch = buf[i];
-        if (ch >= '0' && ch <= '9')
-            glyph = ch - '0';
-        else if (ch == 'F')
-            glyph = 10;
-        else if (ch == 'P')
-            glyph = 11;
-        else if (ch == 'S')
-            glyph = 12;
-        if (glyph < 0)
-            continue;
-        for (r = 0; r < 5; ++r) {
-            unsigned char bits = font3x5[glyph][r];
-            for (c = 0; c < 3; ++c) {
-                if (bits & (4 >> c)) {
-                    SDL_Rect px;
-                    px.x = x0 + pad_x + (i * 4 + c) * scale;
-                    px.y = y0 + pad_y + r * scale;
-                    px.w = scale;
-                    px.h = scale;
-                    SDL_RenderFillRect(g_renderer, &px);
+    {
+        SDL_Rect rects[16 * 15];
+        int rect_count = 0;
+        for (i = 0; i < len; ++i) {
+            int glyph = -1;
+            char ch = buf[i];
+            if (ch >= '0' && ch <= '9')
+                glyph = ch - '0';
+            else if (ch == 'F')
+                glyph = 10;
+            else if (ch == 'P')
+                glyph = 11;
+            else if (ch == 'S')
+                glyph = 12;
+            if (glyph < 0)
+                continue;
+            for (r = 0; r < 5; ++r) {
+                unsigned char bits = font3x5[glyph][r];
+                for (c = 0; c < 3; ++c) {
+                    if ((bits & (4 >> c)) && rect_count < (int)(sizeof(rects) / sizeof(rects[0]))) {
+                        rects[rect_count].x = x0 + pad_x + (i * 4 + c) * scale;
+                        rects[rect_count].y = y0 + pad_y + r * scale;
+                        rects[rect_count].w = scale;
+                        rects[rect_count].h = scale;
+                        ++rect_count;
+                    }
                 }
             }
+        }
+        if (rect_count > 0) {
+            SDL_RenderFillRects(g_renderer, rects, rect_count);
         }
     }
     SDL_SetRenderDrawBlendMode(g_renderer, SDL_BLENDMODE_NONE);
@@ -473,8 +486,11 @@ int platform_video_init(void)
 #ifdef __vita__
     /* VitaSDK's sdl2_vitagl lists opengles2 before VITA gxm; force native GXM
      * so RGB565 streaming textures map directly to VRAM with zero glTexSubImage2D
-     * or software pixel-format conversion overhead. */
+     * or software pixel-format conversion overhead. Explicitly keep render
+     * batching on, since setting SDL_HINT_RENDER_DRIVER otherwise disables it
+     * and forces a full sceGxmBeginScene/sceGxmEndScene pass per draw call. */
     SDL_SetHint(SDL_HINT_RENDER_DRIVER, "VITA gxm");
+    SDL_SetHint(SDL_HINT_RENDER_BATCHING, "1");
 #endif
     g_renderer = SDL_CreateRenderer(
         g_window,
