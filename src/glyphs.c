@@ -382,6 +382,14 @@ static int measure_small_text(const char *s)
     return measure_font_text(notice_font_widths, s);
 }
 
+#ifdef __vita__
+#define PS_LB_LABEL "L"
+#define PS_RB_LABEL "R"
+#else
+#define PS_LB_LABEL "L1"
+#define PS_RB_LABEL "R1"
+#endif
+
 const char *input_glyph_label(InputAction action)
 {
     PlatformInputMethod method = platform_input_get_last_method();
@@ -403,8 +411,8 @@ const char *input_glyph_label(InputAction action)
         case INPUT_ACTION_DPAD_DOWN:  return "Down";
         case INPUT_ACTION_DPAD_LEFT:  return "Left";
         case INPUT_ACTION_DPAD_RIGHT: return "Right";
-        case INPUT_ACTION_LB:         return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "L1" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "L" : "LB");
-        case INPUT_ACTION_RB:         return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "R1" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "R" : "RB");
+        case INPUT_ACTION_LB:         return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? PS_LB_LABEL : (pad == PLATFORM_GAMEPAD_NINTENDO ? "L" : "LB");
+        case INPUT_ACTION_RB:         return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? PS_RB_LABEL : (pad == PLATFORM_GAMEPAD_NINTENDO ? "R" : "RB");
         case INPUT_ACTION_LT:         return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "L2" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "ZL" : "LT");
         case INPUT_ACTION_RT:         return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "R2" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "ZR" : "RT");
         case INPUT_ACTION_ANY:        return "any key";
@@ -434,8 +442,8 @@ const char *input_glyph_label(InputAction action)
         case INPUT_ACTION_DPAD_DOWN:  return "D-Pad Down";
         case INPUT_ACTION_DPAD_LEFT:  return "D-Pad Left";
         case INPUT_ACTION_DPAD_RIGHT: return "D-Pad Right";
-        case INPUT_ACTION_LB:         return "L1";
-        case INPUT_ACTION_RB:         return "R1";
+        case INPUT_ACTION_LB:         return PS_LB_LABEL;
+        case INPUT_ACTION_RB:         return PS_RB_LABEL;
         case INPUT_ACTION_LT:         return "L2";
         case INPUT_ACTION_RT:         return "R2";
         case INPUT_ACTION_ANY:        return "any button";
@@ -537,8 +545,8 @@ const char *input_glyph_short_label(InputAction action)
         case INPUT_ACTION_DPAD_DOWN:  return "DOWN";
         case INPUT_ACTION_DPAD_LEFT:  return "LEFT";
         case INPUT_ACTION_DPAD_RIGHT: return "RIGHT";
-        case INPUT_ACTION_LB:         return "L1";
-        case INPUT_ACTION_RB:         return "R1";
+        case INPUT_ACTION_LB:         return PS_LB_LABEL;
+        case INPUT_ACTION_RB:         return PS_RB_LABEL;
         case INPUT_ACTION_LT:         return "L2";
         case INPUT_ACTION_RT:         return "R2";
         case INPUT_ACTION_ANY:        return "BUTTON";
@@ -1079,12 +1087,12 @@ static const char *race_pill_label(InputAction action, PlatformGamepadType pad)
         return "STR";
     }
     if (action == INPUT_ACTION_LB) {
-        if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "L1";
+        if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return PS_LB_LABEL;
         if (pad == PLATFORM_GAMEPAD_NINTENDO)    return "L";
         return "LB";
     }
     if (action == INPUT_ACTION_RB) {
-        if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "R1";
+        if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return PS_RB_LABEL;
         if (pad == PLATFORM_GAMEPAD_NINTENDO)    return "R";
         return "RB";
     }
@@ -1298,8 +1306,8 @@ const char *input_gamepad_race_label(int joy_action)
     case 6:  return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "CIRCLE" : "B";
     case 7:  return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "SQUARE" : "X";
     case 8:  return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "TRIANGLE" : "Y";
-    case 9:  return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "L1" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "L" : "LB");
-    case 10: return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "R1" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "R" : "RB");
+    case 9:  return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? PS_LB_LABEL : (pad == PLATFORM_GAMEPAD_NINTENDO ? "L" : "LB");
+    case 10: return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? PS_RB_LABEL : (pad == PLATFORM_GAMEPAD_NINTENDO ? "R" : "RB");
     case 11: return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "L2" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "ZL" : "LT");
     case 12: return (pad == PLATFORM_GAMEPAD_PLAYSTATION) ? "R2" : (pad == PLATFORM_GAMEPAD_NINTENDO ? "ZR" : "RT");
     default: return "NONE";
