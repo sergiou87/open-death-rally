@@ -216,8 +216,14 @@ if(NINTENDO_SWITCH)
 endif()
 
 if(VITA)
+    option(DRALLY_VITA_DIAGNOSTICS "Capture PS Vita stdout/stderr to ux0:/data/drally/vita-boot.log and UDP 18194" OFF)
     enable_language(CXX)
     set_target_properties(open-death-rally PROPERTIES LINKER_LANGUAGE CXX)
+    if(DRALLY_VITA_DIAGNOSTICS)
+        target_sources(open-death-rally PRIVATE src/platform/vita_log.c)
+        target_compile_definitions(open-death-rally PRIVATE DRALLY_VITA_DIAGNOSTICS=1)
+        set_source_files_properties(src/platform/vita_log.c PROPERTIES COMPILE_DEFINITIONS _GNU_SOURCE)
+    endif()
     target_link_libraries(open-death-rally PRIVATE
         SceNet_stub
         SceNetCtl_stub

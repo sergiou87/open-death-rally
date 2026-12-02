@@ -3,12 +3,17 @@
 #include <SDL.h>
 #include <stdlib.h>
 #ifdef __SWITCH__
+#include <netinet/in.h>
 #include <switch.h>
+#include <unistd.h>
 #endif
 #ifdef __vita__
 #include <psp2/net/net.h>
 #include <psp2/net/netctl.h>
 #include <psp2/sysmodule.h>
+#ifdef DRALLY_VITA_DIAGNOSTICS
+#include "vita_log.h"
+#endif
 unsigned int _newlib_heap_size_user = 128 * 1024 * 1024;
 #endif
 
@@ -16,10 +21,101 @@ static int g_platform_initialized = 0;
 static int g_should_quit = 0;
 #ifdef __SWITCH__
 static int g_switch_socket_initialized = 0;
+static int g_switch_nxlink_sock = -1;
+static int g_switch_saved_stdout = -1;
+static int g_switch_saved_stderr = -1;
+
+static void switch_restore_fd(int *saved_fd, int target_fd)
+{
+    if (*saved_fd < 0)
+        return;
+    dup2(*saved_fd, target_fd);
+    close(*saved_fd);
+    *saved_fd = -1;
+}
+
+static void switch_net_init(void)
+{
+    if (g_switch_socket_initialized)
+        return;
+    if (R_FAILED(socketInitializeDefault()))
+        return;
+    g_switch_socket_initialized = 1;
+
+    if (__nxlink_host.s_addr != 0) {
+        g_switch_saved_stdout = dup(STDOUT_FILENO);
+        g_switch_saved_stderr = dup(STDERR_FILENO);
+        if (g_switch_saved_stdout >= 0 && g_switch_saved_stderr >= 0) {
+            g_switch_nxlink_sock = nxlinkStdio();
+            if (g_switch_nxlink_sock >= 0) {
+                setvbuf(stdout, NULL, _IONBF, 0);
+                setvbuf(stderr, NULL, _IONBF, 0);
+            } else {
+                switch_restore_fd(&g_switch_saved_stdout, STDOUT_FILENO);
+                switch_restore_fd(&g_switch_saved_stderr, STDERR_FILENO);
+            }
+        } else {
+            switch_restore_fd(&g_switch_saved_stdout, STDOUT_FILENO);
+            switch_restore_fd(&g_switch_saved_stderr, STDERR_FILENO);
+        }
+    }
+}
+
+static void switch_net_shutdown(void)
+{
+    if (!g_switch_socket_initialized)
+        return;
+    if (g_switch_nxlink_sock >= 0) {
+        fflush(stdout);
+        fflush(stderr);
+        switch_restore_fd(&g_switch_saved_stdout, STDOUT_FILENO);
+        switch_restore_fd(&g_switch_saved_stderr, STDERR_FILENO);
+        clearerr(stdout);
+        clearerr(stderr);
+        close(g_switch_nxlink_sock);
+        g_switch_nxlink_sock = -1;
+    }
+    socketExit();
+    g_switch_socket_initialized = 0;
+}
 #endif
 #ifdef __vita__
 static int g_vita_net_initialized = 0;
 static char g_vita_net_memory[128 * 1024];
+
+static void vita_net_init(void)
+{
+    if (g_vita_net_initialized)
+        return;
+    if (sceSysmoduleLoadModule(SCE_SYSMODULE_NET) >= 0) {
+        SceNetInitParam initparam;
+        initparam.memory = g_vita_net_memory;
+        initparam.size = (int)sizeof(g_vita_net_memory);
+        initparam.flags = 0;
+        if (sceNetInit(&initparam) >= 0) {
+            sceNetCtlInit();
+            g_vita_net_initialized = 1;
+#ifdef DRALLY_VITA_DIAGNOSTICS
+            vita_log_init("ux0:/data/drally/vita-boot.log", "ux0:/data/drally/debugnet.txt");
+#endif
+        } else {
+            sceSysmoduleUnloadModule(SCE_SYSMODULE_NET);
+        }
+    }
+}
+
+static void vita_net_shutdown(void)
+{
+    if (!g_vita_net_initialized)
+        return;
+#ifdef DRALLY_VITA_DIAGNOSTICS
+    vita_log_shutdown();
+#endif
+    sceNetCtlTerm();
+    sceNetTerm();
+    sceSysmoduleUnloadModule(SCE_SYSMODULE_NET);
+    g_vita_net_initialized = 0;
+}
 #endif
 
 static unsigned int g_rng_state = 1;
@@ -41,42 +137,19 @@ int platform_init(void)
         return 0;
 
 #ifdef __SWITCH__
-    if (!g_switch_socket_initialized && R_SUCCEEDED(socketInitializeDefault())) {
-        g_switch_socket_initialized = 1;
-    }
+    switch_net_init();
 #endif
 #ifdef __vita__
-    if (!g_vita_net_initialized) {
-        if (sceSysmoduleLoadModule(SCE_SYSMODULE_NET) >= 0) {
-            SceNetInitParam initparam;
-            initparam.memory = g_vita_net_memory;
-            initparam.size = (int)sizeof(g_vita_net_memory);
-            initparam.flags = 0;
-            if (sceNetInit(&initparam) >= 0) {
-                sceNetCtlInit();
-                g_vita_net_initialized = 1;
-            } else {
-                sceSysmoduleUnloadModule(SCE_SYSMODULE_NET);
-            }
-        }
-    }
+    vita_net_init();
 #endif
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK | SDL_INIT_TIMER) != 0) {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
 #ifdef __SWITCH__
-        if (g_switch_socket_initialized) {
-            socketExit();
-            g_switch_socket_initialized = 0;
-        }
+        switch_net_shutdown();
 #endif
 #ifdef __vita__
-        if (g_vita_net_initialized) {
-            sceNetCtlTerm();
-            sceNetTerm();
-            sceSysmoduleUnloadModule(SCE_SYSMODULE_NET);
-            g_vita_net_initialized = 0;
-        }
+        vita_net_shutdown();
 #endif
         return -1;
     }
@@ -85,18 +158,10 @@ int platform_init(void)
     if (platform_video_init() != 0) {
         SDL_Quit();
 #ifdef __SWITCH__
-        if (g_switch_socket_initialized) {
-            socketExit();
-            g_switch_socket_initialized = 0;
-        }
+        switch_net_shutdown();
 #endif
 #ifdef __vita__
-        if (g_vita_net_initialized) {
-            sceNetCtlTerm();
-            sceNetTerm();
-            sceSysmoduleUnloadModule(SCE_SYSMODULE_NET);
-            g_vita_net_initialized = 0;
-        }
+        vita_net_shutdown();
 #endif
         return -1;
     }
@@ -119,18 +184,10 @@ void platform_shutdown(void)
     platform_timer_shutdown();
     SDL_Quit();
 #ifdef __SWITCH__
-    if (g_switch_socket_initialized) {
-        socketExit();
-        g_switch_socket_initialized = 0;
-    }
+    switch_net_shutdown();
 #endif
 #ifdef __vita__
-    if (g_vita_net_initialized) {
-        sceNetCtlTerm();
-        sceNetTerm();
-        sceSysmoduleUnloadModule(SCE_SYSMODULE_NET);
-        g_vita_net_initialized = 0;
-    }
+    vita_net_shutdown();
 #endif
     g_platform_initialized = 0;
 }

@@ -1,0 +1,9 @@
+ARG SWITCH_SDK_IMAGE
+FROM ${SWITCH_SDK_IMAGE}
+
+RUN dkp-pacman -Syu --noconfirm --needed \
+        switch-cmake \
+        switch-pkg-config \
+        switch-sdl2 \
+        switch-sdl2_mixer \
+    && dkp-pacman -Scc --noconfirm

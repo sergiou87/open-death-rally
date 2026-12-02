@@ -1,0 +1,5 @@
+ARG VITA_SDK_IMAGE
+FROM ${VITA_SDK_IMAGE}
+
+RUN PKG_CONFIG_LIBDIR="${VITASDK}/arm-vita-eabi/lib/pkgconfig" \
+    sh -c 'if ! pkg-config --exists sdl2 SDL2_mixer; then vdpm sdl2 sdl2_mixer; fi'
