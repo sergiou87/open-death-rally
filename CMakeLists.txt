@@ -173,6 +173,52 @@ target_include_directories(open-death-rally PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/platform
 )
 
+# Generate platform-specific icons from single source of truth (assets/icon.png).
+set(DRALLY_ICON_SRC "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon.png")
+set(DRALLY_ICON_GEN "${CMAKE_CURRENT_SOURCE_DIR}/scripts/generate_icons.py")
+set(DRALLY_GEN_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
+find_package(Python3 COMPONENTS Interpreter QUIET)
+
+function(drally_generate_icon TARGET_NAME OUT_DIR RESULT_VAR)
+    set(${RESULT_VAR} FALSE PARENT_SCOPE)
+    if(NOT EXISTS "${DRALLY_ICON_SRC}" OR NOT Python3_FOUND)
+        return()
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${DRALLY_ICON_SRC}")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${DRALLY_ICON_GEN}")
+    execute_process(
+        COMMAND "${Python3_EXECUTABLE}" "${DRALLY_ICON_GEN}"
+                --src "${DRALLY_ICON_SRC}"
+                --out "${OUT_DIR}"
+                --target "${TARGET_NAME}"
+        RESULT_VARIABLE _icon_rc
+        ERROR_VARIABLE _icon_err
+    )
+    if(_icon_rc EQUAL 0)
+        set(${RESULT_VAR} TRUE PARENT_SCOPE)
+    else()
+        message(WARNING "Icon generation (${TARGET_NAME}) failed: ${_icon_err}")
+    endif()
+endfunction()
+
+if(NOT NINTENDO_SWITCH AND NOT VITA)
+    drally_generate_icon(sdl_header "${DRALLY_GEN_DIR}" DRALLY_SDL_ICON_OK)
+    if(DRALLY_SDL_ICON_OK)
+        target_include_directories(open-death-rally PRIVATE "${DRALLY_GEN_DIR}")
+        target_compile_definitions(open-death-rally PRIVATE DRALLY_HAS_APP_ICON=1)
+    endif()
+    if(WIN32)
+        drally_generate_icon(windows "${DRALLY_GEN_DIR}" DRALLY_WIN_ICON_OK)
+        if(DRALLY_WIN_ICON_OK)
+            target_sources(open-death-rally PRIVATE "${DRALLY_GEN_DIR}/open-death-rally.rc")
+        endif()
+    elseif(APPLE)
+        drally_generate_icon(macos "${DRALLY_GEN_DIR}" DRALLY_MAC_ICON_OK)
+    elseif(UNIX)
+        drally_generate_icon(linux "${DRALLY_GEN_DIR}" DRALLY_LINUX_ICON_OK)
+    endif()
+endif()
+
 target_link_libraries(open-death-rally PRIVATE
     SDL2_mixer::SDL2_mixer
     SDL2::SDL2
@@ -210,9 +256,17 @@ if(NINTENDO_SWITCH)
         AUTHOR "Open Death Rally Contributors"
         VERSION "1.1"
     )
-    nx_create_nro(open-death-rally
-        NACP open-death-rally.nacp
-    )
+    drally_generate_icon(switch "${DRALLY_GEN_DIR}/switch" DRALLY_SWITCH_ICON_OK)
+    if(DRALLY_SWITCH_ICON_OK)
+        nx_create_nro(open-death-rally
+            NACP open-death-rally.nacp
+            ICON "${DRALLY_GEN_DIR}/switch/switch-icon.jpg"
+        )
+    else()
+        nx_create_nro(open-death-rally
+            NACP open-death-rally.nacp
+        )
+    endif()
 endif()
 
 if(VITA)
@@ -233,8 +287,20 @@ if(VITA)
     set(VITA_TITLEID  "ODRL00001")
     set(VITA_VERSION  "01.10")
     vita_create_self(eboot.bin open-death-rally)
-    vita_create_vpk(open-death-rally.vpk ${VITA_TITLEID} eboot.bin
-        VERSION ${VITA_VERSION}
-        NAME ${VITA_APP_NAME}
-    )
+    drally_generate_icon(vita "${DRALLY_GEN_DIR}/vita" DRALLY_VITA_ICON_OK)
+    if(DRALLY_VITA_ICON_OK)
+        vita_create_vpk(open-death-rally.vpk ${VITA_TITLEID} eboot.bin
+            VERSION ${VITA_VERSION}
+            NAME ${VITA_APP_NAME}
+            FILE "${DRALLY_GEN_DIR}/vita/icon0.png" sce_sys/icon0.png
+            FILE "${DRALLY_GEN_DIR}/vita/bg.png" sce_sys/livearea/contents/bg.png
+            FILE "${DRALLY_GEN_DIR}/vita/startup.png" sce_sys/livearea/contents/startup.png
+            FILE "${DRALLY_GEN_DIR}/vita/template.xml" sce_sys/livearea/contents/template.xml
+        )
+    else()
+        vita_create_vpk(open-death-rally.vpk ${VITA_TITLEID} eboot.bin
+            VERSION ${VITA_VERSION}
+            NAME ${VITA_APP_NAME}
+        )
+    endif()
 endif()

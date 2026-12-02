@@ -1,6 +1,9 @@
 #include "platform.h"
 #include "drally.h"
 #include "vga.h"
+#ifdef DRALLY_HAS_APP_ICON
+#include "app_icon_rgba.h"
+#endif
 #include <SDL.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -223,6 +226,21 @@ int platform_video_init(void)
     }
 #if !defined(__SWITCH__) && !defined(__vita__)
     SDL_SetWindowMinimumSize(g_window, 640, 480);
+#ifdef DRALLY_HAS_APP_ICON
+    {
+        SDL_Surface *icon_surface = SDL_CreateRGBSurfaceWithFormatFrom(
+            (void *)drally_app_icon_rgba,
+            DRALLY_APP_ICON_WIDTH,
+            DRALLY_APP_ICON_HEIGHT,
+            32,
+            DRALLY_APP_ICON_WIDTH * 4,
+            SDL_PIXELFORMAT_RGBA32);
+        if (icon_surface) {
+            SDL_SetWindowIcon(g_window, icon_surface);
+            SDL_FreeSurface(icon_surface);
+        }
+    }
+#endif
 #endif
 
     g_renderer = SDL_CreateRenderer(
