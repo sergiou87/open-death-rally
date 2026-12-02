@@ -1834,7 +1834,7 @@ void run_split_screen_menu(void)
                 }
                 draw_split_screen_setup(sel);
             } else if (sel == 0) {
-                split_screen_player_count = (split_screen_player_count % 3) + 2;
+                split_screen_player_count++;
                 if (split_screen_player_count > 4) split_screen_player_count = 2;
                 split_screen_auto_assign_inputs();
                 draw_split_screen_setup(sel);
