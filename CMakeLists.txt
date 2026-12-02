@@ -320,12 +320,23 @@ if(VITA)
     set(VITA_TITLEID  "ODRL00001")
     set(VITA_VERSION  "01.10")
     vita_create_self(eboot.bin open-death-rally)
+    foreach(_vita_asset bg.png startup.png pic0.png)
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/${_vita_asset}")
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+                "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/${_vita_asset}")
+        endif()
+    endforeach()
     drally_generate_icon(vita "${DRALLY_GEN_DIR}/vita" DRALLY_VITA_ICON_OK)
     if(DRALLY_VITA_ICON_OK)
+        set(_DRALLY_VITA_PIC0_ARGS)
+        if(EXISTS "${DRALLY_GEN_DIR}/vita/pic0.png")
+            set(_DRALLY_VITA_PIC0_ARGS FILE "${DRALLY_GEN_DIR}/vita/pic0.png" sce_sys/pic0.png)
+        endif()
         vita_create_vpk(open-death-rally.vpk ${VITA_TITLEID} eboot.bin
             VERSION ${VITA_VERSION}
             NAME ${VITA_APP_NAME}
             FILE "${DRALLY_GEN_DIR}/vita/icon0.png" sce_sys/icon0.png
+            ${_DRALLY_VITA_PIC0_ARGS}
             FILE "${DRALLY_GEN_DIR}/vita/bg.png" sce_sys/livearea/contents/bg.png
             FILE "${DRALLY_GEN_DIR}/vita/startup.png" sce_sys/livearea/contents/startup.png
             FILE "${DRALLY_GEN_DIR}/vita/template.xml" sce_sys/livearea/contents/template.xml

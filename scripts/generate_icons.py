@@ -457,17 +457,36 @@ def _compose_centered_on_dark(bg_w: int, bg_h: int, icon_size: int, icon_rgba: b
 def gen_vita(src: Path, out_dir: Path) -> Path:
     """Generate PS Vita LiveArea assets (all PNGs 8-bit indexed palette)."""
     out_dir.mkdir(parents=True, exist_ok=True)
+    vita_assets = src.parent / "vita"
+
     # 1. icon0.png: 128x128 8-bit indexed PNG
     save_png_indexed_8bit(out_dir / "icon0.png", 128, 128, load_resized_rgba(src, 128, 128))
-    # 2. bg.png: 840x500 8-bit indexed PNG (420x420 icon centered on warm dark backdrop)
-    bg_icon = load_resized_rgba(src, 420, 420)
-    bg_rgba = _compose_centered_on_dark(840, 500, 420, bg_icon)
+
+    # 2. bg.png: 840x500 8-bit indexed PNG
+    custom_bg = vita_assets / "bg.png"
+    if custom_bg.is_file():
+        bg_rgba = load_resized_rgba(custom_bg, 840, 500)
+    else:
+        bg_icon = load_resized_rgba(src, 420, 420)
+        bg_rgba = _compose_centered_on_dark(840, 500, 420, bg_icon)
     save_png_indexed_8bit(out_dir / "bg.png", 840, 500, bg_rgba)
-    # 3. startup.png: 280x158 8-bit indexed PNG (144x144 icon centered on dark backdrop)
-    st_icon = load_resized_rgba(src, 144, 144)
-    st_rgba = _compose_centered_on_dark(280, 158, 144, st_icon)
+
+    # 3. startup.png: 280x158 8-bit indexed PNG
+    custom_startup = vita_assets / "startup.png"
+    if custom_startup.is_file():
+        st_rgba = load_resized_rgba(custom_startup, 280, 158)
+    else:
+        st_icon = load_resized_rgba(src, 144, 144)
+        st_rgba = _compose_centered_on_dark(280, 158, 144, st_icon)
     save_png_indexed_8bit(out_dir / "startup.png", 280, 158, st_rgba)
-    # 4. template.xml
+
+    # 4. pic0.png: 960x544 8-bit indexed PNG (optional boot splash)
+    custom_pic0 = vita_assets / "pic0.png"
+    if custom_pic0.is_file():
+        pic0_rgba = load_resized_rgba(custom_pic0, 960, 544)
+        save_png_indexed_8bit(out_dir / "pic0.png", 960, 544, pic0_rgba)
+
+    # 5. template.xml
     (out_dir / "template.xml").write_text(
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<livearea style="a1" format-ver="01.00" content-rev="1">\n'
