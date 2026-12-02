@@ -41,8 +41,8 @@ char menu_labels[9][9][50] = {
         "Define Keyboard",
         "Define Gamepad/Joystick",
         "Scaling: Integer",
+        "Show FPS: Off",
         "Previous Menu",
-        "",
         "",
         ""
     },

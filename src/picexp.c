@@ -362,6 +362,7 @@ static void draw_pause_menu_buffer(int page, int sel)
         draw_pause_setting_row(4, sel == 3, "SHADOWS",       race_shadows_enabled ? "ON" : "OFF");
         draw_pause_setting_row(5, sel == 4, "TRACK DETAILS", track_decorations_enabled ? "ON" : "OFF");
         draw_pause_setting_row(6, sel == 5, "SCALING",       sm_str);
+        draw_pause_setting_row(7, sel == 6, "SHOW FPS",      platform_video_get_show_fps() ? "ON" : "OFF");
     }
 
     if (platform_input_get_last_method() == PLATFORM_INPUT_GAMEPAD) {
@@ -402,6 +403,10 @@ static void toggle_pause_setting(int sel, int dir)
         save_configuration();
         break;
     }
+    case 6:
+        platform_video_set_show_fps(!platform_video_get_show_fps());
+        save_configuration();
+        break;
     default:
         break;
     }
@@ -516,7 +521,7 @@ void show_race_pause_menu(void)
         }
 
         if (!finished) {
-            int count_items = (page == 0) ? 4 : 6;
+            int count_items = (page == 0) ? 4 : 7;
             if (move_up) {
                 sel = (sel + count_items - 1) % count_items;
                 dirty = 1;

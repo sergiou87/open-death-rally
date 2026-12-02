@@ -29,6 +29,10 @@ static int g_mode_width = 640;
 static int g_mode_height = 480;
 static int g_cur_bank = 0;
 static PlatformScalingMode g_scaling_mode = PLATFORM_SCALING_ASPECT_FIT;
+static int g_show_fps = 0;
+static uint64_t g_fps_window_start_ms = 0;
+static unsigned g_fps_window_frames = 0;
+static unsigned g_fps_display_value = 0;
 static SDL_Rect g_window_viewport = {0, 0, 640, 480};
 
 /* 256-entry 6-bit VGA DAC palette (0..63 per channel). */
@@ -200,6 +204,118 @@ const char *platform_video_scaling_mode_name(PlatformScalingMode mode)
     default:
         return "Normal";
     }
+}
+
+int platform_video_get_show_fps(void)
+{
+    return g_show_fps;
+}
+
+void platform_video_set_show_fps(int enabled)
+{
+    int next = enabled ? 1 : 0;
+    if (next == g_show_fps)
+        return;
+    g_show_fps = next;
+    g_fps_window_start_ms = 0;
+    g_fps_window_frames = 0;
+    g_fps_display_value = 0;
+    if (g_renderer) {
+        g_full_dirty = 1;
+    }
+}
+
+static void video_fps_update_and_draw(void)
+{
+    static const unsigned char font3x5[13][5] = {
+        {7, 5, 5, 5, 7}, /* 0 */
+        {2, 6, 2, 2, 7}, /* 1 */
+        {7, 1, 7, 4, 7}, /* 2 */
+        {7, 1, 7, 1, 7}, /* 3 */
+        {5, 5, 7, 1, 1}, /* 4 */
+        {7, 4, 7, 1, 7}, /* 5 */
+        {7, 4, 7, 5, 7}, /* 6 */
+        {7, 1, 1, 2, 2}, /* 7 */
+        {7, 5, 7, 5, 7}, /* 8 */
+        {7, 5, 7, 1, 7}, /* 9 */
+        {7, 4, 6, 4, 4}, /* F */
+        {7, 5, 7, 4, 4}, /* P */
+        {7, 4, 7, 1, 7}  /* S */
+    };
+    uint64_t now_ms = SDL_GetTicks64();
+    char buf[16];
+    int len, i, r, c;
+    int scale;
+    int out_w = 0, out_h = 0;
+    int pad_x, pad_y, bg_w, bg_h, x0, y0;
+    SDL_Rect bg;
+
+    if (!g_show_fps || !g_renderer)
+        return;
+
+    if (g_fps_window_start_ms == 0) {
+        g_fps_window_start_ms = now_ms;
+        g_fps_window_frames = 1;
+    } else {
+        uint64_t elapsed;
+        ++g_fps_window_frames;
+        elapsed = now_ms - g_fps_window_start_ms;
+        if (elapsed >= 500u) {
+            g_fps_display_value = (unsigned)((g_fps_window_frames * 1000ULL + elapsed / 2ULL) / elapsed);
+            g_fps_window_start_ms = now_ms;
+            g_fps_window_frames = 0;
+        }
+    }
+
+    SDL_GetRendererOutputSize(g_renderer, &out_w, &out_h);
+    scale = (out_h >= 900) ? 4 : (out_h >= 500 ? 3 : 2);
+    snprintf(buf, sizeof(buf), "%u FPS", g_fps_display_value);
+    len = (int)strlen(buf);
+
+    pad_x = scale * 2;
+    pad_y = scale * 2;
+    bg_w = len * 4 * scale - scale + pad_x * 2;
+    bg_h = 5 * scale + pad_y * 2;
+    x0 = g_window_viewport.x + scale * 3;
+    y0 = g_window_viewport.y + scale * 3;
+
+    SDL_SetRenderDrawBlendMode(g_renderer, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 180);
+    bg.x = x0;
+    bg.y = y0;
+    bg.w = bg_w;
+    bg.h = bg_h;
+    SDL_RenderFillRect(g_renderer, &bg);
+
+    SDL_SetRenderDrawColor(g_renderer, 255, 235, 64, 255);
+    for (i = 0; i < len; ++i) {
+        int glyph = -1;
+        char ch = buf[i];
+        if (ch >= '0' && ch <= '9')
+            glyph = ch - '0';
+        else if (ch == 'F')
+            glyph = 10;
+        else if (ch == 'P')
+            glyph = 11;
+        else if (ch == 'S')
+            glyph = 12;
+        if (glyph < 0)
+            continue;
+        for (r = 0; r < 5; ++r) {
+            unsigned char bits = font3x5[glyph][r];
+            for (c = 0; c < 3; ++c) {
+                if (bits & (4 >> c)) {
+                    SDL_Rect px;
+                    px.x = x0 + pad_x + (i * 4 + c) * scale;
+                    px.y = y0 + pad_y + r * scale;
+                    px.w = scale;
+                    px.h = scale;
+                    SDL_RenderFillRect(g_renderer, &px);
+                }
+            }
+        }
+    }
+    SDL_SetRenderDrawBlendMode(g_renderer, SDL_BLENDMODE_NONE);
 }
 
 static int window_resize_event_watcher(void *userdata, SDL_Event *event)
@@ -556,6 +672,7 @@ void platform_video_present(void)
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
     SDL_RenderCopy(g_renderer, g_texture, NULL, &g_window_viewport);
+    video_fps_update_and_draw();
 #ifdef DRALLY_VITA_DIAGNOSTICS
     t3 = SDL_GetPerformanceCounter();
 #endif
@@ -648,6 +765,7 @@ void platform_video_present_if_dirty(void)
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
     SDL_RenderCopy(g_renderer, g_texture, NULL, &g_window_viewport);
+    video_fps_update_and_draw();
 #ifdef DRALLY_VITA_DIAGNOSTICS
     t3 = SDL_GetPerformanceCounter();
 #endif

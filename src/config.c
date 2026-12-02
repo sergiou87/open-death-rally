@@ -101,6 +101,13 @@ void load_configuration(void)
         } else {
             platform_video_set_scaling_mode(PLATFORM_SCALING_ASPECT_FIT);
         }
+        if (count >= 2942) {
+            int show_fps = 0;
+            memcpy(&show_fps, data + 2938, 4);
+            platform_video_set_show_fps(show_fps);
+        } else {
+            platform_video_set_show_fps(0);
+        }
         switch (configuration_serial_port) {
         case 0:
             selected_com_port = 0;
@@ -168,9 +175,11 @@ void save_configuration(void)
     memcpy(buffer + 2930, &game_launch_count, 4);
     {
         int scaling_mode = (int)platform_video_get_scaling_mode();
+        int show_fps = platform_video_get_show_fps();
         memcpy(buffer + 2934, &scaling_mode, 4);
+        memcpy(buffer + 2938, &show_fps, 4);
     }
-    size = 2938;
+    size = 2942;
     for (index = 0; index < size; ++index) {
         buffer[index] -= key;
         buffer[index] += (unsigned char)(index * 12);
@@ -209,6 +218,7 @@ void initialize_default_configuration(void)
     modem_tone_dialing = 1;
     game_launch_count = 0;
     platform_video_set_scaling_mode(PLATFORM_SCALING_ASPECT_FIT);
+    platform_video_set_show_fps(0);
     strcpy(modem_initial_string, "");
     strcpy(modem_reset_command, "atz");
     for (car = 0; car < 6; ++car) {

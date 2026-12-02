@@ -44,6 +44,8 @@ void platform_video_window_to_fb(int win_x, int win_y, int *fb_x, int *fb_y);
 PlatformScalingMode platform_video_get_scaling_mode(void);
 void platform_video_set_scaling_mode(PlatformScalingMode mode);
 const char *platform_video_scaling_mode_name(PlatformScalingMode mode);
+int platform_video_get_show_fps(void);
+void platform_video_set_show_fps(int enabled);
 void platform_video_dac_outp(unsigned port, int value);
 int platform_video_dac_inp(unsigned port);
 
