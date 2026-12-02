@@ -42,5 +42,4 @@ exec docker run --rm --platform linux/amd64 \
     "${IMAGE}" \
     stdbuf -o0 -e0 nxlink \
         --address "$1" \
-        --path open-death-rally/open-death-rally.nro \
         --server switch/open-death-rally/open-death-rally.nro
