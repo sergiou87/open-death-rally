@@ -137,6 +137,7 @@ set(PLATFORM_SOURCES
     src/bss_vars.c
     src/platform/aliases.c
     src/platform/audio_sdl.c
+    src/platform/data_setup.c
     src/platform/fs.c
     src/platform/input_sdl.c
     src/platform/memory.c
@@ -167,7 +168,7 @@ if(MATH_LIBRARY)
 endif()
 
 if(WIN32)
-    target_link_libraries(open-death-rally PRIVATE ws2_32)
+    target_link_libraries(open-death-rally PRIVATE ws2_32 ole32 shell32)
 endif()
 
 if(MSVC)

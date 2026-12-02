@@ -16,6 +16,10 @@ void platform_set_data_dir(const char *path);
 const char *platform_get_data_dir(void);
 int platform_resolve_data_path(const char *rel_path, char *out_buf, size_t out_size, int for_write);
 FILE *platform_fopen(const char *path, const char *mode);
+int platform_validate_data_dir(const char *dir, char *err_buf, size_t err_size);
+int platform_load_data_dir(char *out_buf, size_t out_size);
+int platform_save_data_dir(const char *dir);
+int platform_ensure_data_dir(const char *cli_data_dir);
 
 /* Video */
 typedef enum {
@@ -33,6 +37,7 @@ void platform_video_shutdown(void);
 void platform_video_set_mode(int width, int height);
 void platform_video_present(void);
 void platform_video_update_viewport(void);
+void platform_video_window_to_fb(int win_x, int win_y, int *fb_x, int *fb_y);
 PlatformScalingMode platform_video_get_scaling_mode(void);
 void platform_video_set_scaling_mode(PlatformScalingMode mode);
 const char *platform_video_scaling_mode_name(PlatformScalingMode mode);

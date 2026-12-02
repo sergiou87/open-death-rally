@@ -288,6 +288,30 @@ void platform_video_present(void)
     SDL_RenderPresent(g_renderer);
 }
 
+void platform_video_window_to_fb(int win_x, int win_y, int *fb_x, int *fb_y)
+{
+    int win_w = 0, win_h = 0, out_w = 0, out_h = 0;
+    float sx, sy, ox, oy;
+
+    if (!g_window || !g_renderer || g_window_viewport.w <= 0 || g_window_viewport.h <= 0) {
+        if (fb_x) *fb_x = -1;
+        if (fb_y) *fb_y = -1;
+        return;
+    }
+
+    SDL_GetWindowSize(g_window, &win_w, &win_h);
+    SDL_GetRendererOutputSize(g_renderer, &out_w, &out_h);
+    sx = (win_w > 0) ? ((float)out_w / (float)win_w) : 1.0f;
+    sy = (win_h > 0) ? ((float)out_h / (float)win_h) : 1.0f;
+    ox = (float)win_x * sx;
+    oy = (float)win_y * sy;
+
+    if (fb_x)
+        *fb_x = (int)((ox - (float)g_window_viewport.x) * (float)g_mode_width / (float)g_window_viewport.w);
+    if (fb_y)
+        *fb_y = (int)((oy - (float)g_window_viewport.y) * (float)g_mode_height / (float)g_window_viewport.h);
+}
+
 void platform_video_dac_outp(unsigned port, int value)
 {
     unsigned char v = (unsigned char)(value & 0xff);

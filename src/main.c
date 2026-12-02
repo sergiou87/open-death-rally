@@ -48,6 +48,7 @@ int main(int argc, char **argv)
 {
     int index;
     int stored = 0;
+    const char *cli_data_dir = NULL;
 
     for (index = 0; index < 10; ++index) {
         arguments[index] = NULL;
@@ -63,11 +64,11 @@ int main(int argc, char **argv)
             return 0;
         }
         if ((strcmp(argv[index], "--data") == 0 || strcmp(argv[index], "-d") == 0) && index + 1 < argc) {
-            platform_set_data_dir(argv[++index]);
+            cli_data_dir = argv[++index];
             continue;
         }
         if (strncmp(argv[index], "--data=", 7) == 0) {
-            platform_set_data_dir(argv[index] + 7);
+            cli_data_dir = argv[index] + 7;
             continue;
         }
         if (stored < 10) {
@@ -76,12 +77,17 @@ int main(int argc, char **argv)
     }
     argument_count = stored;
 
-    print_startup_banner();
-
     if (platform_init() != 0) {
         fprintf(stderr, "Failed to initialize SDL2 platform.\n");
         return 1;
     }
+
+    if (!platform_ensure_data_dir(cli_data_dir)) {
+        platform_shutdown();
+        return 0;
+    }
+
+    print_startup_banner();
 
     initialize_runtime();
     set_timer_rate(70, 0);

@@ -853,7 +853,6 @@ void queue_victory_messages(void)
 
 void check_game_files(void)
 {
-    char filename[256];
     int file;
     long length;
     for (file = 0; file < 14; ++file) {
@@ -867,28 +866,9 @@ void check_game_files(void)
             platform_shutdown();
             exit(0x70);
         }
-        if (length != required_game_files[file].size) {
-            printf("\nOPEN DEATH RALLY ERROR: File %s size mismatch (got %ld, expected %d).\n",
-                   required_game_files[file].name, length, required_game_files[file].size);
-            restore_keyboard();
-            shutdown_runtime();
-            platform_shutdown();
-            exit(0x70);
-        }
     }
     data_source_kind = 1;
     archive_directory[0] = '\0';
-    for (file = 0; file < 3; ++file) {
-        strcpy(filename, optional_animation_files[file].name);
-        length = get_menu_file_length(filename);
-        if (length > 0 && length != optional_animation_files[file].size) {
-            printf("\nOPEN DEATH RALLY ERROR: File %s is not in original form!\n", optional_animation_files[file].name);
-            restore_keyboard();
-            shutdown_runtime();
-            platform_shutdown();
-            exit(0x70);
-        }
-    }
 }
 
 long get_cd_file_length(const char *filename)
