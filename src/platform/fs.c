@@ -291,6 +291,10 @@ static BpaCachedArchive *bpa_cache_get(const char *archive_name)
     fp = platform_fopen(archive_name, "rb");
     if (!fp)
         return NULL;
+#ifdef DRALLY_VITA_DIAGNOSTICS
+    fprintf(stderr, "[bpa] open %s\n", archive_name);
+    fflush(stderr);
+#endif
 
     if (fread(header, 1, 4, fp) != 4) {
         fclose(fp);

@@ -73,13 +73,15 @@ static void diag_record_present(int is_part, uint64_t t0, uint64_t t1, uint64_t 
     } else if (now_ms - g_diag_last_report_ms >= 1000u) {
         unsigned total = g_diag_full_presents + g_diag_part_presents;
         if (total > 0) {
-            printf("[perf] %dx%d fps=%u (full=%u part=%u) avg_us: lock=%u conv=%u draw=%u swap=%u\n",
-                   g_mode_width, g_mode_height, total,
-                   g_diag_full_presents, g_diag_part_presents,
-                   (unsigned)(g_diag_lock_us / total),
-                   (unsigned)(g_diag_conv_us / total),
-                   (unsigned)(g_diag_draw_us / total),
-                   (unsigned)(g_diag_swap_us / total));
+            fprintf(stderr,
+                    "[perf] %dx%d fps=%u (full=%u part=%u) avg_us: lock=%u conv=%u draw=%u swap=%u\n",
+                    g_mode_width, g_mode_height, total,
+                    g_diag_full_presents, g_diag_part_presents,
+                    (unsigned)(g_diag_lock_us / total),
+                    (unsigned)(g_diag_conv_us / total),
+                    (unsigned)(g_diag_draw_us / total),
+                    (unsigned)(g_diag_swap_us / total));
+            fflush(stderr);
         }
         g_diag_last_report_ms = now_ms;
         g_diag_full_presents = 0;
@@ -401,6 +403,10 @@ void platform_video_shutdown(void)
 
 void platform_video_set_mode(int width, int height)
 {
+#ifdef DRALLY_VITA_DIAGNOSTICS
+    fprintf(stderr, "[mode] %dx%d\n", width, height);
+    fflush(stderr);
+#endif
     if (!g_window) {
         platform_init();
     }
