@@ -217,6 +217,8 @@ endif()
 
 if(VITA)
     target_link_libraries(open-death-rally PRIVATE
+        stdc++
+        m
         SceNet_stub
         SceNetCtl_stub
         SceSysmodule_stub
