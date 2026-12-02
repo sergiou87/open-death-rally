@@ -6,9 +6,12 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 find_package(PkgConfig QUIET)
 
-if(NINTENDO_SWITCH)
-    # devkitPro Switch portlibs are static; aarch64-none-elf-pkg-config resolves
-    # all transitive dependencies (libnx, EGL, audio codecs, etc.).
+if(NINTENDO_SWITCH OR VITA)
+    # Console portlibs (devkitPro Switch / VitaSDK) are static; pkg-config
+    # resolves all transitive dependencies (libnx/Sce*, audio codecs, etc.).
+    if(VITA)
+        include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
+    endif()
     pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
     add_library(SDL2::SDL2 ALIAS PkgConfig::SDL2)
     pkg_check_modules(SDL2_MIXER REQUIRED IMPORTED_TARGET SDL2_mixer)
@@ -209,5 +212,21 @@ if(NINTENDO_SWITCH)
     )
     nx_create_nro(open-death-rally
         NACP open-death-rally.nacp
+    )
+endif()
+
+if(VITA)
+    target_link_libraries(open-death-rally PRIVATE
+        SceNet_stub
+        SceNetCtl_stub
+        SceSysmodule_stub
+    )
+    set(VITA_APP_NAME "Open Death Rally")
+    set(VITA_TITLEID  "ODRL00001")
+    set(VITA_VERSION  "01.10")
+    vita_create_self(eboot.bin open-death-rally)
+    vita_create_vpk(open-death-rally.vpk ${VITA_TITLEID} eboot.bin
+        VERSION ${VITA_VERSION}
+        NAME ${VITA_APP_NAME}
     )
 endif()

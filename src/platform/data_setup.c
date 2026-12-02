@@ -168,6 +168,10 @@ static void strip_trailing_slashes(char *p)
         if (len == 6 && strncmp(p, "sdmc:/", 6) == 0)
             break;
 #endif
+#ifdef __vita__
+        if (len == 5 && strncmp(p, "ux0:/", 5) == 0)
+            break;
+#endif
         p[--len] = '\0';
     }
 }
@@ -189,6 +193,12 @@ static int make_absolute_path(const char *in, char *out, size_t out_size)
 #ifdef _WIN32
     if (!_fullpath(out, in, out_size))
         return 0;
+#elif defined(__vita__)
+    if (in[0] == '/' || strstr(in, ":/") != NULL) {
+        snprintf(out, out_size, "%s", in);
+    } else {
+        snprintf(out, out_size, "ux0:/data/open-death-rally/%s", in);
+    }
 #else
     if (realpath(in, out) == NULL) {
         if (in[0] == '/'
@@ -303,6 +313,11 @@ static int get_config_file_path(char *out, size_t out_size)
     mkdir("sdmc:/switch", 0777);
     mkdir("sdmc:/switch/open-death-rally", 0777);
     snprintf(out, out_size, "sdmc:/switch/open-death-rally/data_path.cfg");
+    return 1;
+#elif defined(__vita__)
+    mkdir("ux0:/data", 0777);
+    mkdir("ux0:/data/open-death-rally", 0777);
+    snprintf(out, out_size, "ux0:/data/open-death-rally/data_path.cfg");
     return 1;
 #else
     return 0;
@@ -847,6 +862,9 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
 #ifdef __SWITCH__
         else
             snprintf(cur_dir, sizeof(cur_dir), "sdmc:/");
+#elif defined(__vita__)
+        else
+            snprintf(cur_dir, sizeof(cur_dir), "ux0:/");
 #else
         else
             snprintf(cur_dir, sizeof(cur_dir), "/");
@@ -859,6 +877,9 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
         int is_root = (strcmp(cur_dir, "/") == 0
 #ifdef __SWITCH__
                        || strcmp(cur_dir, "sdmc:/") == 0
+#endif
+#ifdef __vita__
+                       || strcmp(cur_dir, "ux0:/") == 0
 #endif
         );
         if (need_reload) {
@@ -931,6 +952,11 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
         hx = ui_draw_hotkey(hx, 464, "A", "Open Dir");
         hx = ui_draw_hotkey(hx, 464, "X", "Use This Dir");
         ui_draw_hotkey(hx, 464, "B", "Cancel");
+#elif defined(__vita__)
+        hx = ui_draw_hotkey(hx, 464, "D-Pad", "Move");
+        hx = ui_draw_hotkey(hx, 464, "Cross", "Open Dir");
+        hx = ui_draw_hotkey(hx, 464, "Square", "Use This Dir");
+        ui_draw_hotkey(hx, 464, "Circle", "Cancel");
 #else
         hx = ui_draw_hotkey(hx, 464, "Up/Down", "Move");
         hx = ui_draw_hotkey(hx, 464, "Enter", "Open Dir");
@@ -999,6 +1025,13 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
                         *slash = '\0';
                     else if (strncmp(cur_dir, "sdmc:/", 6) == 0)
                         snprintf(cur_dir, sizeof(cur_dir), "sdmc:/");
+                    else
+#endif
+#ifdef __vita__
+                    if (slash && slash > cur_dir + 4)
+                        *slash = '\0';
+                    else if (strncmp(cur_dir, "ux0:/", 5) == 0)
+                        snprintf(cur_dir, sizeof(cur_dir), "ux0:/");
                     else
 #endif
                     if (slash && slash != cur_dir)
@@ -1198,6 +1231,10 @@ static int run_data_setup_screen(const char *initial_path, const char *initial_n
         hx = ui_draw_hotkey(hx, 464, "D-Pad", "Move");
         hx = ui_draw_hotkey(hx, 464, "A", "Select");
         ui_draw_hotkey(hx, 464, "B", "Quit");
+#elif defined(__vita__)
+        hx = ui_draw_hotkey(hx, 464, "D-Pad", "Move");
+        hx = ui_draw_hotkey(hx, 464, "Cross", "Select");
+        ui_draw_hotkey(hx, 464, "Circle", "Quit");
 #else
         hx = ui_draw_hotkey(hx, 464, "Tab/Arrows", "Move");
         hx = ui_draw_hotkey(hx, 464, "Enter", "Select");
@@ -1381,6 +1418,21 @@ int platform_ensure_data_dir(const char *cli_data_dir)
         for (i = 0; i < (int)(sizeof(k_switch_dirs) / sizeof(k_switch_dirs[0])); ++i) {
             if (platform_validate_data_dir(k_switch_dirs[i], err, sizeof(err))) {
                 platform_set_data_dir(k_switch_dirs[i]);
+                return 1;
+            }
+        }
+    }
+#endif
+#ifdef __vita__
+    {
+        static const char *const k_vita_dirs[] = {
+            "ux0:/data/open-death-rally/data",
+            "ux0:/data/open-death-rally"
+        };
+        int i;
+        for (i = 0; i < (int)(sizeof(k_vita_dirs) / sizeof(k_vita_dirs[0])); ++i) {
+            if (platform_validate_data_dir(k_vita_dirs[i], err, sizeof(err))) {
+                platform_set_data_dir(k_vita_dirs[i]);
                 return 1;
             }
         }

@@ -182,10 +182,15 @@ int platform_video_init(void)
 
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
 
-#ifdef __SWITCH__
+#if defined(__SWITCH__) || defined(__vita__)
     (void)usable;
+#ifdef __vita__
+    win_w = 960;
+    win_h = 544;
+#else
     win_w = 1280;
     win_h = 720;
+#endif
     g_window = SDL_CreateWindow(
         "Open Death Rally",
         SDL_WINDOWPOS_CENTERED,
@@ -216,14 +221,14 @@ int platform_video_init(void)
         fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
         return -1;
     }
-#ifndef __SWITCH__
+#if !defined(__SWITCH__) && !defined(__vita__)
     SDL_SetWindowMinimumSize(g_window, 640, 480);
 #endif
 
     g_renderer = SDL_CreateRenderer(
         g_window,
         -1,
-#ifdef __SWITCH__
+#if defined(__SWITCH__) || defined(__vita__)
         SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
 #else
         SDL_RENDERER_ACCELERATED

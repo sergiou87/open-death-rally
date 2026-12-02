@@ -5,11 +5,21 @@
 #ifdef __SWITCH__
 #include <switch.h>
 #endif
+#ifdef __vita__
+#include <psp2/net/net.h>
+#include <psp2/net/netctl.h>
+#include <psp2/sysmodule.h>
+unsigned int _newlib_heap_size_user = 128 * 1024 * 1024;
+#endif
 
 static int g_platform_initialized = 0;
 static int g_should_quit = 0;
 #ifdef __SWITCH__
 static int g_switch_socket_initialized = 0;
+#endif
+#ifdef __vita__
+static int g_vita_net_initialized = 0;
+static char g_vita_net_memory[128 * 1024];
 #endif
 
 static unsigned int g_rng_state = 1;
@@ -35,6 +45,22 @@ int platform_init(void)
         g_switch_socket_initialized = 1;
     }
 #endif
+#ifdef __vita__
+    if (!g_vita_net_initialized) {
+        if (sceSysmoduleLoadModule(SCE_SYSMODULE_NET) >= 0) {
+            SceNetInitParam initparam;
+            initparam.memory = g_vita_net_memory;
+            initparam.size = (int)sizeof(g_vita_net_memory);
+            initparam.flags = 0;
+            if (sceNetInit(&initparam) >= 0) {
+                sceNetCtlInit();
+                g_vita_net_initialized = 1;
+            } else {
+                sceSysmoduleUnloadModule(SCE_SYSMODULE_NET);
+            }
+        }
+    }
+#endif
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK | SDL_INIT_TIMER) != 0) {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
@@ -42,6 +68,14 @@ int platform_init(void)
         if (g_switch_socket_initialized) {
             socketExit();
             g_switch_socket_initialized = 0;
+        }
+#endif
+#ifdef __vita__
+        if (g_vita_net_initialized) {
+            sceNetCtlTerm();
+            sceNetTerm();
+            sceSysmoduleUnloadModule(SCE_SYSMODULE_NET);
+            g_vita_net_initialized = 0;
         }
 #endif
         return -1;
@@ -54,6 +88,14 @@ int platform_init(void)
         if (g_switch_socket_initialized) {
             socketExit();
             g_switch_socket_initialized = 0;
+        }
+#endif
+#ifdef __vita__
+        if (g_vita_net_initialized) {
+            sceNetCtlTerm();
+            sceNetTerm();
+            sceSysmoduleUnloadModule(SCE_SYSMODULE_NET);
+            g_vita_net_initialized = 0;
         }
 #endif
         return -1;
@@ -80,6 +122,14 @@ void platform_shutdown(void)
     if (g_switch_socket_initialized) {
         socketExit();
         g_switch_socket_initialized = 0;
+    }
+#endif
+#ifdef __vita__
+    if (g_vita_net_initialized) {
+        sceNetCtlTerm();
+        sceNetTerm();
+        sceSysmoduleUnloadModule(SCE_SYSMODULE_NET);
+        g_vita_net_initialized = 0;
     }
 #endif
     g_platform_initialized = 0;

@@ -173,3 +173,43 @@ jobs:
           name: open-death-rally-switch
           path: dist/
           if-no-files-found: error
+
+  build-vita:
+    name: ps-vita
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: vitasdk/vitasdk:latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install PS Vita SDL2 portlibs
+        run: |
+          export PKG_CONFIG_LIBDIR="$VITASDK/arm-vita-eabi/lib/pkgconfig"
+          if ! pkg-config --exists sdl2 SDL2_mixer; then
+            vdpm sdl2 sdl2_mixer
+          fi
+
+      - name: Configure & build (PS Vita)
+        run: |
+          export PKG_CONFIG_LIBDIR="$VITASDK/arm-vita-eabi/lib/pkgconfig"
+          cmake -S . -B build \
+            -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      - name: Stage VPK artifact
+        run: |
+          test -s build/open-death-rally.vpk
+          mkdir -p dist
+          cp build/open-death-rally.vpk dist/
+
+      - name: Upload PS Vita VPK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-death-rally-vita
+          path: dist/
+          if-no-files-found: error
