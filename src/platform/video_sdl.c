@@ -44,6 +44,53 @@ static int g_dirty_y0 = 0;
 static int g_dirty_x1 = 0;
 static int g_dirty_y1 = 0;
 static uint64_t g_last_present_ms = 0;
+#ifdef DRALLY_VITA_DIAGNOSTICS
+static uint64_t g_diag_last_report_ms = 0;
+static unsigned g_diag_full_presents = 0;
+static unsigned g_diag_part_presents = 0;
+static uint64_t g_diag_lock_us = 0;
+static uint64_t g_diag_conv_us = 0;
+static uint64_t g_diag_draw_us = 0;
+static uint64_t g_diag_swap_us = 0;
+
+static void diag_record_present(int is_part, uint64_t t0, uint64_t t1, uint64_t t2, uint64_t t3, uint64_t t4)
+{
+    uint64_t freq = SDL_GetPerformanceFrequency();
+    uint64_t now_ms = SDL_GetTicks64();
+    if (freq > 0) {
+        g_diag_lock_us += ((t1 - t0) * 1000000ULL) / freq;
+        g_diag_conv_us += ((t2 - t1) * 1000000ULL) / freq;
+        g_diag_draw_us += ((t3 - t2) * 1000000ULL) / freq;
+        g_diag_swap_us += ((t4 - t3) * 1000000ULL) / freq;
+    }
+    if (is_part)
+        ++g_diag_part_presents;
+    else
+        ++g_diag_full_presents;
+
+    if (g_diag_last_report_ms == 0) {
+        g_diag_last_report_ms = now_ms;
+    } else if (now_ms - g_diag_last_report_ms >= 1000u) {
+        unsigned total = g_diag_full_presents + g_diag_part_presents;
+        if (total > 0) {
+            printf("[perf] %dx%d fps=%u (full=%u part=%u) avg_us: lock=%u conv=%u draw=%u swap=%u\n",
+                   g_mode_width, g_mode_height, total,
+                   g_diag_full_presents, g_diag_part_presents,
+                   (unsigned)(g_diag_lock_us / total),
+                   (unsigned)(g_diag_conv_us / total),
+                   (unsigned)(g_diag_draw_us / total),
+                   (unsigned)(g_diag_swap_us / total));
+        }
+        g_diag_last_report_ms = now_ms;
+        g_diag_full_presents = 0;
+        g_diag_part_presents = 0;
+        g_diag_lock_us = 0;
+        g_diag_conv_us = 0;
+        g_diag_draw_us = 0;
+        g_diag_swap_us = 0;
+    }
+}
+#endif
 
 #ifndef __vita__
 static unsigned char dac6_to_8(unsigned char v)
@@ -421,6 +468,9 @@ void platform_video_mark_dirty_rect(int x, int y, int w, int h)
 
 void platform_video_present(void)
 {
+#ifdef DRALLY_VITA_DIAGNOSTICS
+    uint64_t t0 = SDL_GetPerformanceCounter(), t1 = t0, t2 = t0, t3 = t0, t4 = t0;
+#endif
 #ifdef __vita__
     void *pixels = NULL;
     int pitch = 0;
@@ -435,6 +485,9 @@ void platform_video_present(void)
     g_tex_index ^= 1;
     g_texture = g_textures[g_tex_index];
     if (SDL_LockTexture(g_texture, NULL, &pixels, &pitch) == 0) {
+#ifdef DRALLY_VITA_DIAGNOSTICS
+        t1 = SDL_GetPerformanceCounter();
+#endif
         pairs = g_mode_width >> 1;
         for (row = 0; row < g_mode_height; ++row) {
             const unsigned char *src = sdl_vga_framebuffer + row * g_mode_width;
@@ -448,6 +501,9 @@ void platform_video_present(void)
         }
         SDL_UnlockTexture(g_texture);
     }
+#ifdef DRALLY_VITA_DIAGNOSTICS
+    t2 = SDL_GetPerformanceCounter();
+#endif
 #else
     int count;
     int i;
@@ -467,7 +523,14 @@ void platform_video_present(void)
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
     SDL_RenderCopy(g_renderer, g_texture, NULL, &g_window_viewport);
+#ifdef DRALLY_VITA_DIAGNOSTICS
+    t3 = SDL_GetPerformanceCounter();
+#endif
     SDL_RenderPresent(g_renderer);
+#ifdef DRALLY_VITA_DIAGNOSTICS
+    t4 = SDL_GetPerformanceCounter();
+    diag_record_present(0, t0, t1, t2, t3, t4);
+#endif
     g_full_dirty = 0;
     g_rect_dirty = 0;
     g_last_present_ms = SDL_GetTicks64();
@@ -475,6 +538,9 @@ void platform_video_present(void)
 
 void platform_video_present_if_dirty(void)
 {
+#ifdef DRALLY_VITA_DIAGNOSTICS
+    uint64_t t0 = SDL_GetPerformanceCounter(), t1 = t0, t2 = t0, t3 = t0, t4 = t0;
+#endif
     SDL_Rect r;
     int row, col;
 
@@ -509,6 +575,9 @@ void platform_video_present_if_dirty(void)
         void *pixels = NULL;
         int pitch = 0;
         if (SDL_LockTexture(g_texture, &r, &pixels, &pitch) == 0) {
+#ifdef DRALLY_VITA_DIAGNOSTICS
+            t1 = SDL_GetPerformanceCounter();
+#endif
             for (row = 0; row < r.h; ++row) {
                 const unsigned char *src = sdl_vga_framebuffer + (r.y + row) * g_mode_width + r.x;
                 uint16_t *dst = (uint16_t *)((unsigned char *)pixels + row * pitch);
@@ -518,6 +587,9 @@ void platform_video_present_if_dirty(void)
             }
             SDL_UnlockTexture(g_texture);
         }
+#ifdef DRALLY_VITA_DIAGNOSTICS
+        t2 = SDL_GetPerformanceCounter();
+#endif
     }
 #else
     for (row = r.y; row < g_dirty_y1; ++row) {
@@ -537,7 +609,14 @@ void platform_video_present_if_dirty(void)
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
     SDL_RenderCopy(g_renderer, g_texture, NULL, &g_window_viewport);
+#ifdef DRALLY_VITA_DIAGNOSTICS
+    t3 = SDL_GetPerformanceCounter();
+#endif
     SDL_RenderPresent(g_renderer);
+#ifdef DRALLY_VITA_DIAGNOSTICS
+    t4 = SDL_GetPerformanceCounter();
+    diag_record_present(1, t0, t1, t2, t3, t4);
+#endif
     g_rect_dirty = 0;
     g_last_present_ms = SDL_GetTicks64();
 }

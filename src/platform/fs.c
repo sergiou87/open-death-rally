@@ -245,54 +245,115 @@ static void decrypt_bpa_name(char *name)
     }
 }
 
-void bpa_read(const char *archive_name, void *dest, const char *entry_name)
-{
-    FILE *fp;
-    unsigned char count_buf[4];
-    unsigned int count;
-    unsigned int i;
+typedef struct BpaCachedEntry {
+    char name[14];
     unsigned int offset;
+    unsigned int size;
+} BpaCachedEntry;
+
+typedef struct BpaCachedArchive {
+    char archive_name[64];
+    FILE *fp;
+    unsigned int count;
+    unsigned int last_used;
+    BpaCachedEntry entries[255];
+} BpaCachedArchive;
+
+#define BPA_CACHE_SLOTS 4
+static BpaCachedArchive g_bpa_cache[BPA_CACHE_SLOTS];
+static unsigned int g_bpa_use_clock = 0;
+
+static BpaCachedArchive *bpa_cache_get(const char *archive_name)
+{
+    int i;
+    int free_slot = -1;
+    int lru_slot = 0;
+    unsigned char header[4 + 255 * 17];
+    FILE *fp;
+    unsigned int count;
+    unsigned int offset;
+    BpaCachedArchive *slot;
+
+    if (!archive_name || !*archive_name)
+        return NULL;
+
+    for (i = 0; i < BPA_CACHE_SLOTS; ++i) {
+        if (g_bpa_cache[i].fp && stricmp(g_bpa_cache[i].archive_name, archive_name) == 0) {
+            g_bpa_cache[i].last_used = ++g_bpa_use_clock;
+            return &g_bpa_cache[i];
+        }
+        if (!g_bpa_cache[i].fp && free_slot < 0)
+            free_slot = i;
+        if (g_bpa_cache[i].last_used < g_bpa_cache[lru_slot].last_used)
+            lru_slot = i;
+    }
 
     fp = platform_fopen(archive_name, "rb");
-    if (!fp) {
+    if (!fp)
+        return NULL;
+
+    if (fread(header, 1, 4, fp) != 4) {
+        fclose(fp);
+        return NULL;
+    }
+    count = read_u32_le(header);
+    if (count > 255)
+        count = 255;
+
+    if (count > 0 && fread(header + 4, 17, count, fp) != count) {
+        fclose(fp);
+        return NULL;
+    }
+
+    slot = &g_bpa_cache[free_slot >= 0 ? free_slot : lru_slot];
+    if (slot->fp) {
+        fclose(slot->fp);
+        slot->fp = NULL;
+    }
+
+    strncpy(slot->archive_name, archive_name, sizeof(slot->archive_name) - 1);
+    slot->archive_name[sizeof(slot->archive_name) - 1] = '\0';
+    slot->fp = fp;
+    slot->count = count;
+    slot->last_used = ++g_bpa_use_clock;
+
+    offset = 4 + 255 * 17;
+    for (i = 0; i < (int)count; ++i) {
+        const unsigned char *raw = header + 4 + i * 17;
+        unsigned int size = read_u32_le(raw + 13);
+        memcpy(slot->entries[i].name, raw, 13);
+        slot->entries[i].name[13] = '\0';
+        decrypt_bpa_name(slot->entries[i].name);
+        slot->entries[i].offset = offset;
+        slot->entries[i].size = size;
+        offset += size;
+    }
+
+    return slot;
+}
+
+void bpa_read(const char *archive_name, void *dest, const char *entry_name)
+{
+    BpaCachedArchive *arc;
+    unsigned int i;
+
+    arc = bpa_cache_get(archive_name);
+    if (!arc) {
         fprintf(stderr, "bpa_read: cannot open archive '%s' (for '%s')\n",
                 archive_name ? archive_name : "(null)",
                 entry_name ? entry_name : "(null)");
         return;
     }
 
-    if (fread(count_buf, 1, 4, fp) != 4) {
-        fclose(fp);
-        return;
-    }
-    count = read_u32_le(count_buf);
-    if (count > 255)
-        count = 255;
-
-    offset = 4 + 255 * 17;
-    for (i = 0; i < count; ++i) {
-        unsigned char raw[17];
-        char name[14];
-        unsigned int size;
-
-        if (fread(raw, 1, 17, fp) != 17)
-            break;
-        memcpy(name, raw, 13);
-        name[13] = '\0';
-        decrypt_bpa_name(name);
-        size = read_u32_le(raw + 13);
-
-        if (stricmp(name, entry_name) == 0) {
-            fseek(fp, (long)offset, SEEK_SET);
-            if (dest && size > 0) {
-                (void)fread(dest, 1, size, fp);
+    for (i = 0; i < arc->count; ++i) {
+        if (stricmp(arc->entries[i].name, entry_name) == 0) {
+            if (dest && arc->entries[i].size > 0) {
+                fseek(arc->fp, (long)arc->entries[i].offset, SEEK_SET);
+                (void)fread(dest, 1, arc->entries[i].size, arc->fp);
             }
-            fclose(fp);
             return;
         }
-        offset += size;
     }
 
     fprintf(stderr, "bpa_read: entry '%s' not found in '%s'\n", entry_name, archive_name);
-    fclose(fp);
 }
