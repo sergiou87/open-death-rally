@@ -139,3 +139,37 @@ jobs:
           name: open-death-rally-${{ matrix.name }}
           path: dist/
           if-no-files-found: error
+
+  build-switch:
+    name: nintendo-switch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container:
+      image: devkitpro/devkita64:latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Switch SDL2 portlibs
+        run: |
+          dkp-pacman -Syu --noconfirm --needed switch-cmake switch-pkg-config switch-sdl2 switch-sdl2_mixer
+
+      - name: Configure & build (Nintendo Switch)
+        run: |
+          /opt/devkitpro/portlibs/switch/bin/aarch64-none-elf-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      - name: Stage NRO artifact
+        run: |
+          test -s build/open-death-rally.nro
+          mkdir -p dist
+          cp build/open-death-rally.nro dist/
+
+      - name: Upload Switch NRO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-death-rally-switch
+          path: dist/
+          if-no-files-found: error

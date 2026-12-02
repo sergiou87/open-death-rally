@@ -6,22 +6,31 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 find_package(PkgConfig QUIET)
 
-# Prefer CMake config packages (vcpkg, Switch/Vita toolchains, Linux/Windows),
-# falling back to pkg-config (Homebrew on macOS, Linux).
-find_package(SDL2 QUIET CONFIG)
-if(NOT SDL2_FOUND AND PkgConfig_FOUND)
+if(NINTENDO_SWITCH)
+    # devkitPro Switch portlibs are static; aarch64-none-elf-pkg-config resolves
+    # all transitive dependencies (libnx, EGL, audio codecs, etc.).
     pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
     add_library(SDL2::SDL2 ALIAS PkgConfig::SDL2)
-elseif(TARGET SDL2::SDL2-static AND NOT TARGET SDL2::SDL2)
-    add_library(SDL2::SDL2 ALIAS SDL2::SDL2-static)
-endif()
-
-find_package(SDL2_mixer QUIET CONFIG)
-if(NOT SDL2_mixer_FOUND AND PkgConfig_FOUND)
     pkg_check_modules(SDL2_MIXER REQUIRED IMPORTED_TARGET SDL2_mixer)
     add_library(SDL2_mixer::SDL2_mixer ALIAS PkgConfig::SDL2_MIXER)
-elseif(TARGET SDL2_mixer::SDL2_mixer-static AND NOT TARGET SDL2_mixer::SDL2_mixer)
-    add_library(SDL2_mixer::SDL2_mixer ALIAS SDL2_mixer::SDL2_mixer-static)
+else()
+    # Prefer CMake config packages (vcpkg, Linux/Windows),
+    # falling back to pkg-config (Homebrew on macOS, Linux).
+    find_package(SDL2 QUIET CONFIG)
+    if(NOT SDL2_FOUND AND PkgConfig_FOUND)
+        pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
+        add_library(SDL2::SDL2 ALIAS PkgConfig::SDL2)
+    elseif(TARGET SDL2::SDL2-static AND NOT TARGET SDL2::SDL2)
+        add_library(SDL2::SDL2 ALIAS SDL2::SDL2-static)
+    endif()
+
+    find_package(SDL2_mixer QUIET CONFIG)
+    if(NOT SDL2_mixer_FOUND AND PkgConfig_FOUND)
+        pkg_check_modules(SDL2_MIXER REQUIRED IMPORTED_TARGET SDL2_mixer)
+        add_library(SDL2_mixer::SDL2_mixer ALIAS PkgConfig::SDL2_MIXER)
+    elseif(TARGET SDL2_mixer::SDL2_mixer-static AND NOT TARGET SDL2_mixer::SDL2_mixer)
+        add_library(SDL2_mixer::SDL2_mixer ALIAS SDL2_mixer::SDL2_mixer-static)
+    endif()
 endif()
 
 # Standalone translation units in src/.
@@ -162,8 +171,8 @@ target_include_directories(open-death-rally PRIVATE
 )
 
 target_link_libraries(open-death-rally PRIVATE
-    SDL2::SDL2
     SDL2_mixer::SDL2_mixer
+    SDL2::SDL2
 )
 
 find_library(MATH_LIBRARY m)
@@ -189,5 +198,16 @@ else()
         -Wno-pointer-sign
         -Wno-unused-value
         -Wno-parentheses
+    )
+endif()
+
+if(NINTENDO_SWITCH)
+    nx_generate_nacp(open-death-rally.nacp
+        NAME "Open Death Rally"
+        AUTHOR "Open Death Rally Contributors"
+        VERSION "1.1"
+    )
+    nx_create_nro(open-death-rally
+        NACP open-death-rally.nacp
     )
 endif()

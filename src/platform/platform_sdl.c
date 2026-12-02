@@ -2,9 +2,15 @@
 #include "vga.h"
 #include <SDL.h>
 #include <stdlib.h>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 
 static int g_platform_initialized = 0;
 static int g_should_quit = 0;
+#ifdef __SWITCH__
+static int g_switch_socket_initialized = 0;
+#endif
 
 static unsigned int g_rng_state = 1;
 
@@ -24,14 +30,32 @@ int platform_init(void)
     if (g_platform_initialized)
         return 0;
 
+#ifdef __SWITCH__
+    if (!g_switch_socket_initialized && R_SUCCEEDED(socketInitializeDefault())) {
+        g_switch_socket_initialized = 1;
+    }
+#endif
+
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK | SDL_INIT_TIMER) != 0) {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
+#ifdef __SWITCH__
+        if (g_switch_socket_initialized) {
+            socketExit();
+            g_switch_socket_initialized = 0;
+        }
+#endif
         return -1;
     }
 
     platform_timer_init();
     if (platform_video_init() != 0) {
         SDL_Quit();
+#ifdef __SWITCH__
+        if (g_switch_socket_initialized) {
+            socketExit();
+            g_switch_socket_initialized = 0;
+        }
+#endif
         return -1;
     }
     platform_input_init();
@@ -52,6 +76,12 @@ void platform_shutdown(void)
     platform_video_shutdown();
     platform_timer_shutdown();
     SDL_Quit();
+#ifdef __SWITCH__
+    if (g_switch_socket_initialized) {
+        socketExit();
+        g_switch_socket_initialized = 0;
+    }
+#endif
     g_platform_initialized = 0;
 }
 

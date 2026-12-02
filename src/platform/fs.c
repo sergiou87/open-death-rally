@@ -103,8 +103,12 @@ int platform_resolve_data_path(const char *rel_path, char *out_buf, size_t out_s
     if (!rel_path || !*rel_path || !out_buf || out_size == 0)
         return 0;
 
-    /* If already an absolute POSIX path and exists (or writing), use directly. */
-    if (rel_path[0] == '/') {
+    /* If already an absolute POSIX (or Switch sdmc:/) path and exists (or writing), use directly. */
+    if (rel_path[0] == '/'
+#ifdef __SWITCH__
+        || strncmp(rel_path, "sdmc:/", 6) == 0
+#endif
+    ) {
         snprintf(out_buf, out_size, "%s", rel_path);
         return (stat(out_buf, &st) == 0) || for_write;
     }

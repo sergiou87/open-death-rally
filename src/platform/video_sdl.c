@@ -182,6 +182,18 @@ int platform_video_init(void)
 
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
 
+#ifdef __SWITCH__
+    (void)usable;
+    win_w = 1280;
+    win_h = 720;
+    g_window = SDL_CreateWindow(
+        "Open Death Rally",
+        SDL_WINDOWPOS_CENTERED,
+        SDL_WINDOWPOS_CENTERED,
+        win_w,
+        win_h,
+        SDL_WINDOW_FULLSCREEN);
+#else
     if (SDL_GetDisplayUsableBounds(0, &usable) == 0) {
         if (usable.w >= 1280 && usable.h >= 960) {
             win_w = 1280;
@@ -199,16 +211,24 @@ int platform_video_init(void)
         win_w,
         win_h,
         SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+#endif
     if (!g_window) {
         fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
         return -1;
     }
+#ifndef __SWITCH__
     SDL_SetWindowMinimumSize(g_window, 640, 480);
+#endif
 
     g_renderer = SDL_CreateRenderer(
         g_window,
         -1,
-        SDL_RENDERER_ACCELERATED);
+#ifdef __SWITCH__
+        SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
+#else
+        SDL_RENDERER_ACCELERATED
+#endif
+    );
     if (!g_renderer) {
         g_renderer = SDL_CreateRenderer(g_window, -1, SDL_RENDERER_SOFTWARE);
     }

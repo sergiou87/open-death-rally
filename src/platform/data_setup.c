@@ -164,6 +164,10 @@ static void strip_trailing_slashes(char *p)
         if (len == 3 && p[1] == ':')
             break;
 #endif
+#ifdef __SWITCH__
+        if (len == 6 && strncmp(p, "sdmc:/", 6) == 0)
+            break;
+#endif
         p[--len] = '\0';
     }
 }
@@ -187,7 +191,11 @@ static int make_absolute_path(const char *in, char *out, size_t out_size)
         return 0;
 #else
     if (realpath(in, out) == NULL) {
-        if (in[0] == '/') {
+        if (in[0] == '/'
+#ifdef __SWITCH__
+            || strncmp(in, "sdmc:/", 6) == 0
+#endif
+        ) {
             snprintf(out, out_size, "%s", in);
         } else {
             char cwd[1024];
@@ -286,11 +294,19 @@ int platform_validate_data_dir(const char *dir, char *err_buf, size_t err_size)
 static int get_config_file_path(char *out, size_t out_size)
 {
     char *pref = SDL_GetPrefPath("OpenDeathRally", "OpenDeathRally");
-    if (!pref)
-        return 0;
-    snprintf(out, out_size, "%sdata_path.cfg", pref);
-    SDL_free(pref);
+    if (pref) {
+        snprintf(out, out_size, "%sdata_path.cfg", pref);
+        SDL_free(pref);
+        return 1;
+    }
+#ifdef __SWITCH__
+    mkdir("sdmc:/switch", 0777);
+    mkdir("sdmc:/switch/open-death-rally", 0777);
+    snprintf(out, out_size, "sdmc:/switch/open-death-rally/data_path.cfg");
     return 1;
+#else
+    return 0;
+#endif
 }
 
 int platform_load_data_dir(char *out_buf, size_t out_size)
@@ -828,20 +844,30 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
         const char *home = getenv("HOME");
         if (home && is_directory(home))
             make_absolute_path(home, cur_dir, sizeof(cur_dir));
+#ifdef __SWITCH__
+        else
+            snprintf(cur_dir, sizeof(cur_dir), "sdmc:/");
+#else
         else
             snprintf(cur_dir, sizeof(cur_dir), "/");
+#endif
     }
 
     for (;;) {
         int i;
         int hx;
+        int is_root = (strcmp(cur_dir, "/") == 0
+#ifdef __SWITCH__
+                       || strcmp(cur_dir, "sdmc:/") == 0
+#endif
+        );
         if (need_reload) {
             DIR *d;
             struct dirent *ent;
             for (i = 0; i < count; ++i)
                 free(entries[i]);
             count = 0;
-            if (strcmp(cur_dir, "/") != 0)
+            if (!is_root)
                 entries[count++] = strdup("..");
             d = opendir(cur_dir);
             if (d) {
@@ -849,7 +875,10 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
                     char full[1280];
                     if (ent->d_name[0] == '.')
                         continue;
-                    snprintf(full, sizeof(full), "%s/%s", cur_dir, ent->d_name);
+                    if (is_root)
+                        snprintf(full, sizeof(full), "%s%s", cur_dir, ent->d_name);
+                    else
+                        snprintf(full, sizeof(full), "%s/%s", cur_dir, ent->d_name);
                     if (is_directory(full))
                         entries[count++] = strdup(ent->d_name);
                 }
@@ -897,14 +926,25 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
         }
 
         hx = 12;
+#ifdef __SWITCH__
+        hx = ui_draw_hotkey(hx, 464, "D-Pad", "Move");
+        hx = ui_draw_hotkey(hx, 464, "A", "Open Dir");
+        hx = ui_draw_hotkey(hx, 464, "X", "Use This Dir");
+        ui_draw_hotkey(hx, 464, "B", "Cancel");
+#else
         hx = ui_draw_hotkey(hx, 464, "Up/Down", "Move");
         hx = ui_draw_hotkey(hx, 464, "Enter", "Open Dir");
         hx = ui_draw_hotkey(hx, 464, "Space", "Use This Dir");
         ui_draw_hotkey(hx, 464, "Esc", "Cancel");
+#endif
 
         platform_video_present();
 
         while (SDL_PollEvent(&ev)) {
+            int do_open = 0;
+            int do_use = 0;
+            int do_cancel = 0;
+
             if (ev.type == SDL_QUIT) {
                 result = -2;
                 goto done;
@@ -917,33 +957,63 @@ static int run_in_window_folder_browser(const char *start_dir, char *out, size_t
             if (ev.type == SDL_KEYDOWN) {
                 SDL_Keycode sym = ev.key.keysym.sym;
                 if (sym == SDLK_ESCAPE) {
-                    result = 0;
-                    goto done;
+                    do_cancel = 1;
                 } else if (sym == SDLK_UP && sel > 0) {
                     --sel;
                 } else if (sym == SDLK_DOWN && sel + 1 < count) {
                     ++sel;
                 } else if (sym == SDLK_SPACE) {
-                    snprintf(out, out_size, "%s", cur_dir);
-                    result = 1;
-                    goto done;
+                    do_use = 1;
                 } else if ((sym == SDLK_RETURN || sym == SDLK_KP_ENTER) && count > 0) {
-                    if (strcmp(entries[sel], "..") == 0) {
-                        char *slash = strrchr(cur_dir, '/');
-                        if (slash && slash != cur_dir)
-                            *slash = '\0';
-                        else
-                            snprintf(cur_dir, sizeof(cur_dir), "/");
-                    } else {
-                        char next[1280];
-                        if (strcmp(cur_dir, "/") == 0)
-                            snprintf(next, sizeof(next), "/%s", entries[sel]);
-                        else
-                            snprintf(next, sizeof(next), "%s/%s", cur_dir, entries[sel]);
-                        snprintf(cur_dir, sizeof(cur_dir), "%s", next);
-                    }
-                    need_reload = 1;
+                    do_open = 1;
                 }
+            } else if (ev.type == SDL_CONTROLLERBUTTONDOWN) {
+                Uint8 b = ev.cbutton.button;
+                if (b == SDL_CONTROLLER_BUTTON_B) {
+                    do_cancel = 1;
+                } else if (b == SDL_CONTROLLER_BUTTON_DPAD_UP && sel > 0) {
+                    --sel;
+                } else if (b == SDL_CONTROLLER_BUTTON_DPAD_DOWN && sel + 1 < count) {
+                    ++sel;
+                } else if (b == SDL_CONTROLLER_BUTTON_X || b == SDL_CONTROLLER_BUTTON_START) {
+                    do_use = 1;
+                } else if (b == SDL_CONTROLLER_BUTTON_A && count > 0) {
+                    do_open = 1;
+                }
+            }
+
+            if (do_cancel) {
+                result = 0;
+                goto done;
+            }
+            if (do_use) {
+                snprintf(out, out_size, "%s", cur_dir);
+                result = 1;
+                goto done;
+            }
+            if (do_open) {
+                if (strcmp(entries[sel], "..") == 0) {
+                    char *slash = strrchr(cur_dir, '/');
+#ifdef __SWITCH__
+                    if (slash && slash > cur_dir + 5)
+                        *slash = '\0';
+                    else if (strncmp(cur_dir, "sdmc:/", 6) == 0)
+                        snprintf(cur_dir, sizeof(cur_dir), "sdmc:/");
+                    else
+#endif
+                    if (slash && slash != cur_dir)
+                        *slash = '\0';
+                    else
+                        snprintf(cur_dir, sizeof(cur_dir), "/");
+                } else {
+                    char next[1280];
+                    if (is_root)
+                        snprintf(next, sizeof(next), "%s%s", cur_dir, entries[sel]);
+                    else
+                        snprintf(next, sizeof(next), "%s/%s", cur_dir, entries[sel]);
+                    snprintf(cur_dir, sizeof(cur_dir), "%s", next);
+                }
+                need_reload = 1;
             }
         }
         SDL_Delay(16);
@@ -1124,10 +1194,16 @@ static int run_data_setup_screen(const char *initial_path, const char *initial_n
 
         /* Bottom DOS hotkey bar */
         hx = 12;
+#ifdef __SWITCH__
+        hx = ui_draw_hotkey(hx, 464, "D-Pad", "Move");
+        hx = ui_draw_hotkey(hx, 464, "A", "Select");
+        ui_draw_hotkey(hx, 464, "B", "Quit");
+#else
         hx = ui_draw_hotkey(hx, 464, "Tab/Arrows", "Move");
         hx = ui_draw_hotkey(hx, 464, "Enter", "Select");
         hx = ui_draw_hotkey(hx, 464, "Esc", "Quit");
         ui_draw_hotkey(hx, 464, "Drop Folder", "Load Path");
+#endif
 
         platform_video_present();
 
@@ -1294,6 +1370,22 @@ int platform_ensure_data_dir(const char *cli_data_dir)
             platform_set_data_dir(".");
         return 1;
     }
+
+#ifdef __SWITCH__
+    {
+        static const char *const k_switch_dirs[] = {
+            "sdmc:/switch/open-death-rally/data",
+            "sdmc:/switch/open-death-rally"
+        };
+        int i;
+        for (i = 0; i < (int)(sizeof(k_switch_dirs) / sizeof(k_switch_dirs[0])); ++i) {
+            if (platform_validate_data_dir(k_switch_dirs[i], err, sizeof(err))) {
+                platform_set_data_dir(k_switch_dirs[i]);
+                return 1;
+            }
+        }
+    }
+#endif
 
     return run_data_setup_screen(NULL, NULL);
 }
