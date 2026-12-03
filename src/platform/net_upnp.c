@@ -22,6 +22,9 @@ typedef SOCKET upnp_socket_t;
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
+#ifdef __SWITCH__
+#include <switch.h>
+#endif
 typedef int upnp_socket_t;
 #define UPNP_INVALID_SOCKET (-1)
 #define upnp_close_socket close
@@ -728,6 +731,22 @@ static int upnp_discover_igd(char *out_ctrl_host, size_t out_ctrl_host_sz,
     mcast_addr.sin_family = AF_INET;
     mcast_addr.sin_addr.s_addr = inet_addr(UPNP_SSDP_ADDR);
     mcast_addr.sin_port = htons(UPNP_SSDP_PORT);
+
+#ifdef __SWITCH__
+    {
+        u32 ip = 0, mask = 0, gw = 0, dns1 = 0, dns2 = 0;
+        if (R_SUCCEEDED(nifmInitialize(NifmServiceType_User))) {
+            if (R_SUCCEEDED(nifmGetCurrentIpConfigInfo(&ip, &mask, &gw, &dns1, &dns2)) &&
+                ip != 0) {
+                struct in_addr mif;
+                mif.s_addr = (in_addr_t)ip;
+                (void)setsockopt(s, IPPROTO_IP, IP_MULTICAST_IF,
+                                 (const char *)&mif, sizeof(mif));
+            }
+            nifmExit();
+        }
+    }
+#endif
 
     for (i = 0; i < (int)(sizeof(k_targets) / sizeof(k_targets[0])); ++i) {
         char req[256];

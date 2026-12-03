@@ -28,6 +28,14 @@ typedef SOCKET net_socket_t;
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
+#ifdef __SWITCH__
+#include <switch.h>
+#elif defined(__vita__)
+#include <psp2/net/netctl.h>
+#else
+#include <ifaddrs.h>
+#include <net/if.h>
+#endif
 typedef int net_socket_t;
 #define NET_INVALID_SOCKET (-1)
 #define net_close_socket close
@@ -68,6 +76,7 @@ typedef int net_socket_t;
 #define DR_DISC_PKT_SIZE 17
 #define DR_DISC_PROBE 1
 #define DR_DISC_REPLY 2
+#define DR_DISC_MCAST_ADDR "239.255.77.77"
 #define DR_DISC_INTERVAL_MS 250ULL
 #define DR_UDP_INUSE_INTERVAL_MS 250ULL
 
@@ -412,6 +421,90 @@ static void send_disc_probe(uint64_t now_ms)
     memset(&dst, 0, sizeof(dst));
     dst.sin_family = AF_INET;
     dst.sin_port = htons(g_udp_port);
+
+    /* Directed subnet broadcast (required on Nintendo Switch / multi-NIC hosts
+     * where 255.255.255.255 is dropped or sent out the wrong interface). */
+#ifdef __SWITCH__
+    {
+        u32 ip = 0, mask = 0, gw = 0, dns1 = 0, dns2 = 0;
+        if (R_SUCCEEDED(nifmInitialize(NifmServiceType_User))) {
+            if (R_SUCCEEDED(nifmGetCurrentIpConfigInfo(&ip, &mask, &gw, &dns1, &dns2)) &&
+                ip != 0 && mask != 0) {
+                struct in_addr mif;
+                dst.sin_addr.s_addr = (in_addr_t)((ip & mask) | ~mask);
+                (void)sendto(g_disc_sock, (const char *)pkt, DR_DISC_PKT_SIZE, 0,
+                             (const struct sockaddr *)&dst, sizeof(dst));
+                mif.s_addr = (in_addr_t)ip;
+                (void)setsockopt(g_disc_sock, IPPROTO_IP, IP_MULTICAST_IF,
+                                 (const char *)&mif, sizeof(mif));
+            }
+            nifmExit();
+        }
+    }
+#elif defined(__vita__)
+    {
+        SceNetCtlInfo ip_info, mask_info;
+        if (sceNetCtlInetGetInfo(SCE_NETCTL_INFO_GET_IP_ADDRESS, &ip_info) >= 0 &&
+            sceNetCtlInetGetInfo(SCE_NETCTL_INFO_GET_NETMASK, &mask_info) >= 0) {
+            in_addr_t ip = inet_addr(ip_info.ip_address);
+            in_addr_t mask = inet_addr(mask_info.netmask);
+            if (ip != INADDR_NONE && mask != INADDR_NONE && mask != 0) {
+                dst.sin_addr.s_addr = (ip & mask) | ~mask;
+                (void)sendto(g_disc_sock, (const char *)pkt, DR_DISC_PKT_SIZE, 0,
+                             (const struct sockaddr *)&dst, sizeof(dst));
+            }
+        }
+    }
+#elif defined(_WIN32)
+    {
+        INTERFACE_INFO ifaces[16];
+        DWORD bytes = 0;
+        if (WSAIoctl(g_disc_sock, SIO_GET_INTERFACE_LIST, NULL, 0,
+                     ifaces, sizeof(ifaces), &bytes, NULL, NULL) == 0) {
+            DWORD count = bytes / sizeof(INTERFACE_INFO);
+            DWORD idx;
+            for (idx = 0; idx < count; ++idx) {
+                u_long flags = ifaces[idx].iiFlags;
+                if ((flags & IFF_UP) && (flags & IFF_BROADCAST) && !(flags & IFF_LOOPBACK)) {
+                    u_long ip = ifaces[idx].iiAddress.AddressIn.sin_addr.s_addr;
+                    u_long mask = ifaces[idx].iiNetmask.AddressIn.sin_addr.s_addr;
+                    if (ip != 0 && mask != 0) {
+                        dst.sin_addr.s_addr = (ip & mask) | ~mask;
+                        (void)sendto(g_disc_sock, (const char *)pkt, DR_DISC_PKT_SIZE, 0,
+                                     (const struct sockaddr *)&dst, sizeof(dst));
+                    }
+                }
+            }
+        }
+    }
+#else
+    {
+        struct ifaddrs *ifaddr = NULL;
+        if (getifaddrs(&ifaddr) == 0 && ifaddr) {
+            struct ifaddrs *ifa;
+            for (ifa = ifaddr; ifa != NULL; ifa = ifa->ifa_next) {
+                if (!ifa->ifa_addr || ifa->ifa_addr->sa_family != AF_INET)
+                    continue;
+                if (!(ifa->ifa_flags & IFF_UP) || !(ifa->ifa_flags & IFF_BROADCAST) ||
+                    (ifa->ifa_flags & IFF_LOOPBACK))
+                    continue;
+                if (ifa->ifa_broadaddr && ifa->ifa_broadaddr->sa_family == AF_INET) {
+                    dst.sin_addr = ((struct sockaddr_in *)ifa->ifa_broadaddr)->sin_addr;
+                    (void)sendto(g_disc_sock, (const char *)pkt, DR_DISC_PKT_SIZE, 0,
+                                 (const struct sockaddr *)&dst, sizeof(dst));
+                }
+            }
+            freeifaddrs(ifaddr);
+        }
+    }
+#endif
+
+    /* UDP multicast discovery fallback */
+    dst.sin_addr.s_addr = inet_addr(DR_DISC_MCAST_ADDR);
+    (void)sendto(g_disc_sock, (const char *)pkt, DR_DISC_PKT_SIZE, 0,
+                 (const struct sockaddr *)&dst, sizeof(dst));
+
+    /* Limited broadcast fallback */
     dst.sin_addr.s_addr = htonl(INADDR_BROADCAST);
     (void)sendto(g_disc_sock, (const char *)pkt, DR_DISC_PKT_SIZE, 0,
                  (const struct sockaddr *)&dst, sizeof(dst));
@@ -775,6 +868,27 @@ static int open_discovery_socket(int bind_fixed_port, unsigned short port)
         !socket_set_nonblocking(s)) {
         net_close_socket(s);
         return 0;
+    }
+
+    if (bind_fixed_port) {
+        struct ip_mreq mreq;
+        memset(&mreq, 0, sizeof(mreq));
+        mreq.imr_multiaddr.s_addr = inet_addr(DR_DISC_MCAST_ADDR);
+        mreq.imr_interface.s_addr = htonl(INADDR_ANY);
+#ifdef __SWITCH__
+        {
+            u32 ip = 0, mask = 0, gw = 0, dns1 = 0, dns2 = 0;
+            if (R_SUCCEEDED(nifmInitialize(NifmServiceType_User))) {
+                if (R_SUCCEEDED(nifmGetCurrentIpConfigInfo(&ip, &mask, &gw, &dns1, &dns2)) &&
+                    ip != 0) {
+                    mreq.imr_interface.s_addr = (in_addr_t)ip;
+                }
+                nifmExit();
+            }
+        }
+#endif
+        (void)setsockopt(s, IPPROTO_IP, IP_ADD_MEMBERSHIP,
+                         (const char *)&mreq, sizeof(mreq));
     }
 
     g_disc_sock = s;
