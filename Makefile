@@ -1,4 +1,4 @@
-.PHONY: build-switch run-switch build-vita build-vita-diag run-vita send-vita vpksend-vita vita-log
+.PHONY: build-switch run-switch build-vita build-vita-diag run-vita send-vita vpksend-vita vita-log build-psp
 
 build-switch:
 	bash scripts/dev/build-switch.sh
@@ -39,3 +39,6 @@ vpksend-vita:
 
 vita-log:
 	python3 scripts/dev/vita-log.py
+
+build-psp:
+	bash scripts/dev/build-psp.sh
