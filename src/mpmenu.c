@@ -307,9 +307,14 @@ void leave_multiplayer_menu(int announce)
 
 static void abort_active_game(void)
 {
-    int confirm = 0;
-    confirm_menu_action(150, 210, 0, &confirm);
-    if (!confirm)
+    int confirm = 1;
+    unsigned char answer;
+
+    draw_menu_section(2, 0);
+    draw_menu_box(170, 220, 300, 80, 1);
+    draw_bitmap_text(small_font_white, notice_font_widths, "Abort current game?", 0x23ada);
+    answer = confirm_menu_action(180, 258, 1, &confirm);
+    if (!confirm || !answer)
         return;
 
     strcpy(menu_text[21], "-- ");
