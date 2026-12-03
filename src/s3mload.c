@@ -71,14 +71,19 @@ void load_s3m_instrument(int activate, const unsigned char *module, unsigned off
     append_sample_storage(start, end, loop_start, loop_end, flags);
 }
 
+static unsigned read_le16_unaligned(const unsigned char *p)
+{
+    return (unsigned)p[0] | ((unsigned)p[1] << 8);
+}
+
 int load_s3m_instruments(int activate, struct S3mHeader *header, unsigned file_size)
 {
     int instrument_count;
     unsigned char *limit = (unsigned char *)header + file_size - 1;
     unsigned char *last_pattern = (unsigned char *)header;
     unsigned char *orders;
-    unsigned short *instruments;
-    unsigned short *patterns;
+    const unsigned char *instruments;
+    const unsigned char *patterns;
     unsigned char *data;
     int channel_count = 0;
     int index;
@@ -101,27 +106,27 @@ int load_s3m_instruments(int activate, struct S3mHeader *header, unsigned file_s
         s3m_instrument_rates = allocate_driver_pool(instrument_count * 4 + 4);
         s3m_orders = header->orders;
         s3m_patterns = allocate_driver_pool(s3m_pattern_count * sizeof(*s3m_patterns));
-        instruments = (unsigned short *)(s3m_orders + s3m_order_count);
-        patterns = instruments + instrument_count;
+        instruments = s3m_orders + s3m_order_count;
+        patterns = instruments + instrument_count * 2;
         for (index = 0; index < s3m_pattern_count; ++index) {
-            s3m_patterns[index] = (unsigned char *)header + (((unsigned)patterns[index] << 4) + 2);
+            s3m_patterns[index] = (unsigned char *)header + ((read_le16_unaligned(patterns + index * 2) << 4) + 2);
             if (last_pattern < s3m_patterns[index])
                 last_pattern = s3m_patterns[index];
         }
     } else {
         instrument_count = header->instrument_count;
-        instruments = (unsigned short *)(orders + header->order_count);
+        instruments = orders + header->order_count;
     }
 
     for (index = 0; index < instrument_count; ++index) {
         const struct S3mInstrument *instrument =
-            (const struct S3mInstrument *)((unsigned char *)header + ((unsigned)instruments[index] << 4));
+            (const struct S3mInstrument *)((unsigned char *)header + (read_le16_unaligned(instruments + index * 2) << 4));
         data = (unsigned char *)header + ((unsigned)instrument->segment << 4);
         if (data < limit && data > last_pattern)
             limit = data;
     }
     for (index = 0; index < instrument_count; ++index)
-        load_s3m_instrument(activate, (unsigned char *)header, (unsigned)instruments[index] << 4, index);
+        load_s3m_instrument(activate, (unsigned char *)header, read_le16_unaligned(instruments + index * 2) << 4, index);
     heap_resize(header, limit - (unsigned char *)header);
     if (activate) {
         finish_driver_pool();

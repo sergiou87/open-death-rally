@@ -69,13 +69,17 @@ void decode_delta_samples(void *buffer, int length, unsigned char wide)
             samples[i] = total ^ 0x80;
         }
     } else {
-        unsigned short *samples = buffer;
+        /* 16-bit XM samples in GEN-EFE.CMF / ENDANI0E.CMF start at odd byte offsets;
+           read/write bytewise to avoid unaligned halfword traps on MIPS (PSP). */
+        unsigned char *bytes = (unsigned char *)buffer;
         unsigned short total;
         unsigned short value;
         for (total = 0, i = 0; i < length / 2; ++i) {
-            value = samples[i] + total;
+            unsigned short delta = (unsigned short)(bytes[i * 2] | ((unsigned short)bytes[i * 2 + 1] << 8));
+            value = (unsigned short)(delta + total);
             total = value;
-            samples[i] = value;
+            bytes[i * 2] = (unsigned char)(value & 0xff);
+            bytes[i * 2 + 1] = (unsigned char)(value >> 8);
         }
     }
 }
