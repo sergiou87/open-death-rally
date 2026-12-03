@@ -330,9 +330,15 @@ void draw_race_hud(void)
     display_orders[1] = network_race_cars[display_racers[1]].race_position;
     display_orders[2] = network_race_cars[display_racers[2]].race_position;
     display_orders[3] = network_race_cars[display_racers[3]].race_position;
-    k = (int)(network_race_cars[current_racer].speed / race_cars[current_racer].max_speed * 162.0) + 1;
+    if (race_cars[current_racer].max_speed > 0.01f) {
+        k = (int)(network_race_cars[current_racer].speed / race_cars[current_racer].max_speed * 162.0) + 1;
+    } else {
+        k = 1;
+    }
     if (k < 1)
         k = 1;
+    if (k > 162)
+        k = 162;
     for (i = k; i < 162; ++i) {
         sy = lamp_offset_y[i];
         sx = lamp_offset_x[i];

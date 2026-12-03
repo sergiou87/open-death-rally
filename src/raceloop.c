@@ -719,7 +719,9 @@ void run_race(int player_index, int car_count)
                 stop_mixer_channel(1);
                 stop_mixer_channel(6);
             }
-            ratio = network_race_cars[current_racer].speed / race_cars[current_racer].max_speed;
+            ratio = (race_cars[current_racer].max_speed > 0.01f)
+                ? (network_race_cars[current_racer].speed / race_cars[current_racer].max_speed)
+                : 0.0f;
             if (ratio < 0.0f)
                 abs_ratio = -ratio;
             else

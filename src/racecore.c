@@ -2147,7 +2147,9 @@ void update_car_sounds_unused(void)
             if (race_cars[network_racer].damage <= 0 ||
                 network_race_cars[network_racer].finished != 0)
                 stop_mixer_channel((unsigned char)(network_racer + 1));
-            ratio = network_race_cars[network_racer].speed / race_cars[network_racer].max_speed;
+            ratio = (race_cars[network_racer].max_speed > 0.01f)
+                ? (network_race_cars[network_racer].speed / race_cars[network_racer].max_speed)
+                : 0.0f;
             if (ratio < 0.0f) abs_ratio = -ratio; else abs_ratio = ratio;
             engine_sound_pitch = (int)((network_race_cars[network_racer].engine_pitch_scale * 5) * abs_ratio +
                                     (network_race_cars[network_racer].engine_pitch_base + 0x28000));
