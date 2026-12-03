@@ -148,10 +148,14 @@ void wait_vertical_retrace(void)
 
 void wait_display_blank_intervals(int count)
 {
-    int i;
-    for (i = 0; i < count; ++i) {
-        wait_vertical_retrace();
-    }
+    /* Original VGA port 0x3DA bit 0 waits for horizontal blanking intervals
+     * (~31.7 us each, ~32 per ms), NOT vertical retraces. Calling
+     * wait_vertical_retrace() here slept ~16.7 ms per interval and triggered
+     * platform_video_present() inside receive_network_race_inputs(), stalling
+     * multiplayer simulation while keeping the FPS counter pinned at 60 FPS. */
+    if (count <= 0)
+        return;
+    SDL_Delay((Uint32)(count > 30 ? count / 30 : 1));
 }
 
 void program_pit(int rate, int vsync)
