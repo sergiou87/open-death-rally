@@ -11,6 +11,11 @@
 #include <psp2/common_dialog.h>
 #include <psp2/ime_dialog.h>
 #endif
+#ifdef __PSP__
+#include <pspdisplay.h>
+#include <pspgu.h>
+#include <psputility.h>
+#endif
 
 unsigned char keyboard_state[256];
 unsigned char joystick_state[13] = { 0 };
@@ -1091,6 +1096,129 @@ int platform_prompt_text(const char *title, char *out_buf, int max_len,
         out_buf[out_pos] = '\0';
         return 1;
     }
+    return 0;
+#elif defined(__PSP__)
+    (void)allowed;
+    static unsigned int __attribute__((aligned(16))) osk_gu_list[256];
+    static unsigned short desc_utf16[64];
+    static unsigned short intext_utf16[64];
+    static unsigned short outtext_utf16[64];
+    SceUtilityOskData data;
+    SceUtilityOskParams params;
+    const char *prompt_title = (title && title[0]) ? title : "Enter text";
+    int i, out_pos, done = 0;
+
+    if (!out_buf || max_len <= 0)
+        return -1;
+    if (max_len > 63)
+        max_len = 63;
+
+    memset(desc_utf16, 0, sizeof(desc_utf16));
+    memset(intext_utf16, 0, sizeof(intext_utf16));
+    memset(outtext_utf16, 0, sizeof(outtext_utf16));
+
+    for (i = 0; prompt_title[i] && i < 63; ++i)
+        desc_utf16[i] = (unsigned short)(unsigned char)prompt_title[i];
+
+    for (i = 0; out_buf[i] && i < max_len; ++i) {
+        unsigned char c = (unsigned char)out_buf[i];
+        if (c >= 'a' && c <= 'z')
+            c = (unsigned char)(c - 32);
+        intext_utf16[i] = (unsigned short)c;
+    }
+
+    memset(&data, 0, sizeof(data));
+    data.language = PSP_UTILITY_OSK_LANGUAGE_DEFAULT;
+    data.lines = 1;
+    data.unk_24 = 1;
+    data.inputtype = PSP_UTILITY_OSK_INPUTTYPE_LATIN_UPPERCASE |
+                     PSP_UTILITY_OSK_INPUTTYPE_LATIN_LOWERCASE |
+                     PSP_UTILITY_OSK_INPUTTYPE_LATIN_DIGIT |
+                     PSP_UTILITY_OSK_INPUTTYPE_LATIN_SYMBOL;
+    data.desc = desc_utf16;
+    data.intext = intext_utf16;
+    data.outtextlength = max_len + 1;
+    data.outtextlimit = max_len;
+    data.outtext = outtext_utf16;
+
+    memset(&params, 0, sizeof(params));
+    params.base.size = sizeof(params);
+    sceUtilityGetSystemParamInt(PSP_SYSTEMPARAM_ID_INT_LANGUAGE, &params.base.language);
+    sceUtilityGetSystemParamInt(PSP_SYSTEMPARAM_ID_INT_BUTTON_SWAP, &params.base.buttonSwap);
+    params.base.graphicsThread = 17;
+    params.base.accessThread = 19;
+    params.base.fontThread = 18;
+    params.base.soundThread = 16;
+    params.datacount = 1;
+    params.data = &data;
+
+    if (sceUtilityOskInitStart(&params) < 0)
+        return -1;
+
+    while (!done) {
+        sceGuStart(GU_DIRECT, osk_gu_list);
+        sceGuClearColor(0xff000000);
+        sceGuClear(GU_COLOR_BUFFER_BIT);
+        sceGuFinish();
+        sceGuSync(0, 0);
+
+        switch (sceUtilityOskGetStatus()) {
+        case PSP_UTILITY_DIALOG_VISIBLE:
+            sceUtilityOskUpdate(1);
+            break;
+        case PSP_UTILITY_DIALOG_QUIT:
+            sceUtilityOskShutdownStart();
+            break;
+        case PSP_UTILITY_DIALOG_NONE:
+            done = 1;
+            break;
+        default:
+            break;
+        }
+
+        sceDisplayWaitVblankStart();
+        sceGuSwapBuffers();
+    }
+
+    /* Restore GU state expected by SDL2's PSP renderer after utility dialog. */
+    sceGuStart(GU_DIRECT, osk_gu_list);
+    sceGuOffset(2048 - (480 / 2), 2048 - (272 / 2));
+    sceGuViewport(2048, 2048, 480, 272);
+    sceGuDisable(GU_DEPTH_TEST);
+    sceGuDisable(GU_CULL_FACE);
+    sceGuDisable(GU_LIGHTING);
+    sceGuDisable(GU_ALPHA_TEST);
+    sceGuDisable(GU_BLEND);
+    sceGuDisable(GU_STENCIL_TEST);
+    sceGuDisable(GU_FOG);
+    sceGuScissor(0, 0, 480, 272);
+    sceGuEnable(GU_SCISSOR_TEST);
+    sceGuColor(0xffffffff);
+    sceGuShadeModel(GU_SMOOTH);
+    sceGuFinish();
+    sceGuSync(0, 0);
+
+    /* Drain any button/key presses from closing the dialog. */
+    platform_pump_events();
+    memset((void *)keyboard_state, 0, sizeof(keyboard_state));
+    memset(g_sdl_key_down, 0, sizeof(g_sdl_key_down));
+    memset(g_btn_down, 0, sizeof(g_btn_down));
+    memset(g_btn_pressed, 0, sizeof(g_btn_pressed));
+    key_latch_clear();
+    platform_video_present();
+
+    if (data.result == PSP_UTILITY_OSK_RESULT_CHANGED) {
+        out_pos = 0;
+        for (i = 0; outtext_utf16[i] && out_pos < max_len; ++i) {
+            unsigned short wc = outtext_utf16[i];
+            if (wc >= 0x20 && wc <= 0x7E)
+                out_buf[out_pos++] = (char)wc;
+        }
+        out_buf[out_pos] = '\0';
+        return 1;
+    }
+    if (data.result == PSP_UTILITY_OSK_RESULT_UNCHANGED)
+        return 1;
     return 0;
 #else
     (void)title;
