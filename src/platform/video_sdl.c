@@ -26,10 +26,16 @@ static int g_tex_index = 0;
 static uint16_t *g_rgb565_buffer = NULL;
 static uint16_t g_rgb565_lut[256];
 #elif defined(__PSP__)
-/* PSP GU caps texture dimensions at 512x512; split modes wider than 512
- * (i.e. 640x480 menus) into two 320x480 BGR565 halves. */
-static SDL_Texture *g_psp_textures[2] = { NULL, NULL };
-static int g_psp_split = 0;
+#include <malloc.h>
+/* PSP LCD is 480x272 and free VRAM (~960 KB) only fits one 512x512 BGR565
+ * texture (512 KB). For modes wider than 512 (640x480 menus), downscale into
+ * a single VRAM-resident 480x272 texture during the LUT pass so menus upload
+ * ~3x fewer pixels in one pass and stay at 60 FPS. */
+static SDL_Texture *g_psp_texture = NULL;
+static int g_psp_downscale = 0;
+static SDL_Rect g_psp_vis_rect = { 0, 0, 480, 272 };
+static uint16_t g_psp_x_map[480];
+static uint16_t g_psp_y_map[272];
 static uint16_t *g_bgr565_buffer = NULL;
 static uint16_t g_bgr565_lut[256];
 #else
@@ -139,6 +145,46 @@ static unsigned char dac6_to_8(unsigned char v)
 }
 #endif
 
+#ifdef __PSP__
+static void psp_update_downscale_maps(void)
+{
+    int x0, y0, x1, y1, vis_w, vis_h, i;
+
+    if (!g_psp_downscale || g_window_viewport.w <= 0 || g_window_viewport.h <= 0)
+        return;
+
+    x0 = g_window_viewport.x < 0 ? 0 : g_window_viewport.x;
+    y0 = g_window_viewport.y < 0 ? 0 : g_window_viewport.y;
+    x1 = g_window_viewport.x + g_window_viewport.w;
+    y1 = g_window_viewport.y + g_window_viewport.h;
+    if (x1 > 480) x1 = 480;
+    if (y1 > 272) y1 = 272;
+    vis_w = x1 - x0;
+    vis_h = y1 - y0;
+    if (vis_w <= 0 || vis_h <= 0)
+        return;
+
+    g_psp_vis_rect.x = x0;
+    g_psp_vis_rect.y = y0;
+    g_psp_vis_rect.w = vis_w;
+    g_psp_vis_rect.h = vis_h;
+
+    for (i = 0; i < vis_w; ++i) {
+        int sx = ((x0 + i - g_window_viewport.x) * g_mode_width) / g_window_viewport.w;
+        if (sx < 0) sx = 0;
+        if (sx >= g_mode_width) sx = g_mode_width - 1;
+        g_psp_x_map[i] = (uint16_t)sx;
+    }
+    for (i = 0; i < vis_h; ++i) {
+        int sy = ((y0 + i - g_window_viewport.y) * g_mode_height) / g_window_viewport.h;
+        if (sy < 0) sy = 0;
+        if (sy >= g_mode_height) sy = g_mode_height - 1;
+        g_psp_y_map[i] = (uint16_t)sy;
+    }
+    g_full_dirty = 1;
+}
+#endif
+
 void platform_video_update_viewport(void)
 {
     int out_w = 0;
@@ -159,6 +205,9 @@ void platform_video_update_viewport(void)
         g_window_viewport.y = 0;
         g_window_viewport.w = out_w;
         g_window_viewport.h = out_h;
+#ifdef __PSP__
+        psp_update_downscale_maps();
+#endif
         return;
     }
 
@@ -171,6 +220,9 @@ void platform_video_update_viewport(void)
             g_window_viewport.h = g_mode_height * factor;
             g_window_viewport.x = (out_w - g_window_viewport.w) / 2;
             g_window_viewport.y = (out_h - g_window_viewport.h) / 2;
+#ifdef __PSP__
+            psp_update_downscale_maps();
+#endif
             return;
         }
     }
@@ -200,6 +252,9 @@ void platform_video_update_viewport(void)
         g_window_viewport.x = (out_w - g_window_viewport.w) / 2;
         g_window_viewport.y = 0;
     }
+#ifdef __PSP__
+    psp_update_downscale_maps();
+#endif
 }
 
 PlatformScalingMode platform_video_get_scaling_mode(void)
@@ -693,41 +748,30 @@ static void recreate_texture(int width, int height)
     g_tex_index = 0;
     g_texture = g_textures[0];
 #elif defined(__PSP__)
-    if (g_psp_textures[0]) {
-        SDL_DestroyTexture(g_psp_textures[0]);
-        g_psp_textures[0] = NULL;
-    }
-    if (g_psp_textures[1]) {
-        SDL_DestroyTexture(g_psp_textures[1]);
-        g_psp_textures[1] = NULL;
+    if (g_psp_texture) {
+        SDL_DestroyTexture(g_psp_texture);
+        g_psp_texture = NULL;
     }
     g_mode_width = width;
     g_mode_height = height;
     if (width > 512) {
-        int half_w = width / 2;
-        g_psp_split = 1;
-        g_psp_textures[0] = SDL_CreateTexture(
+        g_psp_downscale = 1;
+        g_psp_texture = SDL_CreateTexture(
             g_renderer,
             SDL_PIXELFORMAT_BGR565,
             SDL_TEXTUREACCESS_STREAMING,
-            half_w,
-            height);
-        g_psp_textures[1] = SDL_CreateTexture(
-            g_renderer,
-            SDL_PIXELFORMAT_BGR565,
-            SDL_TEXTUREACCESS_STREAMING,
-            width - half_w,
-            height);
+            480,
+            272);
     } else {
-        g_psp_split = 0;
-        g_psp_textures[0] = SDL_CreateTexture(
+        g_psp_downscale = 0;
+        g_psp_texture = SDL_CreateTexture(
             g_renderer,
             SDL_PIXELFORMAT_BGR565,
             SDL_TEXTUREACCESS_STREAMING,
             width,
             height);
     }
-    g_texture = g_psp_textures[0];
+    g_texture = g_psp_texture;
 #else
     if (g_texture) {
         SDL_DestroyTexture(g_texture);
@@ -768,9 +812,10 @@ int platform_video_init(void)
     }
 #elif defined(__PSP__)
     if (!g_bgr565_buffer) {
-        g_bgr565_buffer = (uint16_t *)calloc(640 * 480, sizeof(uint16_t));
+        g_bgr565_buffer = (uint16_t *)memalign(64, 480 * 272 * sizeof(uint16_t));
         if (!g_bgr565_buffer)
             return -1;
+        memset(g_bgr565_buffer, 0, 480 * 272 * sizeof(uint16_t));
     }
 #else
     if (!g_rgba_buffer) {
@@ -898,15 +943,11 @@ void platform_video_shutdown(void)
     }
     g_texture = NULL;
 #elif defined(__PSP__)
-    if (g_psp_textures[0]) {
-        SDL_DestroyTexture(g_psp_textures[0]);
-        g_psp_textures[0] = NULL;
+    if (g_psp_texture) {
+        SDL_DestroyTexture(g_psp_texture);
+        g_psp_texture = NULL;
     }
-    if (g_psp_textures[1]) {
-        SDL_DestroyTexture(g_psp_textures[1]);
-        g_psp_textures[1] = NULL;
-    }
-    g_psp_split = 0;
+    g_psp_downscale = 0;
     g_texture = NULL;
 #else
     if (g_texture) {
@@ -1071,38 +1112,54 @@ void platform_video_present(void)
     t2 = SDL_GetPerformanceCounter();
 #endif
 #elif defined(__PSP__)
-    int count;
-    const uint32_t *src32;
-    uint32_t *dst32;
     const uint16_t *lut = g_bgr565_lut;
 
-    if (!g_renderer || !g_psp_textures[0] || (g_psp_split && !g_psp_textures[1]) ||
-        !sdl_vga_framebuffer || !g_bgr565_buffer)
+    if (!g_renderer || !g_psp_texture || !sdl_vga_framebuffer || !g_bgr565_buffer)
         return;
 
     rebuild_rgba_lut_if_needed();
 
-    count = (g_mode_width * g_mode_height) >> 2;
-    src32 = (const uint32_t *)sdl_vga_framebuffer;
-    dst32 = (uint32_t *)g_bgr565_buffer;
-    while (count--) {
-        uint32_t idx = *src32++;
-        uint32_t p0 = lut[idx & 0xffu];
-        uint32_t p1 = lut[(idx >> 8) & 0xffu];
-        uint32_t p2 = lut[(idx >> 16) & 0xffu];
-        uint32_t p3 = lut[idx >> 24];
-        dst32[0] = p0 | (p1 << 16);
-        dst32[1] = p2 | (p3 << 16);
-        dst32 += 2;
-    }
+    if (g_psp_downscale) {
+        int vis_w = g_psp_vis_rect.w;
+        int vis_h = g_psp_vis_rect.h;
+        int stride_px = (vis_w + 3) & ~3;
+        int y, x;
+        SDL_Rect sr = { 0, 0, vis_w, vis_h };
 
-    if (g_psp_split) {
-        int half_w = g_mode_width / 2;
-        int pitch = g_mode_width * (int)sizeof(uint16_t);
-        SDL_UpdateTexture(g_psp_textures[0], NULL, g_bgr565_buffer, pitch);
-        SDL_UpdateTexture(g_psp_textures[1], NULL, g_bgr565_buffer + half_w, pitch);
+        for (y = 0; y < vis_h; ++y) {
+            const unsigned char *src_row = sdl_vga_framebuffer + (size_t)g_psp_y_map[y] * (size_t)g_mode_width;
+            uint16_t *dst_row = g_bgr565_buffer + (size_t)y * (size_t)stride_px;
+            uint32_t *dst32 = (uint32_t *)dst_row;
+            const uint16_t *xmap = g_psp_x_map;
+            for (x = 0; x + 3 < vis_w; x += 4) {
+                uint32_t p0 = lut[src_row[xmap[x]]];
+                uint32_t p1 = lut[src_row[xmap[x + 1]]];
+                uint32_t p2 = lut[src_row[xmap[x + 2]]];
+                uint32_t p3 = lut[src_row[xmap[x + 3]]];
+                dst32[0] = p0 | (p1 << 16);
+                dst32[1] = p2 | (p3 << 16);
+                dst32 += 2;
+            }
+            for (; x < vis_w; ++x) {
+                dst_row[x] = lut[src_row[xmap[x]]];
+            }
+        }
+        SDL_UpdateTexture(g_psp_texture, &sr, g_bgr565_buffer, stride_px * (int)sizeof(uint16_t));
     } else {
-        SDL_UpdateTexture(g_psp_textures[0], NULL, g_bgr565_buffer, g_mode_width * (int)sizeof(uint16_t));
+        int count = (g_mode_width * g_mode_height) >> 2;
+        const uint32_t *src32 = (const uint32_t *)sdl_vga_framebuffer;
+        uint32_t *dst32 = (uint32_t *)g_bgr565_buffer;
+        while (count--) {
+            uint32_t idx = *src32++;
+            uint32_t p0 = lut[idx & 0xffu];
+            uint32_t p1 = lut[(idx >> 8) & 0xffu];
+            uint32_t p2 = lut[(idx >> 16) & 0xffu];
+            uint32_t p3 = lut[idx >> 24];
+            dst32[0] = p0 | (p1 << 16);
+            dst32[1] = p2 | (p3 << 16);
+            dst32 += 2;
+        }
+        SDL_UpdateTexture(g_psp_texture, NULL, g_bgr565_buffer, g_mode_width * (int)sizeof(uint16_t));
     }
 #else
     int count;
@@ -1126,14 +1183,11 @@ void platform_video_present(void)
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
 #ifdef __PSP__
-    if (g_psp_split) {
-        int left_w = g_window_viewport.w / 2;
-        SDL_Rect dst_left = { g_window_viewport.x, g_window_viewport.y, left_w, g_window_viewport.h };
-        SDL_Rect dst_right = { g_window_viewport.x + left_w, g_window_viewport.y, g_window_viewport.w - left_w, g_window_viewport.h };
-        SDL_RenderCopy(g_renderer, g_psp_textures[0], NULL, &dst_left);
-        SDL_RenderCopy(g_renderer, g_psp_textures[1], NULL, &dst_right);
+    if (g_psp_downscale) {
+        SDL_Rect sr = { 0, 0, g_psp_vis_rect.w, g_psp_vis_rect.h };
+        SDL_RenderCopy(g_renderer, g_psp_texture, &sr, &g_psp_vis_rect);
     } else {
-        SDL_RenderCopy(g_renderer, g_psp_textures[0], NULL, &g_window_viewport);
+        SDL_RenderCopy(g_renderer, g_psp_texture, NULL, &g_window_viewport);
     }
 #else
     SDL_RenderCopy(g_renderer, g_texture, NULL, &g_window_viewport);
@@ -1164,8 +1218,7 @@ void platform_video_present_if_dirty(void)
     if (!g_renderer || !g_texture || !sdl_vga_framebuffer || !g_rgb565_buffer)
         return;
 #elif defined(__PSP__)
-    if (!g_renderer || !g_psp_textures[0] || (g_psp_split && !g_psp_textures[1]) ||
-        !sdl_vga_framebuffer || !g_bgr565_buffer)
+    if (!g_renderer || !g_psp_texture || !sdl_vga_framebuffer || !g_bgr565_buffer)
         return;
 #else
     if (!g_renderer || !g_texture || !sdl_vga_framebuffer || !g_rgba_buffer)
@@ -1218,7 +1271,29 @@ void platform_video_present_if_dirty(void)
 #endif
     }
 #elif defined(__PSP__)
-    {
+    if (g_psp_downscale) {
+        int vis_w = g_psp_vis_rect.w;
+        int vis_h = g_psp_vis_rect.h;
+        int stride_px = (vis_w + 3) & ~3;
+        int dx0 = 0, dx1 = vis_w, dy0 = 0, dy1 = vis_h;
+        while (dx0 < vis_w && (int)g_psp_x_map[dx0] < r.x) ++dx0;
+        while (dx1 > dx0 && (int)g_psp_x_map[dx1 - 1] >= g_dirty_x1) --dx1;
+        while (dy0 < vis_h && (int)g_psp_y_map[dy0] < r.y) ++dy0;
+        while (dy1 > dy0 && (int)g_psp_y_map[dy1 - 1] >= g_dirty_y1) --dy1;
+        if (dx0 < dx1 && dy0 < dy1) {
+            SDL_Rect ur = { dx0, dy0, dx1 - dx0, dy1 - dy0 };
+            for (row = dy0; row < dy1; ++row) {
+                const unsigned char *src_row = sdl_vga_framebuffer + (size_t)g_psp_y_map[row] * (size_t)g_mode_width;
+                uint16_t *dst_row = g_bgr565_buffer + (size_t)row * (size_t)stride_px;
+                for (col = dx0; col < dx1; ++col) {
+                    dst_row[col] = g_bgr565_lut[src_row[g_psp_x_map[col]]];
+                }
+            }
+            SDL_UpdateTexture(g_psp_texture, &ur,
+                              g_bgr565_buffer + (size_t)dy0 * (size_t)stride_px + dx0,
+                              stride_px * (int)sizeof(uint16_t));
+        }
+    } else {
         int pitch = g_mode_width * (int)sizeof(uint16_t);
         for (row = r.y; row < g_dirty_y1; ++row) {
             const unsigned char *src = sdl_vga_framebuffer + row * g_mode_width + r.x;
@@ -1227,21 +1302,7 @@ void platform_video_present_if_dirty(void)
                 dst[col] = g_bgr565_lut[src[col]];
             }
         }
-        if (g_psp_split) {
-            int half_w = g_mode_width / 2;
-            if (r.x < half_w) {
-                int lx1 = (g_dirty_x1 < half_w) ? g_dirty_x1 : half_w;
-                SDL_Rect lr = { r.x, r.y, lx1 - r.x, r.h };
-                SDL_UpdateTexture(g_psp_textures[0], &lr, g_bgr565_buffer + r.y * g_mode_width + r.x, pitch);
-            }
-            if (g_dirty_x1 > half_w) {
-                int rx0 = (r.x > half_w) ? r.x : half_w;
-                SDL_Rect rr = { rx0 - half_w, r.y, g_dirty_x1 - rx0, r.h };
-                SDL_UpdateTexture(g_psp_textures[1], &rr, g_bgr565_buffer + r.y * g_mode_width + rx0, pitch);
-            }
-        } else {
-            SDL_UpdateTexture(g_psp_textures[0], &r, g_bgr565_buffer + r.y * g_mode_width + r.x, pitch);
-        }
+        SDL_UpdateTexture(g_psp_texture, &r, g_bgr565_buffer + r.y * g_mode_width + r.x, pitch);
     }
 #else
     for (row = r.y; row < g_dirty_y1; ++row) {
@@ -1261,14 +1322,11 @@ void platform_video_present_if_dirty(void)
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
 #ifdef __PSP__
-    if (g_psp_split) {
-        int left_w = g_window_viewport.w / 2;
-        SDL_Rect dst_left = { g_window_viewport.x, g_window_viewport.y, left_w, g_window_viewport.h };
-        SDL_Rect dst_right = { g_window_viewport.x + left_w, g_window_viewport.y, g_window_viewport.w - left_w, g_window_viewport.h };
-        SDL_RenderCopy(g_renderer, g_psp_textures[0], NULL, &dst_left);
-        SDL_RenderCopy(g_renderer, g_psp_textures[1], NULL, &dst_right);
+    if (g_psp_downscale) {
+        SDL_Rect sr = { 0, 0, g_psp_vis_rect.w, g_psp_vis_rect.h };
+        SDL_RenderCopy(g_renderer, g_psp_texture, &sr, &g_psp_vis_rect);
     } else {
-        SDL_RenderCopy(g_renderer, g_psp_textures[0], NULL, &g_window_viewport);
+        SDL_RenderCopy(g_renderer, g_psp_texture, NULL, &g_window_viewport);
     }
 #else
     SDL_RenderCopy(g_renderer, g_texture, NULL, &g_window_viewport);
