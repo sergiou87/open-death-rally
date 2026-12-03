@@ -365,19 +365,19 @@ if(PSP)
         create_pbp_file(
             TARGET open-death-rally
             TITLE "Open Death Rally"
-            VERSION "1.1"
+            VERSION "01.00"
             ICON_PATH "${DRALLY_GEN_DIR}/psp/icon0.png"
             BACKGROUND_PATH "${DRALLY_GEN_DIR}/psp/pic1.png"
             MEMSIZE 1
-            EFAWARE 1
+            BUILD_PRX
         )
     else()
         create_pbp_file(
             TARGET open-death-rally
             TITLE "Open Death Rally"
-            VERSION "1.1"
+            VERSION "01.00"
             MEMSIZE 1
-            EFAWARE 1
+            BUILD_PRX
         )
     endif()
 endif()
