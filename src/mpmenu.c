@@ -285,6 +285,7 @@ void initialize_multiplayer_menu(void)
         shutdown_multiplayer();
     }
     net_udp_close();
+    platform_net_disconnect();
     network_port_latch = 0;
     multiplayer_enabled = 0;
     network_io_mode = 0;
@@ -440,5 +441,9 @@ void run_multiplayer_menu(int choice)
             choice = -1;
             break;
         }
+    }
+
+    if (!multiplayer_enabled) {
+        platform_net_disconnect();
     }
 }

@@ -25,6 +25,7 @@ unsigned int _newlib_heap_size_user = 64 * 1024 * 1024;
 #include <pspnet_inet.h>
 #include <pspnet_resolver.h>
 #include <psppower.h>
+#include <pspthreadman.h>
 #include <psputility.h>
 #include <string.h>
 PSP_HEAP_SIZE_KB(-1024);
@@ -160,7 +161,7 @@ static void psp_net_init(void)
     sceUtilityUnloadNetModule(PSP_NET_MODULE_COMMON);
 }
 
-static void psp_net_shutdown(void)
+void platform_net_disconnect(void)
 {
     int state = PSP_NET_APCTL_STATE_DISCONNECTED;
     if (!g_psp_net_initialized)
@@ -168,6 +169,13 @@ static void psp_net_shutdown(void)
     if (sceNetApctlGetState(&state) >= 0 && state != PSP_NET_APCTL_STATE_DISCONNECTED) {
         sceNetApctlDisconnect();
     }
+}
+
+static void psp_net_shutdown(void)
+{
+    if (!g_psp_net_initialized)
+        return;
+    platform_net_disconnect();
     sceNetApctlTerm();
     sceNetResolverTerm();
     sceNetInetTerm();
@@ -184,6 +192,7 @@ int platform_net_ensure_connected(void)
     int state = PSP_NET_APCTL_STATE_DISCONNECTED;
     pspUtilityNetconfData data;
     int done = 0;
+    int wait_iters;
 
     if (!g_psp_net_initialized) {
         psp_net_init();
@@ -191,8 +200,16 @@ int platform_net_ensure_connected(void)
             return 0;
     }
 
-    if (sceNetApctlGetState(&state) >= 0 && state == PSP_NET_APCTL_STATE_GOT_IP)
-        return 1;
+    /* Wait briefly if a previous disconnect is still settling. */
+    for (wait_iters = 0; wait_iters < 40; ++wait_iters) {
+        if (sceNetApctlGetState(&state) < 0)
+            break;
+        if (state == PSP_NET_APCTL_STATE_GOT_IP)
+            return 1;
+        if (state == PSP_NET_APCTL_STATE_DISCONNECTED)
+            break;
+        sceKernelDelayThread(50 * 1000);
+    }
 
     memset(&data, 0, sizeof(data));
     data.base.size = sizeof(data);
@@ -263,6 +280,10 @@ int platform_net_ensure_connected(void)
 int platform_net_ensure_connected(void)
 {
     return 1;
+}
+
+void platform_net_disconnect(void)
+{
 }
 #endif
 
