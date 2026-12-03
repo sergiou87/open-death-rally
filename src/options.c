@@ -864,7 +864,7 @@ extern int race_hud_minimized;
 static void run_display_menu(void)
 {
     enum {
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
         DISP_WINDOW_MODE = 0,
         DISP_RESOLUTION,
         DISP_SCALING,
@@ -880,7 +880,7 @@ static void run_display_menu(void)
     int choice = 0;
 
     while (choice != -1 && !menu_cancel_requested) {
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
         PlatformWindowMode wmode = platform_video_get_window_mode();
         int is_exclusive = (wmode == PLATFORM_WINDOW_FULLSCREEN);
         int win_w = 0, win_h = 0;
@@ -914,7 +914,7 @@ static void run_display_menu(void)
         present_title_buffer();
         choice = select_menu_item(9);
         switch (choice) {
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
         case DISP_WINDOW_MODE: {
             int next_wmode = ((int)platform_video_get_window_mode() + 1) % PLATFORM_WINDOW_MODE_COUNT;
             platform_video_set_window_mode((PlatformWindowMode)next_wmode);
@@ -973,7 +973,7 @@ void run_options_menu(void)
     enum {
         OPT_MUSIC = 0,
         OPT_EFFECT = 1,
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
         OPT_KEYBOARD,
 #endif
         OPT_GAMEPAD,
@@ -1062,7 +1062,7 @@ void run_options_menu(void)
             menu_sound_volume = effect_vol * 512;
             play_sound_effect(1, 22, 0, menu_sound_volume, sound_effect_pitches[29], MIXER_PAN_CENTER);
             break;
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
         case OPT_KEYBOARD:
             configure_keyboard();
             break;

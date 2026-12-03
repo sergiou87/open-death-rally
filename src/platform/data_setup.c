@@ -33,6 +33,8 @@
 #define FIXED_CONSOLE_DATA_DIR "sdmc:/drally"
 #elif defined(__vita__)
 #define FIXED_CONSOLE_DATA_DIR "ux0:/data/drally"
+#elif defined(__PSP__)
+#define FIXED_CONSOLE_DATA_DIR "ms0:/drally"
 #endif
 
 /* Minimum set of original Death Rally archives required by this port.
@@ -903,7 +905,7 @@ static void run_console_missing_data_screen(const char *required_dir, const char
         ui_draw_button(&quit_btn, 1, hovered);
 
         hx = 12;
-#ifdef __vita__
+#if defined(__vita__) || defined(__PSP__)
         ui_draw_hotkey(hx, 464, "Cross / Circle", "Quit");
 #else
         ui_draw_hotkey(hx, 464, "A / B", "Quit");
@@ -1442,6 +1444,19 @@ int platform_ensure_data_dir(const char *cli_data_dir)
         platform_set_data_dir(FIXED_CONSOLE_DATA_DIR);
         return 1;
     }
+#ifdef __PSP__
+    {
+        char alt_err[256];
+        if (platform_validate_data_dir("ef0:/drally", alt_err, sizeof(alt_err))) {
+            platform_set_data_dir("ef0:/drally");
+            return 1;
+        }
+        if (platform_validate_data_dir(".", alt_err, sizeof(alt_err))) {
+            platform_set_data_dir(".");
+            return 1;
+        }
+    }
+#endif
     run_console_missing_data_screen(FIXED_CONSOLE_DATA_DIR, err);
     return 0;
 #else

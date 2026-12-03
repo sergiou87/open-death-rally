@@ -382,7 +382,7 @@ static int measure_small_text(const char *s)
     return measure_font_text(notice_font_widths, s);
 }
 
-#ifdef __vita__
+#if defined(__vita__) || defined(__PSP__)
 #define PS_LB_LABEL "L"
 #define PS_RB_LABEL "R"
 #else
@@ -426,7 +426,7 @@ const char *input_glyph_label(InputAction action)
         case INPUT_ACTION_BACK:       return "Circle";
         case INPUT_ACTION_EDIT:       return "Square";
         case INPUT_ACTION_ALT:        return "Triangle";
-#ifdef __vita__
+#if defined(__vita__) || defined(__PSP__)
         case INPUT_ACTION_START:      return "Start";
         case INPUT_ACTION_INFO:       return "Select";
         case INPUT_ACTION_PAUSE:      return "Start";
@@ -529,7 +529,7 @@ const char *input_glyph_short_label(InputAction action)
         case INPUT_ACTION_BACK:       return "CIRCLE";
         case INPUT_ACTION_EDIT:       return "SQUARE";
         case INPUT_ACTION_ALT:        return "TRIANGLE";
-#ifdef __vita__
+#if defined(__vita__) || defined(__PSP__)
         case INPUT_ACTION_START:      return "START";
         case INPUT_ACTION_INFO:       return "SELECT";
         case INPUT_ACTION_PAUSE:      return "START";
@@ -1069,7 +1069,7 @@ static void draw_race_dpad(unsigned char *buf, int stride, int buf_h,
 static const char *race_pill_label(InputAction action, PlatformGamepadType pad)
 {
     if (action == INPUT_ACTION_INFO) {
-#ifdef __vita__
+#if defined(__vita__) || defined(__PSP__)
         if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "SEL";
 #else
         if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "SHR";
@@ -1078,7 +1078,7 @@ static const char *race_pill_label(InputAction action, PlatformGamepadType pad)
         return "BCK";
     }
     if (action == INPUT_ACTION_START || action == INPUT_ACTION_PAUSE) {
-#ifdef __vita__
+#if defined(__vita__) || defined(__PSP__)
         if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "STR";
 #else
         if (pad == PLATFORM_GAMEPAD_PLAYSTATION) return "OPT";

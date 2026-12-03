@@ -1,6 +1,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef __PSP__
+#include <SDL.h>
+#endif
 
 #include "drally.h"
 #include "platform/platform.h"

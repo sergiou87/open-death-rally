@@ -25,6 +25,12 @@ typedef SOCKET upnp_socket_t;
 #ifdef __SWITCH__
 #include <switch.h>
 #endif
+#ifdef __PSP__
+#include <pspnet_resolver.h>
+#ifndef INADDR_NONE
+#define INADDR_NONE ((in_addr_t)0xffffffffu)
+#endif
+#endif
 typedef int upnp_socket_t;
 #define UPNP_INVALID_SOCKET (-1)
 #define upnp_close_socket close
@@ -180,13 +186,41 @@ static int upnp_connect_tcp(const char *host, unsigned short port, int timeout_m
                             int honor_cancel, char *local_ip, size_t local_ip_sz,
                             upnp_socket_t *out_sock)
 {
+#ifdef __PSP__
+    struct sockaddr_in target;
+#else
     struct addrinfo hints;
     struct addrinfo *res = NULL;
     char port_str[16];
+#endif
     upnp_socket_t s = UPNP_INVALID_SOCKET;
     int rc;
     Uint64 deadline;
 
+#ifdef __PSP__
+    memset(&target, 0, sizeof(target));
+    target.sin_family = AF_INET;
+    target.sin_port = htons(port);
+    target.sin_addr.s_addr = inet_addr(host);
+    if (target.sin_addr.s_addr == INADDR_NONE) {
+        int rid = -1;
+        char res_buf[1024];
+        if (sceNetResolverCreate(&rid, res_buf, sizeof(res_buf)) < 0)
+            return 0;
+        if (sceNetResolverStartNtoA(rid, host, &target.sin_addr, 2, 3) < 0) {
+            sceNetResolverDelete(rid);
+            return 0;
+        }
+        sceNetResolverDelete(rid);
+    }
+
+    s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (s == UPNP_INVALID_SOCKET)
+        return 0;
+
+    upnp_set_nonblocking(s);
+    rc = connect(s, (const struct sockaddr *)&target, sizeof(target));
+#else
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
@@ -210,6 +244,7 @@ static int upnp_connect_tcp(const char *host, unsigned short port, int timeout_m
 #endif
     rc = connect(s, res->ai_addr, (int)res->ai_addrlen);
     freeaddrinfo(res);
+#endif
 
     if (rc != 0 && !upnp_is_in_progress()) {
         upnp_close_socket(s);

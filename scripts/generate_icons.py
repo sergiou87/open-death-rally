@@ -502,6 +502,25 @@ def gen_vita(src: Path, out_dir: Path) -> Path:
     return out_dir
 
 
+def gen_psp(src: Path, out_dir: Path) -> Path:
+    """Generate PSP EBOOT.PBP icon (144x80) and XMB background (480x272)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    vita_assets = src.parent / "vita"
+
+    # 1. icon0.png: 144x80 RGBA PNG
+    icon_rgba = _compose_centered_on_dark(144, 80, 76, load_resized_rgba(src, 76, 76))
+    save_png_rgba(out_dir / "icon0.png", 144, 80, icon_rgba)
+
+    # 2. pic1.png: 480x272 RGBA PNG
+    custom_bg = vita_assets / "bg.png"
+    if custom_bg.is_file():
+        pic1_rgba = load_resized_rgba(custom_bg, 480, 272)
+    else:
+        pic1_rgba = _compose_centered_on_dark(480, 272, 220, load_resized_rgba(src, 220, 220))
+    save_png_rgba(out_dir / "pic1.png", 480, 272, pic1_rgba)
+    return out_dir
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate platform icons from assets/icon.png")
     parser.add_argument("--src", required=True, type=Path, help="Source 1024x1024 PNG")
@@ -509,7 +528,7 @@ def main() -> int:
     parser.add_argument(
         "--target",
         required=True,
-        choices=["sdl_header", "windows", "macos", "linux", "switch", "vita"],
+        choices=["sdl_header", "windows", "macos", "linux", "switch", "vita", "psp"],
         help="Target platform asset to generate",
     )
     args = parser.parse_args()
@@ -529,6 +548,8 @@ def main() -> int:
         gen_switch(args.src, args.out)
     elif args.target == "vita":
         gen_vita(args.src, args.out)
+    elif args.target == "psp":
+        gen_psp(args.src, args.out)
     return 0
 
 

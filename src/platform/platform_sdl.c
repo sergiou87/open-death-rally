@@ -16,6 +16,16 @@
 #endif
 unsigned int _newlib_heap_size_user = 64 * 1024 * 1024;
 #endif
+#ifdef __PSP__
+#include <pspmoduleinfo.h>
+#include <pspnet.h>
+#include <pspnet_apctl.h>
+#include <pspnet_inet.h>
+#include <pspnet_resolver.h>
+#include <psppower.h>
+#include <psputility.h>
+PSP_HEAP_SIZE_KB(-1024);
+#endif
 
 static int g_platform_initialized = 0;
 static int g_should_quit = 0;
@@ -117,6 +127,49 @@ static void vita_net_shutdown(void)
     g_vita_net_initialized = 0;
 }
 #endif
+#ifdef __PSP__
+static int g_psp_net_initialized = 0;
+
+static void psp_net_init(void)
+{
+    if (g_psp_net_initialized)
+        return;
+    if (sceUtilityLoadNetModule(PSP_NET_MODULE_COMMON) < 0)
+        return;
+    if (sceUtilityLoadNetModule(PSP_NET_MODULE_INET) < 0) {
+        sceUtilityUnloadNetModule(PSP_NET_MODULE_COMMON);
+        return;
+    }
+    if (sceNetInit(128 * 1024, 42, 4 * 1024, 42, 4 * 1024) >= 0) {
+        if (sceNetInetInit() >= 0) {
+            if (sceNetResolverInit() >= 0) {
+                if (sceNetApctlInit(0x8000, 48) >= 0) {
+                    g_psp_net_initialized = 1;
+                    return;
+                }
+                sceNetResolverTerm();
+            }
+            sceNetInetTerm();
+        }
+        sceNetTerm();
+    }
+    sceUtilityUnloadNetModule(PSP_NET_MODULE_INET);
+    sceUtilityUnloadNetModule(PSP_NET_MODULE_COMMON);
+}
+
+static void psp_net_shutdown(void)
+{
+    if (!g_psp_net_initialized)
+        return;
+    sceNetApctlTerm();
+    sceNetResolverTerm();
+    sceNetInetTerm();
+    sceNetTerm();
+    sceUtilityUnloadNetModule(PSP_NET_MODULE_INET);
+    sceUtilityUnloadNetModule(PSP_NET_MODULE_COMMON);
+    g_psp_net_initialized = 0;
+}
+#endif
 
 static unsigned int g_rng_state = 1;
 
@@ -142,6 +195,10 @@ int platform_init(void)
 #ifdef __vita__
     vita_net_init();
 #endif
+#ifdef __PSP__
+    scePowerSetClockFrequency(333, 333, 166);
+    psp_net_init();
+#endif
 
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMECONTROLLER | SDL_INIT_JOYSTICK | SDL_INIT_TIMER) != 0) {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
@@ -150,6 +207,9 @@ int platform_init(void)
 #endif
 #ifdef __vita__
         vita_net_shutdown();
+#endif
+#ifdef __PSP__
+        psp_net_shutdown();
 #endif
         return -1;
     }
@@ -162,6 +222,9 @@ int platform_init(void)
 #endif
 #ifdef __vita__
         vita_net_shutdown();
+#endif
+#ifdef __PSP__
+        psp_net_shutdown();
 #endif
         return -1;
     }
@@ -188,6 +251,9 @@ void platform_shutdown(void)
 #endif
 #ifdef __vita__
     vita_net_shutdown();
+#endif
+#ifdef __PSP__
+    psp_net_shutdown();
 #endif
     g_platform_initialized = 0;
 }

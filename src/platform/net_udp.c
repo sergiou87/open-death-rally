@@ -32,6 +32,12 @@ typedef SOCKET net_socket_t;
 #include <switch.h>
 #elif defined(__vita__)
 #include <psp2/net/netctl.h>
+#elif defined(__PSP__)
+#include <pspnet_apctl.h>
+#include <pspnet_resolver.h>
+#ifndef INADDR_NONE
+#define INADDR_NONE ((in_addr_t)0xffffffffu)
+#endif
 #else
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -448,6 +454,20 @@ static void send_disc_probe(uint64_t now_ms)
             sceNetCtlInetGetInfo(SCE_NETCTL_INFO_GET_NETMASK, &mask_info) >= 0) {
             in_addr_t ip = inet_addr(ip_info.ip_address);
             in_addr_t mask = inet_addr(mask_info.netmask);
+            if (ip != INADDR_NONE && mask != INADDR_NONE && mask != 0) {
+                dst.sin_addr.s_addr = (ip & mask) | ~mask;
+                (void)sendto(g_disc_sock, (const char *)pkt, DR_DISC_PKT_SIZE, 0,
+                             (const struct sockaddr *)&dst, sizeof(dst));
+            }
+        }
+    }
+#elif defined(__PSP__)
+    {
+        union SceNetApctlInfo ip_info, mask_info;
+        if (sceNetApctlGetInfo(PSP_NET_APCTL_INFO_IP, &ip_info) >= 0 &&
+            sceNetApctlGetInfo(PSP_NET_APCTL_INFO_SUBNETMASK, &mask_info) >= 0) {
+            in_addr_t ip = inet_addr(ip_info.ip);
+            in_addr_t mask = inet_addr(mask_info.subNetMask);
             if (ip != INADDR_NONE && mask != INADDR_NONE && mask != 0) {
                 dst.sin_addr.s_addr = (ip & mask) | ~mask;
                 (void)sendto(g_disc_sock, (const char *)pkt, DR_DISC_PKT_SIZE, 0,
@@ -972,11 +992,13 @@ int net_udp_start_lan_client(unsigned short port)
 int net_udp_start_direct_client(const char *host_spec)
 {
     char host_buf[128];
-    char port_buf[16];
     const char *colon;
     unsigned short port = DR_UDP_DEFAULT_PORT;
-    struct addrinfo hints, *res = NULL;
     struct sockaddr_in target;
+#ifndef __PSP__
+    char port_buf[16];
+    struct addrinfo hints, *res = NULL;
+#endif
 
     if (!host_spec || !host_spec[0])
         return 0;
@@ -1004,6 +1026,23 @@ int net_udp_start_direct_client(const char *host_spec)
     if (!net_platform_init())
         return 0;
 
+#ifdef __PSP__
+    memset(&target, 0, sizeof(target));
+    target.sin_family = AF_INET;
+    target.sin_port = htons(port);
+    target.sin_addr.s_addr = inet_addr(host_buf);
+    if (target.sin_addr.s_addr == INADDR_NONE) {
+        int rid = -1;
+        char res_buf[1024];
+        if (sceNetResolverCreate(&rid, res_buf, sizeof(res_buf)) < 0)
+            return 0;
+        if (sceNetResolverStartNtoA(rid, host_buf, &target.sin_addr, 2, 3) < 0) {
+            sceNetResolverDelete(rid);
+            return 0;
+        }
+        sceNetResolverDelete(rid);
+    }
+#else
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
@@ -1014,6 +1053,7 @@ int net_udp_start_direct_client(const char *host_spec)
 
     memcpy(&target, res->ai_addr, sizeof(target));
     freeaddrinfo(res);
+#endif
 
     net_udp_close();
     ensure_rings_initialized();

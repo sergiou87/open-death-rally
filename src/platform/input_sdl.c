@@ -39,7 +39,7 @@ static SDL_Joystick *primary_joystick(void)
 }
 
 static PlatformInputMethod g_last_input_method =
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     PLATFORM_INPUT_GAMEPAD;
 #else
     PLATFORM_INPUT_KEYBOARD;
@@ -48,7 +48,7 @@ static PlatformInputMethod g_last_input_method =
 static PlatformGamepadType g_gamepad_type =
 #if defined(__SWITCH__)
     PLATFORM_GAMEPAD_NINTENDO;
-#elif defined(__vita__)
+#elif defined(__vita__) || defined(__PSP__)
     PLATFORM_GAMEPAD_PLAYSTATION;
 #else
     PLATFORM_GAMEPAD_XBOX;
@@ -336,7 +336,7 @@ static PlatformGamepadType detect_gamepad_type(SDL_GameController *ctrl)
 #if defined(__SWITCH__)
     (void)ctrl;
     return PLATFORM_GAMEPAD_NINTENDO;
-#elif defined(__vita__)
+#elif defined(__vita__) || defined(__PSP__)
     (void)ctrl;
     return PLATFORM_GAMEPAD_PLAYSTATION;
 #else

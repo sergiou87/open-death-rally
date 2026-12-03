@@ -4,7 +4,7 @@ struct MenuLayout menu_layouts[10] = {
     {7, 145, 124, 28, 349, 222, 0},
     {6, 109, 171, 28, 421, 192, 0},
     {5, 103, 160, 28, 431, 166, 0},
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     {5, 95, 160, 28, 485, 166, 0},
 #else
     {6, 95, 146, 28, 485, 192, 0},
@@ -14,7 +14,7 @@ struct MenuLayout menu_layouts[10] = {
     {9, 50, 93, 28, 532, 278, 0},
     {8, 211, 116, 28, 335, 250, 0},
     {8, 50, 113, 28, 532, 250, 0},
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     {6, 95, 146, 28, 485, 192, 0}
 #else
     {8, 80, 114, 28, 485, 250, 0}
@@ -25,7 +25,7 @@ unsigned char menu_item_enabled[10][9] = {
     {1, 1, 1, 1, 1, 1, 1, 0, 0},
     {1, 0, 0, 1, 0, 1, 0, 0, 0},
     {1, 1, 1, 1, 1, 0, 0, 0, 0},
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     {1, 1, 1, 1, 1, 0, 0, 0, 0},
 #else
     {1, 1, 1, 1, 1, 1, 0, 0, 0},
@@ -35,7 +35,7 @@ unsigned char menu_item_enabled[10][9] = {
     {1, 1, 1, 1, 1, 1, 1, 1, 1},
     {1, 1, 1, 1, 1, 1, 1, 1, 0},
     {1, 1, 1, 1, 1, 1, 1, 1, 0},
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     {1, 1, 1, 1, 1, 1, 0, 0, 0}
 #else
     {1, 1, 1, 1, 1, 1, 1, 1, 0}

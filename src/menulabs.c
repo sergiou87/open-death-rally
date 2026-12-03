@@ -38,13 +38,13 @@ char menu_labels[10][9][50] = {
     {
         "Music Volume",
         "Effect Volume",
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
         "Define Keyboard",
 #endif
         "Define Gamepad/Joystick",
         "Display",
         "Previous Menu",
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
         "",
 #endif
         "",
@@ -99,7 +99,7 @@ char menu_labels[10][9][50] = {
         ""
     },
     {
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
         "Window Mode: Fullscreen",
         "Resolution: 1280x960",
 #endif
@@ -109,7 +109,7 @@ char menu_labels[10][9][50] = {
         "Track Details: On",
         "Status Bar: On",
         "Previous Menu",
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
         "",
         "",
 #endif

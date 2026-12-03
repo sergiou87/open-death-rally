@@ -18,7 +18,7 @@
 #include "soundcfg.h"
 #include "platform/platform.h"
 
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
 #define SPLIT_SCREEN_ALLOW_KEYBOARD 0
 #else
 #define SPLIT_SCREEN_ALLOW_KEYBOARD 1

@@ -25,6 +25,13 @@ static SDL_Texture *g_textures[2] = { NULL, NULL };
 static int g_tex_index = 0;
 static uint16_t *g_rgb565_buffer = NULL;
 static uint16_t g_rgb565_lut[256];
+#elif defined(__PSP__)
+/* PSP GU caps texture dimensions at 512x512; split modes wider than 512
+ * (i.e. 640x480 menus) into two 320x480 BGR565 halves. */
+static SDL_Texture *g_psp_textures[2] = { NULL, NULL };
+static int g_psp_split = 0;
+static uint16_t *g_bgr565_buffer = NULL;
+static uint16_t g_bgr565_lut[256];
 #else
 static uint32_t *g_rgba_buffer = NULL;
 static uint32_t g_rgba_lut[256];
@@ -37,7 +44,7 @@ static PlatformScalingMode g_scaling_mode = PLATFORM_SCALING_ASPECT_FIT;
 static int g_show_fps = 0;
 static PlatformWindowMode g_window_mode = PLATFORM_WINDOW_BORDERLESS;
 static int g_window_shown = 0;
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
 static int g_applying_window_mode = 0;
 static int g_pending_windowed_resize = 0;
 static int g_windowed_w = 1280;
@@ -124,7 +131,7 @@ static void diag_record_present(int is_part, uint64_t t0, uint64_t t1, uint64_t 
 }
 #endif
 
-#ifndef __vita__
+#if !defined(__vita__) && !defined(__PSP__)
 static unsigned char dac6_to_8(unsigned char v)
 {
     v &= 0x3f;
@@ -252,14 +259,14 @@ void platform_video_set_show_fps(int enabled)
 
 int platform_video_supports_window_mode(void)
 {
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     return 0;
 #else
     return 1;
 #endif
 }
 
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
 static void init_resolution_list(void)
 {
     SDL_DisplayMode desktop;
@@ -392,7 +399,7 @@ static void ensure_window_shown(void)
 
 PlatformWindowMode platform_video_get_window_mode(void)
 {
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     return PLATFORM_WINDOW_BORDERLESS;
 #else
     return g_window_mode;
@@ -401,7 +408,7 @@ PlatformWindowMode platform_video_get_window_mode(void)
 
 void platform_video_set_window_mode(PlatformWindowMode mode)
 {
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     (void)mode;
 #else
     if (mode < 0 || mode >= PLATFORM_WINDOW_MODE_COUNT)
@@ -429,7 +436,7 @@ const char *platform_video_window_mode_name(PlatformWindowMode mode)
 
 int platform_video_get_resolution_count(void)
 {
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     return 0;
 #else
     return g_resolution_count;
@@ -438,7 +445,7 @@ int platform_video_get_resolution_count(void)
 
 int platform_video_get_resolution_index(void)
 {
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     return 0;
 #else
     return g_resolution_index;
@@ -447,7 +454,7 @@ int platform_video_get_resolution_index(void)
 
 void platform_video_set_resolution_index(int index)
 {
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     (void)index;
 #else
     if (g_resolution_count <= 0)
@@ -483,7 +490,7 @@ void platform_video_set_resolution_index(int index)
 
 void platform_video_get_resolution(int *out_w, int *out_h)
 {
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     if (out_w) *out_w = 0;
     if (out_h) *out_h = 0;
 #else
@@ -496,7 +503,7 @@ void platform_video_get_resolution(int *out_w, int *out_h)
 
 void platform_video_set_resolution(int width, int height)
 {
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     (void)width;
     (void)height;
 #else
@@ -617,7 +624,7 @@ static int window_resize_event_watcher(void *userdata, SDL_Event *event)
     if (event->type == SDL_WINDOWEVENT &&
         (event->window.event == SDL_WINDOWEVENT_RESIZED ||
          event->window.event == SDL_WINDOWEVENT_SIZE_CHANGED)) {
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
         if (g_window && g_window_shown && !g_applying_window_mode) {
             Uint32 flags = SDL_GetWindowFlags(g_window);
             int is_borderless = ((flags & SDL_WINDOW_FULLSCREEN_DESKTOP) == SDL_WINDOW_FULLSCREEN_DESKTOP);
@@ -685,6 +692,42 @@ static void recreate_texture(int width, int height)
         height);
     g_tex_index = 0;
     g_texture = g_textures[0];
+#elif defined(__PSP__)
+    if (g_psp_textures[0]) {
+        SDL_DestroyTexture(g_psp_textures[0]);
+        g_psp_textures[0] = NULL;
+    }
+    if (g_psp_textures[1]) {
+        SDL_DestroyTexture(g_psp_textures[1]);
+        g_psp_textures[1] = NULL;
+    }
+    g_mode_width = width;
+    g_mode_height = height;
+    if (width > 512) {
+        int half_w = width / 2;
+        g_psp_split = 1;
+        g_psp_textures[0] = SDL_CreateTexture(
+            g_renderer,
+            SDL_PIXELFORMAT_BGR565,
+            SDL_TEXTUREACCESS_STREAMING,
+            half_w,
+            height);
+        g_psp_textures[1] = SDL_CreateTexture(
+            g_renderer,
+            SDL_PIXELFORMAT_BGR565,
+            SDL_TEXTUREACCESS_STREAMING,
+            width - half_w,
+            height);
+    } else {
+        g_psp_split = 0;
+        g_psp_textures[0] = SDL_CreateTexture(
+            g_renderer,
+            SDL_PIXELFORMAT_BGR565,
+            SDL_TEXTUREACCESS_STREAMING,
+            width,
+            height);
+    }
+    g_texture = g_psp_textures[0];
 #else
     if (g_texture) {
         SDL_DestroyTexture(g_texture);
@@ -723,6 +766,12 @@ int platform_video_init(void)
             return -1;
         memset(g_rgb565_buffer, 0, 640 * 480 * sizeof(uint16_t));
     }
+#elif defined(__PSP__)
+    if (!g_bgr565_buffer) {
+        g_bgr565_buffer = (uint16_t *)calloc(640 * 480, sizeof(uint16_t));
+        if (!g_bgr565_buffer)
+            return -1;
+    }
 #else
     if (!g_rgba_buffer) {
         g_rgba_buffer = (uint32_t *)calloc(640 * 480, sizeof(uint32_t));
@@ -733,11 +782,14 @@ int platform_video_init(void)
 
     SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
 
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
     (void)usable;
 #ifdef __vita__
     win_w = 960;
     win_h = 544;
+#elif defined(__PSP__)
+    win_w = 480;
+    win_h = 272;
 #else
     win_w = 1280;
     win_h = 720;
@@ -769,7 +821,7 @@ int platform_video_init(void)
         fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
         return -1;
     }
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
     SDL_SetWindowMinimumSize(g_window, 640, 480);
 #if defined(DRALLY_HAS_APP_ICON) && !defined(__APPLE__)
     {
@@ -800,7 +852,7 @@ int platform_video_init(void)
     g_renderer = SDL_CreateRenderer(
         g_window,
         -1,
-#if defined(__SWITCH__) || defined(__vita__)
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
         SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC
 #else
         SDL_RENDERER_ACCELERATED
@@ -845,6 +897,17 @@ void platform_video_shutdown(void)
         g_textures[1] = NULL;
     }
     g_texture = NULL;
+#elif defined(__PSP__)
+    if (g_psp_textures[0]) {
+        SDL_DestroyTexture(g_psp_textures[0]);
+        g_psp_textures[0] = NULL;
+    }
+    if (g_psp_textures[1]) {
+        SDL_DestroyTexture(g_psp_textures[1]);
+        g_psp_textures[1] = NULL;
+    }
+    g_psp_split = 0;
+    g_texture = NULL;
 #else
     if (g_texture) {
         SDL_DestroyTexture(g_texture);
@@ -863,6 +926,9 @@ void platform_video_shutdown(void)
 #ifdef __vita__
     free(g_rgb565_buffer);
     g_rgb565_buffer = NULL;
+#elif defined(__PSP__)
+    free(g_bgr565_buffer);
+    g_bgr565_buffer = NULL;
 #else
     free(g_rgba_buffer);
     g_rgba_buffer = NULL;
@@ -900,6 +966,13 @@ static void rebuild_rgba_lut_if_needed(void)
         uint16_t g = (uint16_t)(g_dac_palette[i][1] & 0x3fu);
         uint16_t b = (uint16_t)((g_dac_palette[i][2] >> 1) & 0x1fu);
         g_rgb565_lut[i] = (uint16_t)((r << 11) | (g << 5) | b);
+    }
+#elif defined(__PSP__)
+    for (i = 0; i < 256; ++i) {
+        uint16_t r = (uint16_t)((g_dac_palette[i][0] >> 1) & 0x1fu);
+        uint16_t g = (uint16_t)(g_dac_palette[i][1] & 0x3fu);
+        uint16_t b = (uint16_t)((g_dac_palette[i][2] >> 1) & 0x1fu);
+        g_bgr565_lut[i] = (uint16_t)((b << 11) | (g << 5) | r);
     }
 #else
     for (i = 0; i < 256; ++i) {
@@ -997,6 +1070,40 @@ void platform_video_present(void)
 #ifdef DRALLY_VITA_DIAGNOSTICS
     t2 = SDL_GetPerformanceCounter();
 #endif
+#elif defined(__PSP__)
+    int count;
+    const uint32_t *src32;
+    uint32_t *dst32;
+    const uint16_t *lut = g_bgr565_lut;
+
+    if (!g_renderer || !g_psp_textures[0] || (g_psp_split && !g_psp_textures[1]) ||
+        !sdl_vga_framebuffer || !g_bgr565_buffer)
+        return;
+
+    rebuild_rgba_lut_if_needed();
+
+    count = (g_mode_width * g_mode_height) >> 2;
+    src32 = (const uint32_t *)sdl_vga_framebuffer;
+    dst32 = (uint32_t *)g_bgr565_buffer;
+    while (count--) {
+        uint32_t idx = *src32++;
+        uint32_t p0 = lut[idx & 0xffu];
+        uint32_t p1 = lut[(idx >> 8) & 0xffu];
+        uint32_t p2 = lut[(idx >> 16) & 0xffu];
+        uint32_t p3 = lut[idx >> 24];
+        dst32[0] = p0 | (p1 << 16);
+        dst32[1] = p2 | (p3 << 16);
+        dst32 += 2;
+    }
+
+    if (g_psp_split) {
+        int half_w = g_mode_width / 2;
+        int pitch = g_mode_width * (int)sizeof(uint16_t);
+        SDL_UpdateTexture(g_psp_textures[0], NULL, g_bgr565_buffer, pitch);
+        SDL_UpdateTexture(g_psp_textures[1], NULL, g_bgr565_buffer + half_w, pitch);
+    } else {
+        SDL_UpdateTexture(g_psp_textures[0], NULL, g_bgr565_buffer, g_mode_width * (int)sizeof(uint16_t));
+    }
 #else
     int count;
     int i;
@@ -1004,7 +1111,7 @@ void platform_video_present(void)
     if (!g_renderer || !g_texture || !sdl_vga_framebuffer || !g_rgba_buffer)
         return;
 
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
     ensure_window_shown();
 #endif
     rebuild_rgba_lut_if_needed();
@@ -1018,7 +1125,19 @@ void platform_video_present(void)
 #endif
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
+#ifdef __PSP__
+    if (g_psp_split) {
+        int left_w = g_window_viewport.w / 2;
+        SDL_Rect dst_left = { g_window_viewport.x, g_window_viewport.y, left_w, g_window_viewport.h };
+        SDL_Rect dst_right = { g_window_viewport.x + left_w, g_window_viewport.y, g_window_viewport.w - left_w, g_window_viewport.h };
+        SDL_RenderCopy(g_renderer, g_psp_textures[0], NULL, &dst_left);
+        SDL_RenderCopy(g_renderer, g_psp_textures[1], NULL, &dst_right);
+    } else {
+        SDL_RenderCopy(g_renderer, g_psp_textures[0], NULL, &g_window_viewport);
+    }
+#else
     SDL_RenderCopy(g_renderer, g_texture, NULL, &g_window_viewport);
+#endif
     video_fps_update_and_draw();
 #ifdef DRALLY_VITA_DIAGNOSTICS
     t3 = SDL_GetPerformanceCounter();
@@ -1043,6 +1162,10 @@ void platform_video_present_if_dirty(void)
 
 #ifdef __vita__
     if (!g_renderer || !g_texture || !sdl_vga_framebuffer || !g_rgb565_buffer)
+        return;
+#elif defined(__PSP__)
+    if (!g_renderer || !g_psp_textures[0] || (g_psp_split && !g_psp_textures[1]) ||
+        !sdl_vga_framebuffer || !g_bgr565_buffer)
         return;
 #else
     if (!g_renderer || !g_texture || !sdl_vga_framebuffer || !g_rgba_buffer)
@@ -1094,6 +1217,32 @@ void platform_video_present_if_dirty(void)
         t2 = SDL_GetPerformanceCounter();
 #endif
     }
+#elif defined(__PSP__)
+    {
+        int pitch = g_mode_width * (int)sizeof(uint16_t);
+        for (row = r.y; row < g_dirty_y1; ++row) {
+            const unsigned char *src = sdl_vga_framebuffer + row * g_mode_width + r.x;
+            uint16_t *dst = g_bgr565_buffer + row * g_mode_width + r.x;
+            for (col = 0; col < r.w; ++col) {
+                dst[col] = g_bgr565_lut[src[col]];
+            }
+        }
+        if (g_psp_split) {
+            int half_w = g_mode_width / 2;
+            if (r.x < half_w) {
+                int lx1 = (g_dirty_x1 < half_w) ? g_dirty_x1 : half_w;
+                SDL_Rect lr = { r.x, r.y, lx1 - r.x, r.h };
+                SDL_UpdateTexture(g_psp_textures[0], &lr, g_bgr565_buffer + r.y * g_mode_width + r.x, pitch);
+            }
+            if (g_dirty_x1 > half_w) {
+                int rx0 = (r.x > half_w) ? r.x : half_w;
+                SDL_Rect rr = { rx0 - half_w, r.y, g_dirty_x1 - rx0, r.h };
+                SDL_UpdateTexture(g_psp_textures[1], &rr, g_bgr565_buffer + r.y * g_mode_width + rx0, pitch);
+            }
+        } else {
+            SDL_UpdateTexture(g_psp_textures[0], &r, g_bgr565_buffer + r.y * g_mode_width + r.x, pitch);
+        }
+    }
 #else
     for (row = r.y; row < g_dirty_y1; ++row) {
         const unsigned char *src = sdl_vga_framebuffer + row * g_mode_width + r.x;
@@ -1111,7 +1260,19 @@ void platform_video_present_if_dirty(void)
 #endif
     SDL_SetRenderDrawColor(g_renderer, 0, 0, 0, 255);
     SDL_RenderClear(g_renderer);
+#ifdef __PSP__
+    if (g_psp_split) {
+        int left_w = g_window_viewport.w / 2;
+        SDL_Rect dst_left = { g_window_viewport.x, g_window_viewport.y, left_w, g_window_viewport.h };
+        SDL_Rect dst_right = { g_window_viewport.x + left_w, g_window_viewport.y, g_window_viewport.w - left_w, g_window_viewport.h };
+        SDL_RenderCopy(g_renderer, g_psp_textures[0], NULL, &dst_left);
+        SDL_RenderCopy(g_renderer, g_psp_textures[1], NULL, &dst_right);
+    } else {
+        SDL_RenderCopy(g_renderer, g_psp_textures[0], NULL, &g_window_viewport);
+    }
+#else
     SDL_RenderCopy(g_renderer, g_texture, NULL, &g_window_viewport);
+#endif
     video_fps_update_and_draw();
 #ifdef DRALLY_VITA_DIAGNOSTICS
     t3 = SDL_GetPerformanceCounter();

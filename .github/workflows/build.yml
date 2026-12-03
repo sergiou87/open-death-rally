@@ -223,3 +223,33 @@ jobs:
           name: open-death-rally-vita
           path: dist/
           if-no-files-found: error
+
+  build-psp:
+    name: Build (PlayStation Portable)
+    runs-on: ubuntu-latest
+    container:
+      image: pspdev/pspdev:latest
+    steps:
+      - name: Install Python 3 for icon generation
+        run: apk add --no-cache python3
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Configure & build (PSP)
+        run: |
+          psp-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+
+      - name: Stage EBOOT.PBP artifact
+        run: |
+          test -s build/EBOOT.PBP
+          mkdir -p dist
+          cp build/EBOOT.PBP dist/
+
+      - name: Upload PSP EBOOT.PBP artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: open-death-rally-psp
+          path: dist/
+          if-no-files-found: error

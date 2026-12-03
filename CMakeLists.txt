@@ -6,9 +6,9 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 find_package(PkgConfig QUIET)
 
-if(NINTENDO_SWITCH OR VITA)
-    # Console portlibs (devkitPro Switch / VitaSDK) are static; pkg-config
-    # resolves all transitive dependencies (libnx/Sce*, audio codecs, etc.).
+if(NINTENDO_SWITCH OR VITA OR PSP)
+    # Console portlibs (devkitPro Switch / VitaSDK / PSPDEV) are static; pkg-config
+    # resolves all transitive dependencies (libnx/Sce*/psp*, audio codecs, etc.).
     if(VITA)
         include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
     endif()
@@ -202,7 +202,7 @@ function(drally_generate_icon TARGET_NAME OUT_DIR RESULT_VAR)
     endif()
 endfunction()
 
-if(NOT NINTENDO_SWITCH AND NOT VITA)
+if(NOT NINTENDO_SWITCH AND NOT VITA AND NOT PSP)
     if(NOT APPLE)
         drally_generate_icon(sdl_header "${DRALLY_GEN_DIR}" DRALLY_SDL_ICON_OK)
         if(DRALLY_SDL_ICON_OK)
@@ -346,6 +346,38 @@ if(VITA)
         vita_create_vpk(open-death-rally.vpk ${VITA_TITLEID} eboot.bin
             VERSION ${VITA_VERSION}
             NAME ${VITA_APP_NAME}
+        )
+    endif()
+endif()
+
+if(PSP)
+    # psp-gcc specs already link psputility, psprtc, pspnet_inet, and
+    # pspnet_resolver in canonical order at the end; only pspnet and
+    # pspnet_apctl need to be appended after SDL2.
+    set_property(TARGET PkgConfig::SDL2 APPEND PROPERTY INTERFACE_LINK_LIBRARIES
+        pspnet pspnet_apctl)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/bg.png")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/bg.png")
+    endif()
+    drally_generate_icon(psp "${DRALLY_GEN_DIR}/psp" DRALLY_PSP_ICON_OK)
+    if(DRALLY_PSP_ICON_OK)
+        create_pbp_file(
+            TARGET open-death-rally
+            TITLE "Open Death Rally"
+            VERSION "1.1"
+            ICON_PATH "${DRALLY_GEN_DIR}/psp/icon0.png"
+            BACKGROUND_PATH "${DRALLY_GEN_DIR}/psp/pic1.png"
+            MEMSIZE 1
+            EFAWARE 1
+        )
+    else()
+        create_pbp_file(
+            TARGET open-death-rally
+            TITLE "Open Death Rally"
+            VERSION "1.1"
+            MEMSIZE 1
+            EFAWARE 1
         )
     endif()
 endif()

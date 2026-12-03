@@ -363,7 +363,7 @@ static void draw_pause_setting_row(int row, int selected, const char *label, con
 }
 
 enum {
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
     PAUSE_DISP_WINDOW_MODE = 0,
     PAUSE_DISP_RESOLUTION,
     PAUSE_DISP_SCALING,
@@ -407,7 +407,7 @@ static void draw_pause_menu_buffer(int page, int sel)
         const char *raw_sm = platform_video_scaling_mode_name(platform_video_get_scaling_mode());
         char sm_str[20];
         int k;
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
         int row = 1;
 #else
         int row = 2;
@@ -419,7 +419,7 @@ static void draw_pause_menu_buffer(int page, int sel)
         sm_str[k] = '\0';
 
         draw_overlay_text(0, 0, "          D I S P L A Y         ");
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
         {
             PlatformWindowMode wmode = platform_video_get_window_mode();
             const char *raw_wm = platform_video_window_mode_name(wmode);
@@ -480,7 +480,7 @@ static void toggle_pause_setting(int sel)
 static void toggle_pause_display_setting(int sel, int dir)
 {
     switch (sel) {
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
     case PAUSE_DISP_WINDOW_MODE: {
         int cur = (int)platform_video_get_window_mode();
         int next = (cur + dir + PLATFORM_WINDOW_MODE_COUNT) % PLATFORM_WINDOW_MODE_COUNT;
@@ -639,7 +639,7 @@ void show_race_pause_menu(void)
             int count_items = (page == 0) ? 4 : (page == 1 ? 3 : PAUSE_DISP_COUNT);
             if (move_up) {
                 sel = (sel + count_items - 1) % count_items;
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
                 if (page == 2 && sel == PAUSE_DISP_RESOLUTION &&
                     platform_video_get_window_mode() != PLATFORM_WINDOW_FULLSCREEN)
                     sel = (sel + count_items - 1) % count_items;
@@ -647,7 +647,7 @@ void show_race_pause_menu(void)
                 dirty = 1;
             } else if (move_down) {
                 sel = (sel + 1) % count_items;
-#if !defined(__SWITCH__) && !defined(__vita__)
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
                 if (page == 2 && sel == PAUSE_DISP_RESOLUTION &&
                     platform_video_get_window_mode() != PLATFORM_WINDOW_FULLSCREEN)
                     sel = (sel + 1) % count_items;

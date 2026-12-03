@@ -114,6 +114,10 @@ int platform_resolve_data_path(const char *rel_path, char *out_buf, size_t out_s
         || strncmp(rel_path, "imc0:/", 6) == 0
         || strncmp(rel_path, "app0:/", 6) == 0
 #endif
+#ifdef __PSP__
+        || strncmp(rel_path, "ms0:/", 5) == 0
+        || strncmp(rel_path, "ef0:/", 5) == 0
+#endif
     ) {
         snprintf(out_buf, out_size, "%s", rel_path);
         return (stat(out_buf, &st) == 0) || for_write;

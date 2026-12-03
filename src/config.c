@@ -518,7 +518,7 @@ void initialize_default_configuration(void)
     joystick_turbo = joystick_actions[4];       /* A */
     joystick_gun = joystick_actions[5];         /* B */
     joystick_mine = joystick_actions[6];        /* X */
-#elif defined(__vita__)
+#elif defined(__vita__) || defined(__PSP__)
     joystick_accelerate = joystick_actions[9];  /* R / RB */
     joystick_brake = joystick_actions[8];       /* L / LB */
     joystick_left = joystick_actions[0];
