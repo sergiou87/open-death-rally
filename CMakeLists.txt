@@ -158,6 +158,7 @@ set(PLATFORM_SOURCES
     src/platform/input_sdl.c
     src/platform/memory.c
     src/platform/net_udp.c
+    src/platform/net_upnp.c
     src/platform/platform_sdl.c
     src/platform/timer_sdl.c
     src/platform/video_sdl.c

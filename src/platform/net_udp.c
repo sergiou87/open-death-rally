@@ -2,6 +2,7 @@
 #include "network.h"
 #include "platform.h"
 #include "net_udp.h"
+#include "net_upnp.h"
 
 #include <SDL.h>
 #include <stdio.h>
@@ -921,6 +922,7 @@ void net_udp_close(void)
 {
     int i;
 
+    net_upnp_stop();
     disable_network_timer();
     if (g_listen_sock != NET_INVALID_SOCKET) {
         net_close_socket(g_listen_sock);

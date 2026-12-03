@@ -7,6 +7,7 @@
 #include "controls.h"
 #include "network.h"
 #include "net_udp.h"
+#include "net_upnp.h"
 #include "profile.h"
 #include "cfgdefs.h"
 #include "soundcfg.h"
@@ -137,6 +138,13 @@ void load_configuration(void)
             track_decorations_enabled = 1;
             race_hud_minimized = 1;
         }
+        if (count >= 2970) {
+            int upnp_enabled = 0;
+            memcpy(&upnp_enabled, data + 2966, 4);
+            net_upnp_set_enabled(upnp_enabled ? 1 : 0);
+        } else {
+            net_upnp_set_enabled(0);
+        }
         switch (configuration_serial_port) {
         case 0:
             selected_com_port = 0;
@@ -210,6 +218,7 @@ void save_configuration(void)
         int shadows = race_shadows_enabled ? 1 : 0;
         int details = track_decorations_enabled ? 1 : 0;
         int status_bar = race_hud_minimized ? 1 : 0;
+        int upnp_enabled = net_upnp_is_enabled() ? 1 : 0;
         platform_video_get_resolution(&win_w, &win_h);
         memcpy(buffer + 2934, &scaling_mode, 4);
         memcpy(buffer + 2938, &show_fps, 4);
@@ -219,8 +228,9 @@ void save_configuration(void)
         memcpy(buffer + 2954, &shadows, 4);
         memcpy(buffer + 2958, &details, 4);
         memcpy(buffer + 2962, &status_bar, 4);
+        memcpy(buffer + 2966, &upnp_enabled, 4);
     }
-    size = 2966;
+    size = 2970;
     for (index = 0; index < size; ++index) {
         buffer[index] -= key;
         buffer[index] += (unsigned char)(index * 12);
@@ -264,6 +274,7 @@ void initialize_default_configuration(void)
     race_shadows_enabled = 1;
     track_decorations_enabled = 1;
     race_hud_minimized = 1;
+    net_upnp_set_enabled(0);
     strcpy(modem_initial_string, "");
     strcpy(modem_reset_command, "atz");
     for (car = 0; car < 6; ++car) {

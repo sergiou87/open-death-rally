@@ -12,6 +12,7 @@
 #include "fixed.h"
 #include "soundcfg.h"
 #include "net_udp.h"
+#include "net_upnp.h"
 #include "splitscreen.h"
 
 static void set_menu_idle_labels(void)
@@ -125,6 +126,10 @@ void configure_multiplayer_game(int choice)
             strcpy(menu_labels[4][2], "Weapons On");
         else
             strcpy(menu_labels[4][2], "Weapons Off");
+        if (net_upnp_is_enabled())
+            strcpy(menu_labels[4][3], "UPnP On");
+        else
+            strcpy(menu_labels[4][3], "UPnP Off");
         draw_menu_section(0, 0);
         draw_menu_section(2, 0);
         draw_menu_section(4, 1);
@@ -176,10 +181,22 @@ void configure_multiplayer_game(int choice)
             }
             break;
         case 3:
-            if (host_network_game())
-                choice = -1;
+            net_upnp_set_enabled(!net_upnp_is_enabled());
+            if (net_upnp_is_enabled())
+                strcpy(menu_labels[4][3], "UPnP On");
+            else
+                strcpy(menu_labels[4][3], "UPnP Off");
+            save_configuration();
             break;
         case 4:
+            if (net_upnp_is_enabled())
+                net_upnp_start(net_udp_get_port());
+            if (host_network_game())
+                choice = -1;
+            else
+                net_upnp_stop();
+            break;
+        case 5:
             menu_layouts[4].selection = 0;
             choice = -1;
             break;

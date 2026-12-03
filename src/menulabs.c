@@ -55,9 +55,9 @@ char menu_labels[10][9][50] = {
         "Select Tracks",
         "Enter Money",
         "Violence On",
+        "UPnP Off",
         "Initialize Game",
         "Previous Menu",
-        "",
         "",
         "",
         ""

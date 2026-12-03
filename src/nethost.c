@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "assets.h"
@@ -6,6 +7,8 @@
 #include "glyphs.h"
 #include "controls.h"
 #include "network.h"
+#include "net_udp.h"
+#include "net_upnp.h"
 #include "profile.h"
 
 void present_lower_banks(void);
@@ -20,6 +23,7 @@ int host_network_game(void)
 {
     int key;
     int x;
+    int last_upnp_status;
     unsigned char *advert;
     char money_text[7];
     char peer_name[11];
@@ -191,11 +195,42 @@ int host_network_game(void)
     key = -1;
     frame = 0;
     redraw = 1;
+    last_upnp_status = -1;
     while (key != KEY_ESC) {
         if (key == KEY_ENTER || key == KEY_KP_ENTER)
             break;
 
         update_menu_frame();
+        if (net_upnp_is_enabled()) {
+            int cur_upnp = net_upnp_get_status();
+            if (cur_upnp != last_upnp_status) {
+                char upnp_line[80];
+                const unsigned char *font = small_font_gray;
+                if (cur_upnp == NET_UPNP_STATUS_MAPPED) {
+                    char ext_ip[64];
+                    net_upnp_get_external_ip(ext_ip, (int)sizeof(ext_ip));
+                    if (ext_ip[0])
+                        snprintf(upnp_line, sizeof(upnp_line), "UPnP: %s:%u",
+                                 ext_ip, (unsigned)net_udp_get_port());
+                    else
+                        snprintf(upnp_line, sizeof(upnp_line), "UPnP: Port %u open",
+                                 (unsigned)net_udp_get_port());
+                    font = small_font_yellow;
+                } else if (cur_upnp == NET_UPNP_STATUS_FAILED) {
+                    strcpy(upnp_line, "UPnP: Unavailable");
+                } else {
+                    strcpy(upnp_line, "UPnP: Mapping port...");
+                }
+                for (i = 0; i < 14; ++i)
+                    memset(menu_screen_buffer + (y + 94 + i) * 640 + x + 93, 196, 340);
+                draw_bitmap_text(font, notice_font_widths, upnp_line,
+                                 (y + 94) * 640 + x + 93);
+                present_menu_rectangle((y + 94) * 640 + x + 93,
+                                       menu_screen_buffer + (y + 94) * 640 + x + 93,
+                                       340, 14);
+                last_upnp_status = cur_upnp;
+            }
+        }
         pending = 1;
         ++frame;
         while (pending == 1) {
