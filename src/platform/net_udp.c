@@ -22,6 +22,8 @@ typedef SOCKET net_socket_t;
 #include <fcntl.h>
 #include <netdb.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
+#include <sys/select.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -31,28 +33,53 @@ typedef int net_socket_t;
 #define net_getpid getpid
 #endif
 
-#define DR_UDP_MAGIC0 'D'
-#define DR_UDP_MAGIC1 'R'
-#define DR_UDP_MAGIC2 'U'
-#define DR_UDP_MAGIC3 '1'
+/* TCP data frame header:
+ *   [0..3]  = "DRT1"
+ *   [4]     = channel (network_port_latch)
+ *   [5]     = packet type (0 = DATA)
+ *   [6..7]  = payload length (uint16 big-endian)
+ *   [8..17] = sender_id (10 bytes)
+ */
+#define DR_TCP_MAGIC0 'D'
+#define DR_TCP_MAGIC1 'R'
+#define DR_TCP_MAGIC2 'T'
+#define DR_TCP_MAGIC3 '1'
+#define DR_TCP_HDR_SIZE 18
+#define DR_TCP_MAX_PAYLOAD 1384
+#define DR_TCP_MAX_FRAME (DR_TCP_HDR_SIZE + DR_TCP_MAX_PAYLOAD)
+#define DR_TCP_PKT_DATA 0
 
-#define DR_UDP_HDR_SIZE 16
-#define DR_UDP_MAX_PAYLOAD 1384
-#define DR_UDP_MAX_PACKET (DR_UDP_HDR_SIZE + DR_UDP_MAX_PAYLOAD)
+#define DR_TCP_MAX_CLIENTS 12
+#define DR_TCP_RX_BUF_SIZE 8192
+#define DR_TCP_TX_BUF_SIZE 32768
+#define DR_TCP_RECONNECT_INTERVAL_MS 500ULL
 
-#define DR_UDP_PKT_DATA 0
-#define DR_UDP_PKT_HELLO 1
-
-#define DR_UDP_MAX_PEERS 12
-#define DR_UDP_PEER_TIMEOUT_MS 15000ULL
-#define DR_UDP_HELLO_INTERVAL_MS 250ULL
+/* UDP LAN discovery beacon:
+ *   [0..3]  = "DRD1"
+ *   [4]     = kind (1 = PROBE from LAN client, 2 = REPLY from host)
+ *   [5..6]  = host TCP port (uint16 big-endian, set in REPLY)
+ *   [7..16] = sender_id (10 bytes)
+ */
+#define DR_DISC_MAGIC0 'D'
+#define DR_DISC_MAGIC1 'R'
+#define DR_DISC_MAGIC2 'D'
+#define DR_DISC_MAGIC3 '1'
+#define DR_DISC_PKT_SIZE 17
+#define DR_DISC_PROBE 1
+#define DR_DISC_REPLY 2
+#define DR_DISC_INTERVAL_MS 250ULL
 #define DR_UDP_INUSE_INTERVAL_MS 250ULL
 
-struct UdpPeer {
+struct TcpConn {
     int active;
+    int connecting;
+    net_socket_t sock;
     struct sockaddr_in addr;
     unsigned char sender_id[10];
-    uint64_t last_seen_ms;
+    unsigned char rx_buf[DR_TCP_RX_BUF_SIZE];
+    int rx_len;
+    unsigned char tx_buf[DR_TCP_TX_BUF_SIZE];
+    int tx_len;
 };
 
 /* Global variables expected by the rest of the game */
@@ -85,21 +112,57 @@ static struct NetworkRing g_receive_ring_storage;
 static struct NetworkRing g_control_ring_storage;
 static struct NetworkRing g_incoming_rings_storage[4];
 
-/* UDP transport state */
-static net_socket_t g_sock = NET_INVALID_SOCKET;
+/* Transport state (TCP for reliable ordered data, UDP beacon for LAN discovery) */
+static net_socket_t g_listen_sock = NET_INVALID_SOCKET;
+static net_socket_t g_disc_sock = NET_INVALID_SOCKET;
+static struct TcpConn g_clients[DR_TCP_MAX_CLIENTS];
+static struct TcpConn g_client;
 static int g_udp_mode = NET_UDP_MODE_NONE;
 static unsigned short g_udp_port = DR_UDP_DEFAULT_PORT;
 static struct sockaddr_in g_direct_host_addr;
 static int g_has_direct_host = 0;
-static struct UdpPeer g_peers[DR_UDP_MAX_PEERS];
 static int g_identity_ready = 0;
-static uint64_t g_last_hello_ms = 0;
+static uint64_t g_last_disc_ms = 0;
+static uint64_t g_last_connect_try_ms = 0;
 static uint64_t g_last_inuse_ms = 0;
 static char g_last_host_spec[64] = "127.0.0.1";
 
 #ifdef _WIN32
 static int g_wsa_initialized = 0;
 #endif
+
+static int transport_is_open(void)
+{
+    return g_udp_mode != NET_UDP_MODE_NONE;
+}
+
+static int socket_would_block(void)
+{
+#ifdef _WIN32
+    int err = WSAGetLastError();
+    return err == WSAEWOULDBLOCK || err == WSAEINPROGRESS;
+#else
+    return errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR || errno == EINPROGRESS;
+#endif
+}
+
+static void configure_tcp_socket(net_socket_t s)
+{
+    int opt = 1;
+    (void)setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char *)&opt, sizeof(opt));
+#ifdef SO_NOSIGPIPE
+    (void)setsockopt(s, SOL_SOCKET, SO_NOSIGPIPE, (const char *)&opt, sizeof(opt));
+#endif
+}
+
+static void tcp_conn_reset(struct TcpConn *c)
+{
+    if (c->active && c->sock != NET_INVALID_SOCKET) {
+        net_close_socket(c->sock);
+    }
+    memset(c, 0, sizeof(*c));
+    c->sock = NET_INVALID_SOCKET;
+}
 
 static void ensure_rings_initialized(void)
 {
@@ -142,7 +205,7 @@ static void ensure_identity(void)
 
     seed = SDL_GetPerformanceCounter();
     seed ^= ((uint64_t)(unsigned)net_getpid() << 24);
-    seed ^= ((uint64_t)(uintptr_t)&g_sock >> 3);
+    seed ^= ((uint64_t)(uintptr_t)&g_listen_sock >> 3);
     srand((unsigned)(seed ^ (seed >> 32)));
 
     id_lo = (uint32_t)(seed ^ (uint32_t)rand());
@@ -193,153 +256,263 @@ static int net_platform_init(void)
     return 1;
 }
 
-static int addr_equal(const struct sockaddr_in *a, const struct sockaddr_in *b)
+static void tcp_conn_flush(struct TcpConn *c)
 {
-    return a->sin_addr.s_addr == b->sin_addr.s_addr && a->sin_port == b->sin_port;
-}
-
-static void prune_stale_peers(uint64_t now_ms)
-{
-    int i;
-    for (i = 0; i < DR_UDP_MAX_PEERS; ++i) {
-        if (!g_peers[i].active)
-            continue;
-        /* Keep configured direct host entry alive even if temporarily quiet */
-        if (g_udp_mode == NET_UDP_MODE_DIRECT_CLIENT && g_has_direct_host &&
-            addr_equal(&g_peers[i].addr, &g_direct_host_addr)) {
-            continue;
-        }
-        if (now_ms > g_peers[i].last_seen_ms + DR_UDP_PEER_TIMEOUT_MS) {
-            g_peers[i].active = 0;
-        }
-    }
-}
-
-static void record_peer(const struct sockaddr_in *addr, const unsigned char sender_id[10], uint64_t now_ms)
-{
-    int i;
-    int empty_slot = -1;
-    int oldest_slot = 0;
-    uint64_t oldest_ms = UINT64_MAX;
-
-    for (i = 0; i < DR_UDP_MAX_PEERS; ++i) {
-        if (g_peers[i].active) {
-            if (addr_equal(&g_peers[i].addr, addr) ||
-                (sender_id && memcmp(g_peers[i].sender_id, sender_id, 10) == 0)) {
-                g_peers[i].addr = *addr;
-                if (sender_id)
-                    memcpy(g_peers[i].sender_id, sender_id, 10);
-                g_peers[i].last_seen_ms = now_ms;
-                return;
-            }
-            if (g_peers[i].last_seen_ms < oldest_ms) {
-                oldest_ms = g_peers[i].last_seen_ms;
-                oldest_slot = i;
-            }
-        } else if (empty_slot < 0) {
-            empty_slot = i;
-        }
-    }
-
-    if (empty_slot < 0)
-        empty_slot = oldest_slot;
-
-    g_peers[empty_slot].active = 1;
-    g_peers[empty_slot].addr = *addr;
-    if (sender_id)
-        memcpy(g_peers[empty_slot].sender_id, sender_id, 10);
-    else
-        memset(g_peers[empty_slot].sender_id, 0, 10);
-    g_peers[empty_slot].last_seen_ms = now_ms;
-}
-
-static void send_raw_udp(const unsigned char *buf, int len, const struct sockaddr_in *dst)
-{
-    if (g_sock == NET_INVALID_SOCKET || !dst || len <= 0)
+    int flags = 0;
+#ifdef MSG_NOSIGNAL
+    flags = MSG_NOSIGNAL;
+#endif
+    if (!c->active || c->connecting || c->sock == NET_INVALID_SOCKET)
         return;
-    (void)sendto(g_sock, (const char *)buf, len, 0,
-                 (const struct sockaddr *)dst, sizeof(*dst));
+
+    while (c->tx_len > 0) {
+        int sent = (int)send(c->sock, (const char *)c->tx_buf, (size_t)c->tx_len, flags);
+        if (sent > 0) {
+            if (sent < c->tx_len) {
+                memmove(c->tx_buf, c->tx_buf + sent, (size_t)(c->tx_len - sent));
+            }
+            c->tx_len -= sent;
+        } else if (sent < 0 && socket_would_block()) {
+            break;
+        } else {
+            tcp_conn_reset(c);
+            break;
+        }
+    }
 }
 
-static void send_hello_packets(uint64_t now_ms)
+static void tcp_conn_queue(struct TcpConn *c, const unsigned char *data, int len)
 {
-    unsigned char pkt[DR_UDP_HDR_SIZE];
+    if (!c->active || c->sock == NET_INVALID_SOCKET || len <= 0)
+        return;
+
+    if (c->tx_len + len > DR_TCP_TX_BUF_SIZE) {
+        tcp_conn_flush(c);
+        if (!c->active)
+            return;
+        if (c->tx_len + len > DR_TCP_TX_BUF_SIZE) {
+            /* Peer is stalled and buffer is full; disconnect to avoid corrupting framing */
+            tcp_conn_reset(c);
+            return;
+        }
+    }
+
+    memcpy(c->tx_buf + c->tx_len, data, (size_t)len);
+    c->tx_len += len;
+    if (!c->connecting) {
+        tcp_conn_flush(c);
+    }
+}
+
+static void tcp_conn_poll_connect(struct TcpConn *c)
+{
+    fd_set wfds, efds;
+    struct timeval tv;
+    int ready;
+
+    if (!c->active || !c->connecting || c->sock == NET_INVALID_SOCKET)
+        return;
+
+    FD_ZERO(&wfds);
+    FD_ZERO(&efds);
+    FD_SET(c->sock, &wfds);
+    FD_SET(c->sock, &efds);
+    tv.tv_sec = 0;
+    tv.tv_usec = 0;
+
+#ifdef _WIN32
+    ready = select(0, NULL, &wfds, &efds, &tv);
+#else
+    ready = select(c->sock + 1, NULL, &wfds, &efds, &tv);
+#endif
+    if (ready <= 0)
+        return;
+
+    {
+        int so_err = 0;
+#ifdef _WIN32
+        int err_len = (int)sizeof(so_err);
+#else
+        socklen_t err_len = (socklen_t)sizeof(so_err);
+#endif
+        if (getsockopt(c->sock, SOL_SOCKET, SO_ERROR, (char *)&so_err, &err_len) != 0 || so_err != 0) {
+            tcp_conn_reset(c);
+            return;
+        }
+    }
+
+    c->connecting = 0;
+    tcp_conn_flush(c);
+}
+
+static int tcp_client_start_connect(const struct sockaddr_in *target, uint64_t now_ms)
+{
+    net_socket_t s;
+    int rc;
+
+    tcp_conn_reset(&g_client);
+    g_last_connect_try_ms = now_ms;
+
+    s = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (s == NET_INVALID_SOCKET)
+        return 0;
+
+    if (!socket_set_nonblocking(s)) {
+        net_close_socket(s);
+        return 0;
+    }
+    configure_tcp_socket(s);
+
+    rc = connect(s, (const struct sockaddr *)target, sizeof(*target));
+    if (rc == 0) {
+        g_client.active = 1;
+        g_client.connecting = 0;
+        g_client.sock = s;
+        g_client.addr = *target;
+        return 1;
+    }
+
+    if (socket_would_block()) {
+        g_client.active = 1;
+        g_client.connecting = 1;
+        g_client.sock = s;
+        g_client.addr = *target;
+        return 1;
+    }
+
+    net_close_socket(s);
+    return 0;
+}
+
+static void send_disc_probe(uint64_t now_ms)
+{
+    unsigned char pkt[DR_DISC_PKT_SIZE];
     struct sockaddr_in dst;
 
-    if (g_sock == NET_INVALID_SOCKET)
+    if (g_disc_sock == NET_INVALID_SOCKET || g_udp_mode != NET_UDP_MODE_LAN_CLIENT)
         return;
-    if (g_udp_mode != NET_UDP_MODE_LAN_CLIENT && g_udp_mode != NET_UDP_MODE_DIRECT_CLIENT)
+    if (g_client.active)
         return;
-    if (g_last_hello_ms != 0 && now_ms < g_last_hello_ms + DR_UDP_HELLO_INTERVAL_MS)
+    if (g_last_disc_ms != 0 && now_ms < g_last_disc_ms + DR_DISC_INTERVAL_MS)
         return;
 
-    g_last_hello_ms = now_ms;
-    pkt[0] = DR_UDP_MAGIC0;
-    pkt[1] = DR_UDP_MAGIC1;
-    pkt[2] = DR_UDP_MAGIC2;
-    pkt[3] = DR_UDP_MAGIC3;
-    pkt[4] = (unsigned char)network_port_latch;
-    pkt[5] = DR_UDP_PKT_HELLO;
-    memcpy(pkt + 6, ipx_local_address, 10);
+    g_last_disc_ms = now_ms;
+    ensure_identity();
 
-    if (g_udp_mode == NET_UDP_MODE_DIRECT_CLIENT && g_has_direct_host) {
-        send_raw_udp(pkt, DR_UDP_HDR_SIZE, &g_direct_host_addr);
-    } else if (g_udp_mode == NET_UDP_MODE_LAN_CLIENT) {
-        /* Broadcast on LAN */
-        memset(&dst, 0, sizeof(dst));
-        dst.sin_family = AF_INET;
-        dst.sin_port = htons(g_udp_port);
-        dst.sin_addr.s_addr = htonl(INADDR_BROADCAST);
-        send_raw_udp(pkt, DR_UDP_HDR_SIZE, &dst);
+    pkt[0] = DR_DISC_MAGIC0;
+    pkt[1] = DR_DISC_MAGIC1;
+    pkt[2] = DR_DISC_MAGIC2;
+    pkt[3] = DR_DISC_MAGIC3;
+    pkt[4] = DR_DISC_PROBE;
+    pkt[5] = 0;
+    pkt[6] = 0;
+    memcpy(pkt + 7, ipx_local_address, 10);
 
-        /* Also probe loopback so two local instances discover each other on LAN */
-        dst.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-        send_raw_udp(pkt, DR_UDP_HDR_SIZE, &dst);
+    memset(&dst, 0, sizeof(dst));
+    dst.sin_family = AF_INET;
+    dst.sin_port = htons(g_udp_port);
+    dst.sin_addr.s_addr = htonl(INADDR_BROADCAST);
+    (void)sendto(g_disc_sock, (const char *)pkt, DR_DISC_PKT_SIZE, 0,
+                 (const struct sockaddr *)&dst, sizeof(dst));
+
+    /* Also probe loopback so two local instances discover each other on LAN */
+    dst.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    (void)sendto(g_disc_sock, (const char *)pkt, DR_DISC_PKT_SIZE, 0,
+                 (const struct sockaddr *)&dst, sizeof(dst));
+}
+
+static void pump_lan_discovery(uint64_t now_ms)
+{
+    unsigned char pkt[DR_DISC_PKT_SIZE];
+    struct sockaddr_in from;
+    int budget = 16;
+
+    if (g_disc_sock == NET_INVALID_SOCKET)
+        return;
+
+    if (g_udp_mode == NET_UDP_MODE_LAN_CLIENT) {
+        send_disc_probe(now_ms);
+    }
+
+    while (budget-- > 0) {
+#ifdef _WIN32
+        int from_len = sizeof(from);
+        int n = recvfrom(g_disc_sock, (char *)pkt, sizeof(pkt), 0,
+                         (struct sockaddr *)&from, &from_len);
+#else
+        socklen_t from_len = sizeof(from);
+        ssize_t n = recvfrom(g_disc_sock, pkt, sizeof(pkt), 0,
+                             (struct sockaddr *)&from, &from_len);
+#endif
+        if (n <= 0)
+            break;
+        if (n < DR_DISC_PKT_SIZE)
+            continue;
+        if (pkt[0] != DR_DISC_MAGIC0 || pkt[1] != DR_DISC_MAGIC1 ||
+            pkt[2] != DR_DISC_MAGIC2 || pkt[3] != DR_DISC_MAGIC3) {
+            continue;
+        }
+        if (memcmp(pkt + 7, ipx_local_address, 10) == 0)
+            continue;
+
+        if (g_udp_mode == NET_UDP_MODE_HOST && pkt[4] == DR_DISC_PROBE) {
+            unsigned char reply[DR_DISC_PKT_SIZE];
+            reply[0] = DR_DISC_MAGIC0;
+            reply[1] = DR_DISC_MAGIC1;
+            reply[2] = DR_DISC_MAGIC2;
+            reply[3] = DR_DISC_MAGIC3;
+            reply[4] = DR_DISC_REPLY;
+            reply[5] = (unsigned char)((g_udp_port >> 8) & 0xff);
+            reply[6] = (unsigned char)(g_udp_port & 0xff);
+            memcpy(reply + 7, ipx_local_address, 10);
+            (void)sendto(g_disc_sock, (const char *)reply, DR_DISC_PKT_SIZE, 0,
+                         (const struct sockaddr *)&from, sizeof(from));
+        } else if (g_udp_mode == NET_UDP_MODE_LAN_CLIENT && pkt[4] == DR_DISC_REPLY &&
+                   !g_client.active) {
+            unsigned short host_port = (unsigned short)(((unsigned)pkt[5] << 8) | pkt[6]);
+            if (host_port == 0)
+                host_port = g_udp_port;
+            g_direct_host_addr = from;
+            g_direct_host_addr.sin_port = htons(host_port);
+            g_has_direct_host = 1;
+            tcp_client_start_connect(&g_direct_host_addr, now_ms);
+        }
     }
 }
 
 static void send_udp_payload(unsigned char channel, const unsigned char *payload, int payload_len)
 {
-    unsigned char pkt[DR_UDP_MAX_PACKET];
+    unsigned char frame[DR_TCP_MAX_FRAME];
     int total_len;
     int i;
 
-    if (g_sock == NET_INVALID_SOCKET || payload_len <= 0)
+    if (!transport_is_open() || payload_len <= 0)
         return;
-    if (payload_len > DR_UDP_MAX_PAYLOAD)
-        payload_len = DR_UDP_MAX_PAYLOAD;
+    if (payload_len > DR_TCP_MAX_PAYLOAD)
+        payload_len = DR_TCP_MAX_PAYLOAD;
 
     ensure_identity();
 
-    pkt[0] = DR_UDP_MAGIC0;
-    pkt[1] = DR_UDP_MAGIC1;
-    pkt[2] = DR_UDP_MAGIC2;
-    pkt[3] = DR_UDP_MAGIC3;
-    pkt[4] = channel;
-    pkt[5] = DR_UDP_PKT_DATA;
-    memcpy(pkt + 6, ipx_local_address, 10);
-    memcpy(pkt + DR_UDP_HDR_SIZE, payload, (size_t)payload_len);
-    total_len = DR_UDP_HDR_SIZE + payload_len;
+    frame[0] = DR_TCP_MAGIC0;
+    frame[1] = DR_TCP_MAGIC1;
+    frame[2] = DR_TCP_MAGIC2;
+    frame[3] = DR_TCP_MAGIC3;
+    frame[4] = channel;
+    frame[5] = DR_TCP_PKT_DATA;
+    frame[6] = (unsigned char)((payload_len >> 8) & 0xff);
+    frame[7] = (unsigned char)(payload_len & 0xff);
+    memcpy(frame + 8, ipx_local_address, 10);
+    memcpy(frame + DR_TCP_HDR_SIZE, payload, (size_t)payload_len);
+    total_len = DR_TCP_HDR_SIZE + payload_len;
 
-    if (g_udp_mode == NET_UDP_MODE_DIRECT_CLIENT && g_has_direct_host) {
-        send_raw_udp(pkt, total_len, &g_direct_host_addr);
-        return;
-    }
-
-    for (i = 0; i < DR_UDP_MAX_PEERS; ++i) {
-        if (g_peers[i].active) {
-            send_raw_udp(pkt, total_len, &g_peers[i].addr);
+    if (g_udp_mode == NET_UDP_MODE_HOST) {
+        for (i = 0; i < DR_TCP_MAX_CLIENTS; ++i) {
+            if (g_clients[i].active) {
+                tcp_conn_queue(&g_clients[i], frame, total_len);
+            }
         }
-    }
-
-    /* In host/LAN lobby mode, also broadcast lobby messages so new LAN clients see them */
-    if (channel == 0 && (g_udp_mode == NET_UDP_MODE_HOST || g_udp_mode == NET_UDP_MODE_LAN_CLIENT)) {
-        struct sockaddr_in bcast;
-        memset(&bcast, 0, sizeof(bcast));
-        bcast.sin_family = AF_INET;
-        bcast.sin_port = htons(g_udp_port);
-        bcast.sin_addr.s_addr = htonl(INADDR_BROADCAST);
-        send_raw_udp(pkt, total_len, &bcast);
+    } else if (g_client.active) {
+        tcp_conn_queue(&g_client, frame, total_len);
     }
 }
 
@@ -354,107 +527,201 @@ static void push_bytes_to_ring(struct NetworkRing *ring, const unsigned char *da
     }
 }
 
-static void relay_to_other_peers(const unsigned char *pkt, int total_len,
-                                 const struct sockaddr_in *from_addr,
-                                 const unsigned char sender_id[10])
+static void accept_incoming_clients(void)
+{
+    int budget = 8;
+
+    if (g_udp_mode != NET_UDP_MODE_HOST || g_listen_sock == NET_INVALID_SOCKET)
+        return;
+
+    while (budget-- > 0) {
+        struct sockaddr_in peer_addr;
+#ifdef _WIN32
+        int peer_len = sizeof(peer_addr);
+#else
+        socklen_t peer_len = sizeof(peer_addr);
+#endif
+        net_socket_t s = accept(g_listen_sock, (struct sockaddr *)&peer_addr, &peer_len);
+        int slot = -1;
+        int i;
+
+        if (s == NET_INVALID_SOCKET)
+            break;
+
+        for (i = 0; i < DR_TCP_MAX_CLIENTS; ++i) {
+            if (!g_clients[i].active) {
+                slot = i;
+                break;
+            }
+        }
+
+        if (slot < 0 || !socket_set_nonblocking(s)) {
+            net_close_socket(s);
+            continue;
+        }
+
+        configure_tcp_socket(s);
+        tcp_conn_reset(&g_clients[slot]);
+        g_clients[slot].active = 1;
+        g_clients[slot].connecting = 0;
+        g_clients[slot].sock = s;
+        g_clients[slot].addr = peer_addr;
+    }
+}
+
+static void relay_frame_to_other_clients(const unsigned char *frame, int total_len,
+                                         int exclude_slot,
+                                         const unsigned char sender_id[10])
 {
     int i;
     if (g_udp_mode != NET_UDP_MODE_HOST)
         return;
-    for (i = 0; i < DR_UDP_MAX_PEERS; ++i) {
-        if (!g_peers[i].active)
+    for (i = 0; i < DR_TCP_MAX_CLIENTS; ++i) {
+        if (i == exclude_slot || !g_clients[i].active)
             continue;
-        if (addr_equal(&g_peers[i].addr, from_addr))
+        if (memcmp(g_clients[i].sender_id, sender_id, 10) == 0)
             continue;
-        if (memcmp(g_peers[i].sender_id, sender_id, 10) == 0)
-            continue;
-        send_raw_udp(pkt, total_len, &g_peers[i].addr);
+        tcp_conn_queue(&g_clients[i], frame, total_len);
+    }
+}
+
+static void deliver_frame_locally(unsigned char channel, const unsigned char sender_id[10],
+                                  const unsigned char *payload, int payload_len,
+                                  int route_to_peer_rings)
+{
+    if (channel != (unsigned char)network_port_latch)
+        return;
+
+    if (route_to_peer_rings) {
+        int peer;
+        int matched = 0;
+        for (peer = 0; peer < 4; ++peer) {
+            if (memcmp(ipx_peer_addresses[peer], sender_id, 10) == 0) {
+                push_bytes_to_ring(incoming_rings[peer], payload, payload_len);
+                matched = 1;
+                break;
+            }
+        }
+        if (!matched) {
+            push_bytes_to_ring(network_receive_ring, payload, payload_len);
+        }
+    } else {
+        push_bytes_to_ring(network_receive_ring, payload, payload_len);
+    }
+}
+
+static void tcp_conn_pump_rx(struct TcpConn *c, int client_slot, int route_to_peer_rings)
+{
+    int reads = 16;
+
+    if (!c->active || c->connecting || c->sock == NET_INVALID_SOCKET)
+        return;
+
+    while (reads-- > 0 && c->active) {
+        int space = DR_TCP_RX_BUF_SIZE - c->rx_len;
+        int n;
+
+        if (space <= 0) {
+            tcp_conn_reset(c);
+            break;
+        }
+
+        n = (int)recv(c->sock, (char *)(c->rx_buf + c->rx_len), (size_t)space, 0);
+        if (n > 0) {
+            c->rx_len += n;
+            while (c->rx_len >= DR_TCP_HDR_SIZE) {
+                unsigned short payload_len;
+                int total_len;
+                unsigned char channel;
+                unsigned char sender_id[10];
+
+                if (c->rx_buf[0] != DR_TCP_MAGIC0 || c->rx_buf[1] != DR_TCP_MAGIC1 ||
+                    c->rx_buf[2] != DR_TCP_MAGIC2 || c->rx_buf[3] != DR_TCP_MAGIC3) {
+                    tcp_conn_reset(c);
+                    return;
+                }
+
+                payload_len = (unsigned short)(((unsigned)c->rx_buf[6] << 8) | c->rx_buf[7]);
+                if (payload_len == 0 || payload_len > DR_TCP_MAX_PAYLOAD) {
+                    tcp_conn_reset(c);
+                    return;
+                }
+
+                total_len = DR_TCP_HDR_SIZE + (int)payload_len;
+                if (c->rx_len < total_len)
+                    break;
+
+                channel = c->rx_buf[4];
+                memcpy(sender_id, c->rx_buf + 8, 10);
+                memcpy(c->sender_id, sender_id, 10);
+
+                if (c->rx_buf[5] == DR_TCP_PKT_DATA &&
+                    memcmp(sender_id, ipx_local_address, 10) != 0) {
+                    if (g_udp_mode == NET_UDP_MODE_HOST) {
+                        relay_frame_to_other_clients(c->rx_buf, total_len, client_slot, sender_id);
+                    }
+                    deliver_frame_locally(channel, sender_id,
+                                          c->rx_buf + DR_TCP_HDR_SIZE, (int)payload_len,
+                                          route_to_peer_rings);
+                }
+
+                if (total_len < c->rx_len) {
+                    memmove(c->rx_buf, c->rx_buf + total_len, (size_t)(c->rx_len - total_len));
+                }
+                c->rx_len -= total_len;
+            }
+        } else if (n == 0) {
+            /* Clean peer disconnect */
+            tcp_conn_reset(c);
+            break;
+        } else {
+            if (!socket_would_block()) {
+                tcp_conn_reset(c);
+            }
+            break;
+        }
     }
 }
 
 static void pump_udp_incoming(int route_to_peer_rings)
 {
-    unsigned char pkt[DR_UDP_MAX_PACKET];
-    struct sockaddr_in from;
     uint64_t now_ms;
-    int budget = 64;
+    int i;
 
-    if (g_sock == NET_INVALID_SOCKET)
+    if (!transport_is_open())
         return;
 
     ensure_rings_initialized();
     ensure_identity();
     now_ms = SDL_GetTicks64();
-    prune_stale_peers(now_ms);
-    send_hello_packets(now_ms);
 
-    while (budget-- > 0) {
-#ifdef _WIN32
-        int from_len = sizeof(from);
-        int n = recvfrom(g_sock, (char *)pkt, sizeof(pkt), 0,
-                         (struct sockaddr *)&from, &from_len);
-#else
-        socklen_t from_len = sizeof(from);
-        ssize_t n = recvfrom(g_sock, pkt, sizeof(pkt), 0,
-                             (struct sockaddr *)&from, &from_len);
-#endif
-        if (n <= 0)
-            break;
-        if (n < DR_UDP_HDR_SIZE)
-            continue;
-        if (pkt[0] != DR_UDP_MAGIC0 || pkt[1] != DR_UDP_MAGIC1 ||
-            pkt[2] != DR_UDP_MAGIC2 || pkt[3] != DR_UDP_MAGIC3) {
-            continue;
+    pump_lan_discovery(now_ms);
+
+    if (g_udp_mode == NET_UDP_MODE_HOST) {
+        accept_incoming_clients();
+        for (i = 0; i < DR_TCP_MAX_CLIENTS; ++i) {
+            if (!g_clients[i].active)
+                continue;
+            tcp_conn_flush(&g_clients[i]);
+            tcp_conn_pump_rx(&g_clients[i], i, route_to_peer_rings);
         }
-
-        /* Ignore our own echoed/broadcast packets */
-        if (memcmp(pkt + 6, ipx_local_address, 10) == 0)
-            continue;
-
-        record_peer(&from, pkt + 6, now_ms);
-
-        if (pkt[5] == DR_UDP_PKT_HELLO) {
-            /* If host receives a HELLO, reply with a HELLO so client immediately knows host address */
-            if (g_udp_mode == NET_UDP_MODE_HOST) {
-                unsigned char reply[DR_UDP_HDR_SIZE];
-                reply[0] = DR_UDP_MAGIC0;
-                reply[1] = DR_UDP_MAGIC1;
-                reply[2] = DR_UDP_MAGIC2;
-                reply[3] = DR_UDP_MAGIC3;
-                reply[4] = (unsigned char)network_port_latch;
-                reply[5] = DR_UDP_PKT_HELLO;
-                memcpy(reply + 6, ipx_local_address, 10);
-                send_raw_udp(reply, DR_UDP_HDR_SIZE, &from);
+    } else {
+        if (!g_client.active && network_port_latch == 0) {
+            if (g_udp_mode == NET_UDP_MODE_DIRECT_CLIENT && g_has_direct_host) {
+                if (now_ms >= g_last_connect_try_ms + DR_TCP_RECONNECT_INTERVAL_MS) {
+                    tcp_client_start_connect(&g_direct_host_addr, now_ms);
+                }
+            } else if (g_udp_mode == NET_UDP_MODE_LAN_CLIENT) {
+                g_has_direct_host = 0;
             }
-            continue;
         }
-
-        if (pkt[5] != DR_UDP_PKT_DATA)
-            continue;
-
-        /* Host relays client packets to all other connected clients (star topology) */
-        relay_to_other_peers(pkt, (int)n, &from, pkt + 6);
-
-        /* Deliver to local rings if packet matches our active channel */
-        if (pkt[4] == (unsigned char)network_port_latch) {
-            int payload_len = (int)n - DR_UDP_HDR_SIZE;
-            const unsigned char *payload = pkt + DR_UDP_HDR_SIZE;
-
-            if (route_to_peer_rings) {
-                int peer;
-                int matched = 0;
-                for (peer = 0; peer < 4; ++peer) {
-                    if (memcmp(ipx_peer_addresses[peer], pkt + 6, 10) == 0) {
-                        push_bytes_to_ring(incoming_rings[peer], payload, payload_len);
-                        matched = 1;
-                        break;
-                    }
-                }
-                if (!matched) {
-                    push_bytes_to_ring(network_receive_ring, payload, payload_len);
-                }
-            } else {
-                push_bytes_to_ring(network_receive_ring, payload, payload_len);
+        if (g_client.active) {
+            if (g_client.connecting) {
+                tcp_conn_poll_connect(&g_client);
+            }
+            if (g_client.active && !g_client.connecting) {
+                tcp_conn_flush(&g_client);
+                tcp_conn_pump_rx(&g_client, -1, route_to_peer_rings);
             }
         }
     }
@@ -462,11 +729,11 @@ static void pump_udp_incoming(int route_to_peer_rings)
 
 static void flush_outgoing_ring_now(void)
 {
-    unsigned char chunk[DR_UDP_MAX_PAYLOAD];
+    unsigned char chunk[DR_TCP_MAX_PAYLOAD];
     int count = 0;
 
     ensure_rings_initialized();
-    if (g_sock == NET_INVALID_SOCKET) {
+    if (!transport_is_open()) {
         outgoing_ring->read_index = outgoing_ring->write_index;
         return;
     }
@@ -474,7 +741,7 @@ static void flush_outgoing_ring_now(void)
     while (outgoing_ring->read_index != outgoing_ring->write_index) {
         chunk[count++] = outgoing_ring->data[outgoing_ring->read_index & 4095];
         ++outgoing_ring->read_index;
-        if (count == DR_UDP_MAX_PAYLOAD) {
+        if (count == DR_TCP_MAX_PAYLOAD) {
             send_udp_payload((unsigned char)network_port_latch, chunk, count);
             count = 0;
         }
@@ -484,12 +751,42 @@ static void flush_outgoing_ring_now(void)
     }
 }
 
-/* Public UDP lifecycle API */
+/* Public network lifecycle API */
 
-static int open_udp_socket(int bind_fixed_port, unsigned short port)
+static int open_discovery_socket(int bind_fixed_port, unsigned short port)
 {
     struct sockaddr_in bind_addr;
     int opt = 1;
+    net_socket_t s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+
+    if (s == NET_INVALID_SOCKET)
+        return 0;
+
+    (void)setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char *)&opt, sizeof(opt));
+    (void)setsockopt(s, SOL_SOCKET, SO_BROADCAST, (const char *)&opt, sizeof(opt));
+
+    memset(&bind_addr, 0, sizeof(bind_addr));
+    bind_addr.sin_family = AF_INET;
+    bind_addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    bind_addr.sin_port = bind_fixed_port ? htons(port) : 0;
+
+    if (bind(s, (struct sockaddr *)&bind_addr, sizeof(bind_addr)) != 0 ||
+        !socket_set_nonblocking(s)) {
+        net_close_socket(s);
+        return 0;
+    }
+
+    g_disc_sock = s;
+    return 1;
+}
+
+int net_udp_start_host(unsigned short port)
+{
+    struct sockaddr_in bind_addr;
+    int opt = 1;
+
+    if (port == 0)
+        port = DR_UDP_DEFAULT_PORT;
 
     net_udp_close();
     if (!net_platform_init())
@@ -498,47 +795,35 @@ static int open_udp_socket(int bind_fixed_port, unsigned short port)
     ensure_rings_initialized();
     ensure_identity();
 
-    g_sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
-    if (g_sock == NET_INVALID_SOCKET)
+    g_listen_sock = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (g_listen_sock == NET_INVALID_SOCKET)
         return 0;
 
-    (void)setsockopt(g_sock, SOL_SOCKET, SO_REUSEADDR, (const char *)&opt, sizeof(opt));
-    (void)setsockopt(g_sock, SOL_SOCKET, SO_BROADCAST, (const char *)&opt, sizeof(opt));
+    (void)setsockopt(g_listen_sock, SOL_SOCKET, SO_REUSEADDR, (const char *)&opt, sizeof(opt));
 
     memset(&bind_addr, 0, sizeof(bind_addr));
     bind_addr.sin_family = AF_INET;
     bind_addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    bind_addr.sin_port = bind_fixed_port ? htons(port) : 0;
+    bind_addr.sin_port = htons(port);
 
-    if (bind(g_sock, (struct sockaddr *)&bind_addr, sizeof(bind_addr)) != 0) {
-        net_close_socket(g_sock);
-        g_sock = NET_INVALID_SOCKET;
+    if (bind(g_listen_sock, (struct sockaddr *)&bind_addr, sizeof(bind_addr)) != 0 ||
+        listen(g_listen_sock, 8) != 0 ||
+        !socket_set_nonblocking(g_listen_sock)) {
+        net_close_socket(g_listen_sock);
+        g_listen_sock = NET_INVALID_SOCKET;
         return 0;
     }
 
-    if (!socket_set_nonblocking(g_sock)) {
-        net_close_socket(g_sock);
-        g_sock = NET_INVALID_SOCKET;
-        return 0;
-    }
+    /* Best-effort UDP LAN discovery responder on the same port */
+    (void)open_discovery_socket(1, port);
 
     g_udp_port = port;
-    g_last_hello_ms = 0;
-    g_last_inuse_ms = 0;
-    memset(g_peers, 0, sizeof(g_peers));
-    network_transport_active = 1;
-    clear_all_rings();
-    return 1;
-}
-
-int net_udp_start_host(unsigned short port)
-{
-    if (port == 0)
-        port = DR_UDP_DEFAULT_PORT;
-    if (!open_udp_socket(1, port))
-        return 0;
     g_udp_mode = NET_UDP_MODE_HOST;
     g_has_direct_host = 0;
+    g_last_disc_ms = 0;
+    g_last_inuse_ms = 0;
+    network_transport_active = 1;
+    clear_all_rings();
     return 1;
 }
 
@@ -546,11 +831,26 @@ int net_udp_start_lan_client(unsigned short port)
 {
     if (port == 0)
         port = DR_UDP_DEFAULT_PORT;
-    if (!open_udp_socket(0, port))
+
+    net_udp_close();
+    if (!net_platform_init())
         return 0;
+
+    ensure_rings_initialized();
+    ensure_identity();
+
+    if (!open_discovery_socket(0, port))
+        return 0;
+
+    g_udp_port = port;
     g_udp_mode = NET_UDP_MODE_LAN_CLIENT;
     g_has_direct_host = 0;
-    send_hello_packets(SDL_GetTicks64());
+    g_last_disc_ms = 0;
+    g_last_connect_try_ms = 0;
+    g_last_inuse_ms = 0;
+    network_transport_active = 1;
+    clear_all_rings();
+    send_disc_probe(SDL_GetTicks64());
     return 1;
 }
 
@@ -591,7 +891,7 @@ int net_udp_start_direct_client(const char *host_spec)
 
     memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_INET;
-    hints.ai_socktype = SOCK_DGRAM;
+    hints.ai_socktype = SOCK_STREAM;
     snprintf(port_buf, sizeof(port_buf), "%u", (unsigned)port);
 
     if (getaddrinfo(host_buf, port_buf, &hints, &res) != 0 || !res)
@@ -600,27 +900,42 @@ int net_udp_start_direct_client(const char *host_spec)
     memcpy(&target, res->ai_addr, sizeof(target));
     freeaddrinfo(res);
 
-    if (!open_udp_socket(0, port))
-        return 0;
+    net_udp_close();
+    ensure_rings_initialized();
+    ensure_identity();
 
+    g_udp_port = port;
     g_udp_mode = NET_UDP_MODE_DIRECT_CLIENT;
     g_direct_host_addr = target;
     g_has_direct_host = 1;
-    record_peer(&g_direct_host_addr, NULL, SDL_GetTicks64());
-    send_hello_packets(SDL_GetTicks64());
+    g_last_disc_ms = 0;
+    g_last_connect_try_ms = 0;
+    g_last_inuse_ms = 0;
+    network_transport_active = 1;
+    clear_all_rings();
+    (void)tcp_client_start_connect(&g_direct_host_addr, SDL_GetTicks64());
     return 1;
 }
 
 void net_udp_close(void)
 {
+    int i;
+
     disable_network_timer();
-    if (g_sock != NET_INVALID_SOCKET) {
-        net_close_socket(g_sock);
-        g_sock = NET_INVALID_SOCKET;
+    if (g_listen_sock != NET_INVALID_SOCKET) {
+        net_close_socket(g_listen_sock);
+        g_listen_sock = NET_INVALID_SOCKET;
     }
+    if (g_disc_sock != NET_INVALID_SOCKET) {
+        net_close_socket(g_disc_sock);
+        g_disc_sock = NET_INVALID_SOCKET;
+    }
+    for (i = 0; i < DR_TCP_MAX_CLIENTS; ++i) {
+        tcp_conn_reset(&g_clients[i]);
+    }
+    tcp_conn_reset(&g_client);
     g_udp_mode = NET_UDP_MODE_NONE;
     g_has_direct_host = 0;
-    memset(g_peers, 0, sizeof(g_peers));
     network_transport_active = 0;
     clear_all_rings();
 }
@@ -651,7 +966,7 @@ int initialize_network_transport(void)
 {
     ensure_rings_initialized();
     ensure_identity();
-    return g_sock != NET_INVALID_SOCKET;
+    return transport_is_open();
 }
 
 void shutdown_network_transport(void)
@@ -663,7 +978,7 @@ int initialize_network_driver(void)
 {
     ensure_rings_initialized();
     ensure_identity();
-    if (g_sock == NET_INVALID_SOCKET) {
+    if (!transport_is_open()) {
         if (!net_udp_start_lan_client(DR_UDP_DEFAULT_PORT))
             return 0;
     }
@@ -677,7 +992,7 @@ void shutdown_multiplayer(void)
     /*
      * Note: nethost.c calls shutdown_multiplayer() + initialize_network_driver()
      * when switching network_port_latch from lobby (0) to game room (1..4).
-     * Keep the UDP socket & peer table open across channel switches; full teardown
+     * Keep the TCP sockets open across channel switches; full teardown
      * happens in net_udp_close() (called by leave_multiplayer_menu / app exit).
      */
     disable_network_timer();
@@ -686,7 +1001,7 @@ void shutdown_multiplayer(void)
 
 void reset_network_driver(void)
 {
-    if (g_sock == NET_INVALID_SOCKET)
+    if (!transport_is_open())
         return;
     flush_outgoing_ring_now();
     pump_udp_incoming(0);
@@ -694,21 +1009,21 @@ void reset_network_driver(void)
 
 void flush_network_output(void)
 {
-    if (g_sock == NET_INVALID_SOCKET)
+    if (!transport_is_open())
         return;
     flush_outgoing_ring_now();
 }
 
 void poll_network_input(void)
 {
-    if (g_sock == NET_INVALID_SOCKET)
+    if (!transport_is_open())
         return;
     pump_udp_incoming(1);
 }
 
 void send_network_byte(unsigned char b)
 {
-    if (g_sock == NET_INVALID_SOCKET)
+    if (!transport_is_open())
         return;
     send_udp_payload((unsigned char)network_port_latch, &b, 1);
 }
@@ -718,7 +1033,7 @@ void reset_network_message_counter(int value, int port)
     unsigned char frame[9];
     uint64_t now_ms;
 
-    if (g_sock == NET_INVALID_SOCKET || port <= 0)
+    if (!transport_is_open() || port <= 0)
         return;
 
     now_ms = SDL_GetTicks64();
@@ -739,8 +1054,18 @@ void reset_network_message_counter(int value, int port)
 
 void wait_network_drain(void)
 {
+    int step;
     flush_network_output();
-    platform_delay_ms(50);
+    for (step = 0; step < 5; ++step) {
+        if (g_udp_mode == NET_UDP_MODE_HOST) {
+            int i;
+            for (i = 0; i < DR_TCP_MAX_CLIENTS; ++i)
+                tcp_conn_flush(&g_clients[i]);
+        } else if (g_client.active) {
+            tcp_conn_flush(&g_client);
+        }
+        platform_delay_ms(10);
+    }
 }
 
 void reset_network_buffers(void)

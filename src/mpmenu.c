@@ -349,7 +349,7 @@ void run_multiplayer_menu(int choice)
                 network_io_mode = 2;
                 network_port_latch = 0;
                 if (!net_udp_start_host(DR_UDP_DEFAULT_PORT)) {
-                    show_notice_dialog("Could not bind UDP port 21300!",
+                    show_notice_dialog("Could not bind TCP port 21300!",
                                        "Another host may already be running.");
                     network_io_mode = 0;
                     break;
