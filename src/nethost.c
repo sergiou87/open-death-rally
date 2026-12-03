@@ -156,6 +156,10 @@ int host_network_game(void)
         strcat(text, "Off");
 
     draw_bitmap_text(small_font_gray, notice_font_widths, text, (y + 78) * 640 + x + 93);
+    if (!net_upnp_is_enabled()) {
+        snprintf(text, sizeof(text), "Port: TCP %u", (unsigned)net_udp_get_port());
+        draw_bitmap_text(small_font_gray, notice_font_widths, text, (y + 94) * 640 + x + 93);
+    }
     copy_menu_frame_words_sd(driver_portraits[player_profiles[current_profile].portrait],
                              menu_screen_buffer + (y + 39) * 640 + x + 23,
                              64, 64);
@@ -217,9 +221,11 @@ int host_network_game(void)
                                  (unsigned)net_udp_get_port());
                     font = small_font_yellow;
                 } else if (cur_upnp == NET_UPNP_STATUS_FAILED) {
-                    strcpy(upnp_line, "UPnP: Unavailable");
+                    snprintf(upnp_line, sizeof(upnp_line), "UPnP: Unavailable (TCP %u)",
+                             (unsigned)net_udp_get_port());
                 } else {
-                    strcpy(upnp_line, "UPnP: Mapping port...");
+                    snprintf(upnp_line, sizeof(upnp_line), "UPnP: Mapping TCP %u...",
+                             (unsigned)net_udp_get_port());
                 }
                 for (i = 0; i < 14; ++i)
                     memset(menu_screen_buffer + (y + 94 + i) * 640 + x + 93, 196, 340);
