@@ -287,7 +287,10 @@ void initialize_multiplayer_menu(void)
     net_udp_close();
     platform_net_disconnect();
     network_port_latch = 0;
+    if (multiplayer_enabled)
+        current_profile = 19;
     multiplayer_enabled = 0;
+    multiplayer_results_pending = 0;
     network_io_mode = 0;
     set_menu_idle_labels();
     menu_layouts[2].selection = 0;

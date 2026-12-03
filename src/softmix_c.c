@@ -180,7 +180,10 @@ void render_software_mixer(unsigned frames, void *output_a, void *output_b)
                               ((((vol_idx >> 8) - 1U) & 0xffU) << 8);
                     soft_volume_index_a = vol_idx;
 
-                    int64_t step_prod = (int64_t)(int32_t)mixer_channel_pitch[ch] *
+                    int32_t pitch = (int32_t)mixer_channel_pitch[ch];
+                    if (pitch < 0)
+                        pitch = 0;
+                    int64_t step_prod = (int64_t)pitch *
                                         (int64_t)(int32_t)soft_rate_step;
                     uint32_t step_lo = (uint32_t)step_prod;
                     uint32_t step_hi = (uint32_t)((uint64_t)step_prod >> 32);
@@ -262,6 +265,12 @@ void render_software_mixer(unsigned frames, void *output_a, void *output_b)
                         uint32_t vol_b_hi = soft_volume_index_b & ~0xffU;
 
                         while (run > 0U) {
+                            if (pos < smp->start || pos >= smp->end) {
+                                pos = smp->end;
+                                run = 0U;
+                                remaining_tick = 0U;
+                                break;
+                            }
                             unsigned char s = fetch_sample(pos, frac, interp);
                             uint32_t old_frac = frac;
                             frac += step_f;
@@ -295,7 +304,18 @@ void render_software_mixer(unsigned frames, void *output_a, void *output_b)
                             mixer_channel_flags[ch] = 1U;
                             break;
                         } else if ((smp->flags & 2U) == 0U) {
-                            soft_history_a[ch] = pos - (smp->loop_end - smp->loop_start);
+                            ptrdiff_t loop_span = smp->loop_end - smp->loop_start;
+                            if (loop_span <= 0) {
+                                soft_history_a[ch] = NULL;
+                                soft_history_b[ch] = 0U;
+                                mixer_channel_sample[ch] = NULL;
+                                mixer_channel_flags[ch] = 1U;
+                                break;
+                            }
+                            ptrdiff_t over = pos - smp->loop_start;
+                            if (over < 0)
+                                over = 0;
+                            soft_history_a[ch] = smp->loop_start + (over % loop_span);
                         } else {
                             unsigned char *boundary = (soft_history_flags[ch] == 0U)
                                 ? smp->loop_end : smp->loop_start;
@@ -303,8 +323,13 @@ void render_software_mixer(unsigned frames, void *output_a, void *output_b)
                             uint32_t new_b = (~soft_history_b[ch]) + 1U;
                             uint32_t carry = (new_b == 0U) ? 1U : 0U;
                             int32_t new_d = (int32_t)((~((uint32_t)d)) + 1U + carry);
+                            unsigned char *next_pos = boundary + new_d;
+                            if (next_pos < smp->loop_start)
+                                next_pos = smp->loop_start;
+                            else if (next_pos >= smp->end)
+                                next_pos = smp->end - 1;
                             soft_history_b[ch] = new_b;
-                            soft_history_a[ch] = boundary + new_d;
+                            soft_history_a[ch] = next_pos;
                             soft_history_flags[ch] ^= 1U;
                         }
                     }

@@ -414,6 +414,12 @@ void run_race(int player_index, int car_count)
         network_race_disconnected = 0;
         network_race_aborted = 0;
         next_network_send_tick = 0;
+    } else {
+        race_network_sync_active = 0;
+        race_network_input_active = 0;
+        network_race_disconnected = 0;
+        network_race_aborted = 0;
+        next_network_send_tick = 0;
     }
     enable_network_timer(race_tick_handler);
     load_track_info();
