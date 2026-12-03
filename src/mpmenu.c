@@ -368,6 +368,9 @@ void run_multiplayer_menu(int choice)
                     racing_menu_reveal_pending = 1;
                     break;
                 }
+                if (!platform_net_ensure_connected()) {
+                    break;
+                }
                 network_io_mode = 2;
                 network_port_latch = 0;
                 if (!net_udp_start_host(DR_UDP_DEFAULT_PORT)) {
@@ -390,6 +393,9 @@ void run_multiplayer_menu(int choice)
                 racing_menu_reveal_pending = 1;
                 break;
             }
+            if (!platform_net_ensure_connected()) {
+                break;
+            }
             network_io_mode = 2;
             network_port_latch = 0;
             if (!net_udp_start_lan_client(DR_UDP_DEFAULT_PORT)) {
@@ -407,6 +413,9 @@ void run_multiplayer_menu(int choice)
         case 3:
             if (!ensure_driver_profile()) {
                 racing_menu_reveal_pending = 1;
+                break;
+            }
+            if (!platform_net_ensure_connected()) {
                 break;
             }
             if (!prompt_host_address(host_spec, sizeof(host_spec))) {

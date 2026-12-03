@@ -268,6 +268,9 @@ static int net_platform_init(void)
             return 0;
         g_wsa_initialized = 1;
     }
+#elif defined(__PSP__)
+    if (!platform_net_ensure_connected())
+        return 0;
 #endif
     return 1;
 }

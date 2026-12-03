@@ -10,6 +10,7 @@ int platform_init(void);
 void platform_shutdown(void);
 void platform_pump_events(void);
 int platform_should_quit(void);
+int platform_net_ensure_connected(void);
 
 /* Data directory & filesystem */
 void platform_set_data_dir(const char *path);

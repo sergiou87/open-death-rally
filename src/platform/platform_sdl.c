@@ -17,6 +17,8 @@
 unsigned int _newlib_heap_size_user = 64 * 1024 * 1024;
 #endif
 #ifdef __PSP__
+#include <pspdisplay.h>
+#include <pspgu.h>
 #include <pspmoduleinfo.h>
 #include <pspnet.h>
 #include <pspnet_apctl.h>
@@ -24,6 +26,7 @@ unsigned int _newlib_heap_size_user = 64 * 1024 * 1024;
 #include <pspnet_resolver.h>
 #include <psppower.h>
 #include <psputility.h>
+#include <string.h>
 PSP_HEAP_SIZE_KB(-1024);
 #endif
 
@@ -159,8 +162,12 @@ static void psp_net_init(void)
 
 static void psp_net_shutdown(void)
 {
+    int state = PSP_NET_APCTL_STATE_DISCONNECTED;
     if (!g_psp_net_initialized)
         return;
+    if (sceNetApctlGetState(&state) >= 0 && state != PSP_NET_APCTL_STATE_DISCONNECTED) {
+        sceNetApctlDisconnect();
+    }
     sceNetApctlTerm();
     sceNetResolverTerm();
     sceNetInetTerm();
@@ -168,6 +175,94 @@ static void psp_net_shutdown(void)
     sceUtilityUnloadNetModule(PSP_NET_MODULE_INET);
     sceUtilityUnloadNetModule(PSP_NET_MODULE_COMMON);
     g_psp_net_initialized = 0;
+}
+
+static unsigned int __attribute__((aligned(16))) g_psp_netconf_gu_list[256];
+
+int platform_net_ensure_connected(void)
+{
+    int state = PSP_NET_APCTL_STATE_DISCONNECTED;
+    pspUtilityNetconfData data;
+    int done = 0;
+
+    if (!g_psp_net_initialized) {
+        psp_net_init();
+        if (!g_psp_net_initialized)
+            return 0;
+    }
+
+    if (sceNetApctlGetState(&state) >= 0 && state == PSP_NET_APCTL_STATE_GOT_IP)
+        return 1;
+
+    memset(&data, 0, sizeof(data));
+    data.base.size = sizeof(data);
+    sceUtilityGetSystemParamInt(PSP_SYSTEMPARAM_ID_INT_LANGUAGE, &data.base.language);
+    sceUtilityGetSystemParamInt(PSP_SYSTEMPARAM_ID_INT_BUTTON_SWAP, &data.base.buttonSwap);
+    data.base.graphicsThread = 17;
+    data.base.accessThread = 19;
+    data.base.fontThread = 18;
+    data.base.soundThread = 16;
+    data.action = PSP_NETCONF_ACTION_CONNECTAP;
+    data.hotspot = 1;
+    data.wifisp = 1;
+
+    if (sceUtilityNetconfInitStart(&data) < 0)
+        return 0;
+
+    while (!done) {
+        sceGuStart(GU_DIRECT, g_psp_netconf_gu_list);
+        sceGuClearColor(0xff000000);
+        sceGuClear(GU_COLOR_BUFFER_BIT);
+        sceGuFinish();
+        sceGuSync(0, 0);
+
+        switch (sceUtilityNetconfGetStatus()) {
+        case PSP_UTILITY_DIALOG_VISIBLE:
+            sceUtilityNetconfUpdate(1);
+            break;
+        case PSP_UTILITY_DIALOG_QUIT:
+            sceUtilityNetconfShutdownStart();
+            break;
+        case PSP_UTILITY_DIALOG_NONE:
+        case PSP_UTILITY_DIALOG_FINISHED:
+            done = 1;
+            break;
+        default:
+            break;
+        }
+
+        sceDisplayWaitVblankStart();
+        sceGuSwapBuffers();
+    }
+
+    /* Restore GU state expected by SDL2's PSP renderer after utility dialog. */
+    sceGuStart(GU_DIRECT, g_psp_netconf_gu_list);
+    sceGuOffset(2048 - (480 / 2), 2048 - (272 / 2));
+    sceGuViewport(2048, 2048, 480, 272);
+    sceGuDisable(GU_DEPTH_TEST);
+    sceGuDisable(GU_CULL_FACE);
+    sceGuDisable(GU_LIGHTING);
+    sceGuDisable(GU_ALPHA_TEST);
+    sceGuDisable(GU_BLEND);
+    sceGuDisable(GU_STENCIL_TEST);
+    sceGuDisable(GU_FOG);
+    sceGuScissor(0, 0, 480, 272);
+    sceGuEnable(GU_SCISSOR_TEST);
+    sceGuColor(0xffffffff);
+    sceGuShadeModel(GU_SMOOTH);
+    sceGuFinish();
+    sceGuSync(0, 0);
+
+    platform_input_clear_buttons();
+    platform_video_present();
+
+    state = PSP_NET_APCTL_STATE_DISCONNECTED;
+    return (sceNetApctlGetState(&state) >= 0 && state == PSP_NET_APCTL_STATE_GOT_IP) ? 1 : 0;
+}
+#else
+int platform_net_ensure_connected(void)
+{
+    return 1;
 }
 #endif
 
