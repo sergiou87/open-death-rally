@@ -356,6 +356,10 @@ if(PSP)
     # pspnet_apctl need to be appended after SDL2.
     set_property(TARGET PkgConfig::SDL2 APPEND PROPERTY INTERFACE_LINK_LIBRARIES
         pspnet pspnet_apctl)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/psp/icon0.png")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets/psp/icon0.png")
+    endif()
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/bg.png")
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
             "${CMAKE_CURRENT_SOURCE_DIR}/assets/vita/bg.png")

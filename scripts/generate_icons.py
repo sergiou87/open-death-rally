@@ -505,10 +505,15 @@ def gen_vita(src: Path, out_dir: Path) -> Path:
 def gen_psp(src: Path, out_dir: Path) -> Path:
     """Generate PSP EBOOT.PBP icon (144x80) and XMB background (480x272)."""
     out_dir.mkdir(parents=True, exist_ok=True)
+    psp_assets = src.parent / "psp"
     vita_assets = src.parent / "vita"
 
     # 1. icon0.png: 144x80 RGBA PNG
-    icon_rgba = _compose_centered_on_dark(144, 80, 76, load_resized_rgba(src, 76, 76))
+    custom_icon0 = psp_assets / "icon0.png"
+    if custom_icon0.is_file():
+        icon_rgba = load_resized_rgba(custom_icon0, 144, 80)
+    else:
+        icon_rgba = _compose_centered_on_dark(144, 80, 76, load_resized_rgba(src, 76, 76))
     save_png_rgba(out_dir / "icon0.png", 144, 80, icon_rgba)
 
     # 2. pic1.png: 480x272 RGBA PNG
