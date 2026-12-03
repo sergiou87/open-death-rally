@@ -589,18 +589,26 @@ static void init_setup_palette(void)
     set_pal(DOS_NAVY,      0,   0,  88);
 }
 
+#ifdef __PSP__
+#define UI_FB_W 480
+#define UI_FB_H 272
+#else
+#define UI_FB_W 640
+#define UI_FB_H 480
+#endif
+
 static void ui_fill(int x, int y, int w, int h, unsigned char col)
 {
     int x0 = x < 0 ? 0 : x;
     int y0 = y < 0 ? 0 : y;
-    int x1 = x + w > 640 ? 640 : x + w;
-    int y1 = y + h > 480 ? 480 : y + h;
+    int x1 = x + w > UI_FB_W ? UI_FB_W : x + w;
+    int y1 = y + h > UI_FB_H ? UI_FB_H : y + h;
     int r;
 
     if (x0 >= x1 || y0 >= y1)
         return;
     for (r = y0; r < y1; ++r)
-        memset(sdl_vga_framebuffer + r * 640 + x0, col, (size_t)(x1 - x0));
+        memset(sdl_vga_framebuffer + r * UI_FB_W + x0, col, (size_t)(x1 - x0));
 }
 
 static void ui_rect(int x, int y, int w, int h, unsigned char col)
@@ -620,18 +628,27 @@ static void ui_double_box(int x, int y, int w, int h, unsigned char col)
 static void ui_draw_dos_desktop(void)
 {
     int y, x;
+#ifdef __PSP__
+    const int top_h = 18;
+    const int bot_h = 18;
+#else
+    const int top_h = 24;
+    const int bot_h = 24;
+#endif
+    const int dither_top = top_h + 2;
+    const int dither_bot = UI_FB_H - bot_h;
     /* Classic DOS blue dithered background (Turbo Vision / SETUP.EXE style) */
-    for (y = 26; y < 456; ++y) {
-        unsigned char *row = sdl_vga_framebuffer + y * 640;
-        for (x = 0; x < 640; ++x) {
+    for (y = dither_top; y < dither_bot; ++y) {
+        unsigned char *row = sdl_vga_framebuffer + y * UI_FB_W;
+        for (x = 0; x < UI_FB_W; ++x) {
             row[x] = (((x ^ y) & 1) == 0) ? DOS_BLUE : DOS_DARK_BLUE;
         }
     }
     /* Top menu/title bar */
-    ui_fill(0, 0, 640, 24, DOS_LGRAY);
-    ui_fill(0, 24, 640, 2, DOS_RED);
+    ui_fill(0, 0, UI_FB_W, top_h, DOS_LGRAY);
+    ui_fill(0, top_h, UI_FB_W, 2, DOS_RED);
     /* Bottom status bar */
-    ui_fill(0, 456, 640, 24, DOS_LGRAY);
+    ui_fill(0, dither_bot, UI_FB_W, bot_h, DOS_LGRAY);
 }
 
 static void ui_draw_char(int x, int y, char ch, unsigned char col, int scale)
@@ -648,12 +665,12 @@ static void ui_draw_char(int x, int y, char ch, unsigned char col, int scale)
             if (bits & (0x80u >> bit)) {
                 for (sy = 0; sy < scale; ++sy) {
                     int py = y + row * scale + sy;
-                    if (py < 0 || py >= 480)
+                    if (py < 0 || py >= UI_FB_H)
                         continue;
                     for (sx = 0; sx < scale; ++sx) {
                         int px = x + bit * scale + sx;
-                        if (px >= 0 && px < 640)
-                            sdl_vga_framebuffer[py * 640 + px] = col;
+                        if (px >= 0 && px < UI_FB_W)
+                            sdl_vga_framebuffer[py * UI_FB_W + px] = col;
                     }
                 }
             }
@@ -845,13 +862,20 @@ static void run_console_missing_data_screen(const char *required_dir, const char
     memset(file_present, 0, sizeof(file_present));
     scan_required_files(required_dir, file_present, &files_found);
 
-    platform_video_set_mode(640, 480);
+    platform_video_set_mode(UI_FB_W, UI_FB_H);
     init_setup_palette();
 
+#ifdef __PSP__
+    quit_btn.x = 184;
+    quit_btn.y = 208;
+    quit_btn.w = 112;
+    quit_btn.h = 22;
+#else
     quit_btn.x = 264;
     quit_btn.y = 382;
     quit_btn.w = 112;
     quit_btn.h = 28;
+#endif
     quit_btn.label = "Quit";
     quit_btn.enabled = 1;
     quit_btn.primary = 1;
@@ -862,6 +886,51 @@ static void run_console_missing_data_screen(const char *required_dir, const char
         char header_buf[64];
 
         ui_draw_dos_desktop();
+#ifdef __PSP__
+        ui_text(8, 5, "OPEN DEATH RALLY - DATA REQUIRED", DOS_BLACK, 1, 0);
+        ui_text(392, 5, "v1.1 [PSP]", DOS_DGRAY, 1, 0);
+
+        ui_draw_dos_window(12, 24, 456, 218, " DEATH RALLY - DATA REQUIRED ");
+
+        ui_fill(24, 42, 432, 28, DOS_RED);
+        ui_rect(24, 42, 432, 28, DOS_YELLOW);
+        ui_text(32, 46, "ERROR: ORIGINAL GAME DATA NOT FOUND", DOS_YELLOW, 1, 0);
+        ui_text(32, 58, "Copy Death Rally (US or EU) files to:", DOS_WHITE, 1, 0);
+
+        ui_fill(24, 74, 432, 18, DOS_NAVY);
+        ui_rect(24, 74, 432, 18, DOS_WHITE);
+        ui_text(30, 79, ">", DOS_YELLOW, 1, 0);
+        ui_text_fit(44, 79, required_dir, 404, DOS_WHITE, 1, 0, 1);
+
+        snprintf(header_buf, sizeof(header_buf), "REQUIRED ARCHIVES (%d/%d):",
+                 files_found, REQUIRED_FILE_COUNT);
+        ui_text(24, 98, header_buf, DOS_BLACK, 1, 0);
+
+        ui_fill(24, 110, 432, 68, DOS_NAVY);
+        ui_rect(24, 110, 432, 68, DOS_WHITE);
+        for (i = 0; i < REQUIRED_FILE_COUNT; ++i) {
+            int col = i % 3;
+            int row = i / 3;
+            int fx = 32 + col * 142;
+            int fy = 116 + row * 12;
+            int ok = file_present[i];
+            unsigned char tag_col = ok ? DOS_BGREEN : DOS_BRED;
+            unsigned char name_col = ok ? DOS_WHITE : DOS_LGRAY;
+            ui_text(fx, fy, ok ? "[OK]" : "[--]", tag_col, 1, 0);
+            ui_text(fx + 36, fy, k_required_files[i], name_col, 1, 0);
+        }
+
+        ui_fill(24, 183, 432, 20, DOS_RED);
+        ui_rect(24, 183, 432, 20, DOS_YELLOW);
+        ui_text_fit(32, 189,
+                    (err_msg && *err_msg) ? err_msg : "ORIGINAL GAME DATA MISSING",
+                    416, DOS_WHITE, 1, 0, 0);
+
+        ui_draw_button(&quit_btn, 1, hovered);
+
+        hx = 8;
+        ui_draw_hotkey(hx, 259, "Cross / Circle", "Quit");
+#else
         ui_text(12, 8, "OPEN DEATH RALLY  -  DATA REQUIRED", DOS_BLACK, 1, 0);
         ui_text(520, 8, "v1.1 [SDL2]", DOS_DGRAY, 1, 0);
 
@@ -905,10 +974,11 @@ static void run_console_missing_data_screen(const char *required_dir, const char
         ui_draw_button(&quit_btn, 1, hovered);
 
         hx = 12;
-#if defined(__vita__) || defined(__PSP__)
+#if defined(__vita__)
         ui_draw_hotkey(hx, 464, "Cross / Circle", "Quit");
 #else
         ui_draw_hotkey(hx, 464, "A / B", "Quit");
+#endif
 #endif
 
         platform_video_present();
