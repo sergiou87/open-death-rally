@@ -945,6 +945,7 @@ int platform_prompt_text(const char *title, char *out_buf, int max_len,
 #ifdef __SWITCH__
     SwkbdConfig kbd;
     Result rc;
+    AppletType applet_type;
     char initial_utf8[64];
     char result_buf[256];
     const char *prompt_title = (title && title[0]) ? title : "Enter text";
@@ -956,6 +957,14 @@ int platform_prompt_text(const char *title, char *out_buf, int max_len,
     if (max_len > 63)
         max_len = 63;
 
+    /* Native swkbd is unreliable / crashes when launched from Applet Mode
+     * (Album) alongside an active SDL2/OpenGL context; fall back to the
+     * built-in OSK unless running as a full Application. */
+    applet_type = appletGetAppletType();
+    if (applet_type != AppletType_Application &&
+        applet_type != AppletType_SystemApplication)
+        return -1;
+
     rc = swkbdCreate(&kbd, 0);
     if (R_FAILED(rc))
         return -1;
@@ -963,6 +972,7 @@ int platform_prompt_text(const char *title, char *out_buf, int max_len,
     swkbdConfigMakePresetDefault(&kbd);
     swkbdConfigSetType(&kbd, SwkbdType_QWERTY);
     swkbdConfigSetTextDrawType(&kbd, SwkbdTextDrawType_Line);
+    swkbdConfigSetReturnButtonFlag(&kbd, 0);
     swkbdConfigSetHeaderText(&kbd, prompt_title);
     swkbdConfigSetGuideText(&kbd, prompt_title);
     swkbdConfigSetStringLenMax(&kbd, (u32)max_len);
@@ -981,7 +991,8 @@ int platform_prompt_text(const char *title, char *out_buf, int max_len,
         initial_utf8[i] = (char)c;
     }
     initial_utf8[i] = '\0';
-    swkbdConfigSetInitialText(&kbd, initial_utf8);
+    if (initial_utf8[0])
+        swkbdConfigSetInitialText(&kbd, initial_utf8);
 
     memset(result_buf, 0, sizeof(result_buf));
     rc = swkbdShow(&kbd, result_buf, sizeof(result_buf));
@@ -1006,7 +1017,9 @@ int platform_prompt_text(const char *title, char *out_buf, int max_len,
         out_buf[out_pos] = '\0';
         return 1;
     }
-    return 0;
+    if (rc == MAKERESULT(Module_Libnx, LibnxError_LibAppletBadExit))
+        return 0;
+    return -1;
 #elif defined(__vita__)
     (void)allowed;
     static int g_vita_common_dialog_configured = 0;
