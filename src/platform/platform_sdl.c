@@ -1,7 +1,16 @@
 #include "platform.h"
 #include "vga.h"
 #include <SDL.h>
+#include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#undef fopen
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#endif
 #ifdef __SWITCH__
 #include <netinet/in.h>
 #include <switch.h>
@@ -406,6 +415,179 @@ void platform_pump_events(void)
 int platform_should_quit(void)
 {
     return g_should_quit;
+}
+
+#if !defined(__SWITCH__) && !defined(__vita__) && !defined(__PSP__)
+static int env_is_true(const char *name)
+{
+    const char *v = getenv(name);
+    if (!v || !v[0])
+        return 0;
+    return (strcmp(v, "1") == 0 || stricmp(v, "true") == 0);
+}
+
+static int env_is_set(const char *name)
+{
+    const char *v = getenv(name);
+    return (v != NULL && v[0] != '\0');
+}
+
+#if defined(__linux__) || defined(_WIN32)
+static int contains_ci(const char *haystack, const char *needle)
+{
+    size_t nlen;
+    const char *p;
+    if (!haystack || !needle || !needle[0])
+        return 0;
+    nlen = strlen(needle);
+    for (p = haystack; *p; ++p) {
+        size_t i;
+        for (i = 0; i < nlen && p[i]; ++i) {
+            if (tolower((unsigned char)p[i]) != tolower((unsigned char)needle[i]))
+                break;
+        }
+        if (i == nlen)
+            return 1;
+    }
+    return 0;
+}
+
+static int match_handheld_dmi(const char *vendor, const char *product, const char *board)
+{
+    if (contains_ci(product, "Steam Deck"))
+        return 1;
+    if (contains_ci(vendor, "Valve") &&
+        (contains_ci(product, "Jupiter") || contains_ci(product, "Galileo") ||
+         contains_ci(board, "Jupiter") || contains_ci(board, "Galileo")))
+        return 1;
+    if (contains_ci(product, "ROG Ally") || contains_ci(product, "ROG Xbox Ally"))
+        return 1;
+    if (contains_ci(product, "Legion Go"))
+        return 1;
+    if (contains_ci(product, "Claw ") ||
+        ((contains_ci(vendor, "Micro-Star") || contains_ci(vendor, "MSI")) &&
+         contains_ci(product, "Claw")))
+        return 1;
+    if (contains_ci(vendor, "AYANEO") || contains_ci(product, "AYANEO") ||
+        contains_ci(product, "AYA NEO"))
+        return 1;
+    if (contains_ci(product, "GPD WIN") ||
+        (contains_ci(vendor, "GPD") && contains_ci(product, "WIN")))
+        return 1;
+    if (contains_ci(product, "ONEXPLAYER") || contains_ci(vendor, "ONE-NETBOOK"))
+        return 1;
+    if (contains_ci(vendor, "AOKZOE") || contains_ci(product, "AOKZOE"))
+        return 1;
+    if (contains_ci(product, "ZOTAC GAMING ZONE") ||
+        (contains_ci(vendor, "ZOTAC") && contains_ci(product, "ZONE")))
+        return 1;
+    if (contains_ci(product, "OrangePi NEO") || contains_ci(product, "Orange Pi NEO"))
+        return 1;
+    return 0;
+}
+#endif
+
+#ifdef __linux__
+static void read_sysfs_line(const char *path, char *buf, size_t buf_size)
+{
+    FILE *f;
+    size_t len;
+    buf[0] = '\0';
+    f = fopen(path, "r");
+    if (!f)
+        return;
+    if (fgets(buf, (int)buf_size, f)) {
+        len = strlen(buf);
+        while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r'))
+            buf[--len] = '\0';
+    }
+    fclose(f);
+}
+#endif
+
+#ifdef _WIN32
+static void read_bios_reg_str(HKEY hkey, const char *value_name, char *buf, DWORD buf_size)
+{
+    DWORD type = 0;
+    DWORD size = buf_size - 1;
+    buf[0] = '\0';
+    if (RegQueryValueExA(hkey, value_name, NULL, &type, (LPBYTE)buf, &size) == ERROR_SUCCESS &&
+        (type == REG_SZ || type == REG_EXPAND_SZ)) {
+        buf[size] = '\0';
+    } else {
+        buf[0] = '\0';
+    }
+}
+#endif
+#endif
+
+int platform_is_handheld(void)
+{
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+    return 1;
+#else
+    static int cached = -1;
+    if (cached >= 0)
+        return cached;
+
+    cached = 0;
+
+    /* Session environment variables cover SteamOS, Bazzite, ChimeraOS, and
+     * Steam Big Picture / Gaming Mode on any handheld PC. */
+    if (env_is_true("SteamDeck") ||
+        env_is_true("SteamGamepadUI") ||
+        env_is_true("SteamTenfoot") ||
+        env_is_set("GAMESCOPE_WAYLAND_DISPLAY")) {
+        cached = 1;
+        return cached;
+    }
+
+#ifdef __linux__
+    {
+        char vendor[128], product[128], board[128];
+        read_sysfs_line("/sys/class/dmi/id/sys_vendor", vendor, sizeof(vendor));
+        read_sysfs_line("/sys/class/dmi/id/product_name", product, sizeof(product));
+        read_sysfs_line("/sys/class/dmi/id/board_name", board, sizeof(board));
+        if (match_handheld_dmi(vendor, product, board))
+            cached = 1;
+    }
+#elif defined(_WIN32)
+    {
+        typedef void (WINAPI *PFN_RtlGetDeviceFamilyInfoEnum)(
+            ULONGLONG *, ULONG *, ULONG *);
+        HMODULE ntdll = GetModuleHandleA("ntdll.dll");
+        if (ntdll) {
+            PFN_RtlGetDeviceFamilyInfoEnum fn =
+                (PFN_RtlGetDeviceFamilyInfoEnum)GetProcAddress(
+                    ntdll, "RtlGetDeviceFamilyInfoEnum");
+            if (fn) {
+                ULONG device_form = 0;
+                fn(NULL, NULL, &device_form);
+                if (device_form == 0x2E) { /* DEVICEFORM_GAMING_HANDHELD */
+                    cached = 1;
+                    return cached;
+                }
+            }
+        }
+    }
+    {
+        HKEY hkey = NULL;
+        if (RegOpenKeyExA(HKEY_LOCAL_MACHINE,
+                          "HARDWARE\\DESCRIPTION\\System\\BIOS",
+                          0, KEY_READ, &hkey) == ERROR_SUCCESS) {
+            char vendor[128], product[128], board[128];
+            read_bios_reg_str(hkey, "SystemManufacturer", vendor, sizeof(vendor));
+            read_bios_reg_str(hkey, "SystemProductName", product, sizeof(product));
+            read_bios_reg_str(hkey, "BaseBoardProduct", board, sizeof(board));
+            RegCloseKey(hkey);
+            if (match_handheld_dmi(vendor, product, board))
+                cached = 1;
+        }
+    }
+#endif
+
+    return cached;
+#endif
 }
 
 int platform_inp(unsigned port)

@@ -252,7 +252,7 @@ if(MATH_LIBRARY)
 endif()
 
 if(WIN32)
-    target_link_libraries(open-death-rally PRIVATE ws2_32 ole32 shell32)
+    target_link_libraries(open-death-rally PRIVATE ws2_32 ole32 shell32 advapi32)
     target_compile_definitions(open-death-rally PRIVATE
         _CRT_SECURE_NO_WARNINGS
         _CRT_NONSTDC_NO_DEPRECATE

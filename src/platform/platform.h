@@ -10,6 +10,7 @@ int platform_init(void);
 void platform_shutdown(void);
 void platform_pump_events(void);
 int platform_should_quit(void);
+int platform_is_handheld(void);
 int platform_net_ensure_connected(void);
 void platform_net_disconnect(void);
 
@@ -56,6 +57,7 @@ typedef enum {
 } PlatformWindowMode;
 
 int platform_video_supports_window_mode(void);
+PlatformWindowMode platform_video_default_window_mode(void);
 PlatformWindowMode platform_video_get_window_mode(void);
 void platform_video_set_window_mode(PlatformWindowMode mode);
 const char *platform_video_window_mode_name(PlatformWindowMode mode);

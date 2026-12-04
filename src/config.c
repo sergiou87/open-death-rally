@@ -113,11 +113,11 @@ void load_configuration(void)
             platform_video_set_show_fps(0);
         }
         if (count >= 2946) {
-            int window_mode = (int)PLATFORM_WINDOW_BORDERLESS;
+            int window_mode = (int)platform_video_default_window_mode();
             memcpy(&window_mode, data + 2942, 4);
             platform_video_set_window_mode((PlatformWindowMode)window_mode);
         } else {
-            platform_video_set_window_mode(PLATFORM_WINDOW_BORDERLESS);
+            platform_video_set_window_mode(platform_video_default_window_mode());
         }
         if (count >= 2954) {
             int win_w = 0, win_h = 0;
@@ -270,7 +270,7 @@ void initialize_default_configuration(void)
     game_launch_count = 0;
     platform_video_set_scaling_mode(PLATFORM_SCALING_ASPECT_FIT);
     platform_video_set_show_fps(0);
-    platform_video_set_window_mode(PLATFORM_WINDOW_BORDERLESS);
+    platform_video_set_window_mode(platform_video_default_window_mode());
     race_shadows_enabled = 1;
     track_decorations_enabled = 1;
     race_hud_minimized = 1;

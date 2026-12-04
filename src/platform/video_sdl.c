@@ -452,6 +452,15 @@ static void ensure_window_shown(void)
 }
 #endif
 
+PlatformWindowMode platform_video_default_window_mode(void)
+{
+#if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
+    return PLATFORM_WINDOW_BORDERLESS;
+#else
+    return platform_is_handheld() ? PLATFORM_WINDOW_BORDERLESS : PLATFORM_WINDOW_WINDOWED;
+#endif
+}
+
 PlatformWindowMode platform_video_get_window_mode(void)
 {
 #if defined(__SWITCH__) || defined(__vita__) || defined(__PSP__)
@@ -467,7 +476,7 @@ void platform_video_set_window_mode(PlatformWindowMode mode)
     (void)mode;
 #else
     if (mode < 0 || mode >= PLATFORM_WINDOW_MODE_COUNT)
-        mode = PLATFORM_WINDOW_BORDERLESS;
+        mode = platform_video_default_window_mode();
     if (mode == g_window_mode)
         return;
     g_window_mode = mode;
@@ -849,6 +858,7 @@ int platform_video_init(void)
     g_window_shown = 1;
 #else
     (void)usable;
+    g_window_mode = platform_video_default_window_mode();
     init_resolution_list();
     win_w = g_windowed_w;
     win_h = g_windowed_h;
