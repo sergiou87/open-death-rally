@@ -13,6 +13,7 @@
 #include <fcntl.h>
 #include "pcx.h"
 #include "racerun.h"
+#include "splitscreen.h"
 #include <stdio.h>
 
 int measure_text_rank(const char *text);
@@ -324,26 +325,69 @@ L2:
         blink_continue_prompt();
     } while (!read_continue_input());
 
-    draw_race_statistics();
-    draw_multiplayer_rank_rows();
-    restore_menu_footer();
-    draw_bitmap_text(small_font_white, notice_font_widths, "Please wait while loading...", 452 * 640 + 366);
-    present_title_buffer();
-    load_ui_graphics();
-    load_shop_graphics();
-    load_race_menu_graphics();
-    restore_menu_footer();
-    play_sound_effect(1, 28, 0, menu_sound_volume, market_purchase_pitch, MIXER_PAN_CENTER);
-    {
-        char prompt[48];
-        format_press_any_prompt(prompt, sizeof(prompt), " to continue...");
-        draw_bitmap_text(small_font_white, notice_font_widths, prompt, 452 * 640 + 366);
+    if (split_screen_active) {
+        int human_slots[SPLIT_SCREEN_MAX_PLAYERS];
+        int human_count = 0;
+        int h;
+
+        for (i = 0; i < split_screen_player_count; ++i) {
+            if (!split_screen_is_bot(split_screen_input_devices[i]) &&
+                !split_screen_is_removed(split_screen_input_devices[i])) {
+                human_slots[human_count++] = i;
+            }
+        }
+        if (human_count == 0)
+            human_slots[human_count++] = 0;
+
+        for (h = 0; h < human_count; ++h) {
+            split_screen_load_player_stats(human_slots[h]);
+            draw_race_statistics();
+            draw_multiplayer_rank_rows();
+            restore_menu_footer();
+            if (h == 0) {
+                draw_bitmap_text(small_font_white, notice_font_widths,
+                                 "Please wait while loading...", 452 * 640 + 366);
+                present_title_buffer();
+                load_ui_graphics();
+                load_shop_graphics();
+                load_race_menu_graphics();
+                restore_menu_footer();
+            }
+            play_sound_effect(1, 28, 0, menu_sound_volume, market_purchase_pitch, MIXER_PAN_CENTER);
+            {
+                char prompt[48];
+                format_press_any_prompt(prompt, sizeof(prompt), " to continue...");
+                draw_bitmap_text(small_font_white, notice_font_widths, prompt, 452 * 640 + 366);
+            }
+            present_title_buffer();
+            do {
+                update_menu_frame();
+                blink_continue_prompt();
+            } while (!read_continue_input());
+            read_extended_key();
+        }
+    } else {
+        draw_race_statistics();
+        draw_multiplayer_rank_rows();
+        restore_menu_footer();
+        draw_bitmap_text(small_font_white, notice_font_widths, "Please wait while loading...", 452 * 640 + 366);
+        present_title_buffer();
+        load_ui_graphics();
+        load_shop_graphics();
+        load_race_menu_graphics();
+        restore_menu_footer();
+        play_sound_effect(1, 28, 0, menu_sound_volume, market_purchase_pitch, MIXER_PAN_CENTER);
+        {
+            char prompt[48];
+            format_press_any_prompt(prompt, sizeof(prompt), " to continue...");
+            draw_bitmap_text(small_font_white, notice_font_widths, prompt, 452 * 640 + 366);
+        }
+        present_title_buffer();
+        do {
+            update_menu_frame();
+            blink_continue_prompt();
+        } while (!read_continue_input());
     }
-    present_title_buffer();
-    do {
-        update_menu_frame();
-        blink_continue_prompt();
-    } while (!read_continue_input());
 
     for (i = 0; i < 4; ++i) {
         if (race_states[i].difficulty == -1 && !network_menu_ready) {

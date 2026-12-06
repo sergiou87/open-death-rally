@@ -6,10 +6,12 @@
 #include "fixed.h"
 #include "palette.h"
 #include "race.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "cfgdefs.h"
 #include "network.h"
+#include "splitscreen.h"
 
 void sort_race_lineup(int first, int last, int row)
 {
@@ -293,7 +295,16 @@ void draw_race_statistics(void)
     }
     if (multiplayer_enabled)
         draw_bitmap_text(small_font_white, notice_font_widths, "Multiplayer Ranking", 86 * 640 + 56);
-    draw_bitmap_text(small_font_white, notice_font_widths, "Your Statistics:", 86 * 640 + 416);
+    if (split_screen_active) {
+        int hdr_x;
+        snprintf(text, sizeof(text), "%s's Statistics:", player_profiles[current_profile].name);
+        hdr_x = 490 - measure_help_text(text) / 2;
+        if (hdr_x < 358)
+            hdr_x = 358;
+        draw_bitmap_text(small_font_white, notice_font_widths, text, 86 * 640 + hdr_x);
+    } else {
+        draw_bitmap_text(small_font_white, notice_font_widths, "Your Statistics:", 86 * 640 + 416);
+    }
     itoa(player_profiles[current_profile].rank, number, 10);
     strcat(number, ".");
     strcpy(text, "Position");

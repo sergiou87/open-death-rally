@@ -440,6 +440,8 @@ void update_race_progress(void)
             }
             if (!race_winner_finished) {
                 ++network_race_cars[network_racer].lap;
+                if (split_screen_active)
+                    split_screen_on_lap_complete(network_racer);
                 if (network_racer == current_racer) {
                     if (network_race_cars[network_racer].lap == race_lap_count) {
                         play_sound_effect(2, 2, 0, MIXER_FULL_VOLUME, 0x50000, MIXER_PAN_CENTER);

@@ -53,6 +53,17 @@ struct SplitCameraState {
 static struct SplitCameraState g_cameras[SPLIT_SCREEN_MAX_PLAYERS];
 static int g_split_shop_action_state[SPLIT_SCREEN_MAX_PLAYERS][5];
 
+struct SplitPlayerRaceStats {
+    int finish_position;
+    int cash_award;
+    int bonus_award;
+    int race_clock_ticks;
+    int current_lap_ticks;
+    int best_lap_ticks;
+};
+
+static struct SplitPlayerRaceStats g_split_race_stats[SPLIT_SCREEN_MAX_PLAYERS];
+
 extern int current_racer;
 extern int starting_money;
 extern int selected_track_count;
@@ -458,6 +469,8 @@ static unsigned char find_nearest_race_pal(int r8, int g8, int b8)
 void split_screen_prepare_race(void)
 {
     int r, y, x;
+
+    memset(g_split_race_stats, 0, sizeof(g_split_race_stats));
 
     g_hud_cols.bg_dark   = find_nearest_race_pal(16, 18, 24);
     g_hud_cols.bg_card   = find_nearest_race_pal(26, 30, 38);
@@ -1099,6 +1112,69 @@ static void compact_removed_players(void)
         split_screen_active = 0;
         split_screen_match_aborted = 1;
     }
+}
+
+void split_screen_tick_clocks(int delta_ticks)
+{
+    int r;
+
+    if (!split_screen_active || race_elapsed_ticks <= 190 || delta_ticks <= 0)
+        return;
+    for (r = 0; r < race_car_count; ++r) {
+        if (network_race_cars[r].finished == 0) {
+            int orig = find_original_player_slot(r);
+            if (orig >= 0 && orig < SPLIT_SCREEN_MAX_PLAYERS) {
+                g_split_race_stats[orig].race_clock_ticks += delta_ticks;
+                g_split_race_stats[orig].current_lap_ticks += delta_ticks;
+            }
+        }
+    }
+}
+
+void split_screen_on_lap_complete(int racer)
+{
+    int orig = find_original_player_slot(racer);
+    int lap_ticks;
+
+    if (orig < 0 || orig >= SPLIT_SCREEN_MAX_PLAYERS)
+        return;
+    lap_ticks = g_split_race_stats[orig].current_lap_ticks;
+    if (lap_ticks > 0 &&
+        (g_split_race_stats[orig].best_lap_ticks == 0 ||
+         lap_ticks < g_split_race_stats[orig].best_lap_ticks)) {
+        g_split_race_stats[orig].best_lap_ticks = lap_ticks;
+    }
+    g_split_race_stats[orig].current_lap_ticks = 0;
+}
+
+void split_screen_record_race_awards(int racer, int finish_position, int cash_award, int bonus_award)
+{
+    int orig = find_original_player_slot(racer);
+
+    if (orig < 0 || orig >= SPLIT_SCREEN_MAX_PLAYERS)
+        return;
+    g_split_race_stats[orig].finish_position = finish_position;
+    g_split_race_stats[orig].cash_award = cash_award;
+    g_split_race_stats[orig].bonus_award = bonus_award;
+}
+
+void split_screen_load_player_stats(int orig_slot)
+{
+    const struct SplitPlayerRaceStats *st;
+
+    if (orig_slot < 0 || orig_slot >= SPLIT_SCREEN_MAX_PLAYERS)
+        return;
+    st = &g_split_race_stats[orig_slot];
+    current_profile = race_network_order[orig_slot];
+    race_exit_requested = st->finish_position;
+    race_cash_award = st->cash_award;
+    race_bonus_award = st->bonus_award;
+    race_lap_minutes = st->race_clock_ticks / 70 / 60;
+    race_lap_seconds = st->race_clock_ticks / 70 % 60;
+    race_lap_centiseconds = (int)((st->race_clock_ticks % 70) * 1.42);
+    race_best_lap_minutes = st->best_lap_ticks / 70 / 60;
+    race_best_lap_seconds = st->best_lap_ticks / 70 % 60;
+    race_best_lap_centiseconds = (int)((st->best_lap_ticks % 70) * 1.42);
 }
 
 void split_screen_record_race_bonuses(int player_count)

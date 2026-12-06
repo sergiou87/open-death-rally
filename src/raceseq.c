@@ -673,33 +673,40 @@ void run_race_sequence(int player_count)
         race_bonus_award = 0;
         race_cash_award = 0;
         for (i = 0; i < signup_player_count; ++i) {
-            player_profiles[lineup[i]].last_income =
-                race_states[i].money_pickups * (int)(starting_money * 0.02);
+            int bonus = race_states[i].money_pickups * (int)(starting_money * 0.02);
+            int cash = 0;
+            player_profiles[lineup[i]].last_income = bonus;
             if (i == network_profile_index)
-                race_bonus_award = race_states[i].money_pickups * (int)(starting_money * 0.02);
+                race_bonus_award = bonus;
             if (race_states[i].finish_position == 1) {
-                player_profiles[lineup[i]].last_income += (int)(starting_money * 0.3);
+                cash = (int)(starting_money * 0.3);
+                player_profiles[lineup[i]].last_income += cash;
                 if (i == network_profile_index)
-                    race_cash_award = (int)(starting_money * 0.3);
+                    race_cash_award = cash;
                 player_profiles[lineup[i]].points += 6;
             }
             if (race_states[i].finish_position == 2) {
-                player_profiles[lineup[i]].last_income += (int)(starting_money * 0.25);
+                cash = (int)(starting_money * 0.25);
+                player_profiles[lineup[i]].last_income += cash;
                 if (i == network_profile_index)
-                    race_cash_award = (int)(starting_money * 0.25);
+                    race_cash_award = cash;
                 player_profiles[lineup[i]].points += 4;
             }
             if (race_states[i].finish_position == 3) {
-                player_profiles[lineup[i]].last_income += (int)(starting_money * 0.2);
+                cash = (int)(starting_money * 0.2);
+                player_profiles[lineup[i]].last_income += cash;
                 if (i == network_profile_index)
-                    race_cash_award = (int)(starting_money * 0.2);
+                    race_cash_award = cash;
                 player_profiles[lineup[i]].points += 2;
             }
             if (race_states[i].finish_position == 4) {
-                player_profiles[lineup[i]].last_income += (int)(starting_money * 0.15);
+                cash = (int)(starting_money * 0.15);
+                player_profiles[lineup[i]].last_income += cash;
                 if (i == network_profile_index)
-                    race_cash_award = (int)(starting_money * 0.15);
+                    race_cash_award = cash;
             }
+            if (split_screen_active)
+                split_screen_record_race_awards(i, race_states[i].finish_position, cash, bonus);
             player_profiles[lineup[i]].money += player_profiles[lineup[i]].last_income;
             player_profiles[lineup[i]].total_income += player_profiles[lineup[i]].last_income;
             if (race_states[i].finish_position == 1)
