@@ -1534,6 +1534,7 @@ static void run_split_screen_match(void)
                 save_local_player_prefs();
             }
 
+            prepare_race_availability();
             split_screen_shop_turn_done = 0;
             enter_shop();
             menu_screen_buffer = menu_primary_buffer;

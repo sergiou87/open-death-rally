@@ -8,6 +8,7 @@
 #include "race.h"
 #include "racerun.h"
 #include "soundcfg.h"
+#include "splitscreen.h"
 
 #define track_rm1_table track_shade_table_1
 #define track_rm2_table track_shade_table_2
@@ -501,7 +502,8 @@ void update_race_progress(void)
                + network_race_cars[current_racer].checkpoint
         && result_current_disqualified == 0
         && race_cars[0].model != 6
-        && multiplayer_enabled == 0) {
+        && multiplayer_enabled == 0
+        && !split_screen_active) {
         result_current_disqualified = 1;
         play_sound_effect(2, 22, 0, MIXER_FULL_VOLUME, 0x50000, MIXER_PAN_CENTER);
     }
@@ -510,7 +512,8 @@ void update_race_progress(void)
                + network_race_cars[current_racer].checkpoint
         && result_current_disqualified == 1
         && race_cars[0].model != 6
-        && multiplayer_enabled == 0)
+        && multiplayer_enabled == 0
+        && !split_screen_active)
         result_current_disqualified = 0;
 
 }

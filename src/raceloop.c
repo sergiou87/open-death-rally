@@ -739,7 +739,7 @@ void run_race(int player_index, int car_count)
             update_race_progress();
             if (!multiplayer_enabled || (multiplayer_enabled && !network_race_disconnected))
                 update_destroyed_car_order();
-            if (!multiplayer_enabled &&
+            if (!multiplayer_enabled && !split_screen_active &&
                 (network_race_cars[current_racer].finished || race_cars[current_racer].damage <= 0))
                 ++race_finish_countdown;
             track_render_index = 0;
