@@ -464,7 +464,9 @@ void run_race_sequence(int player_count)
             max_points = player_profiles[i].points;
     }
 
-    if (player_profiles[current_profile].points <= max_points || multiplayer_enabled) {
+    if (split_screen_active) {
+        split_screen_record_race_bonuses(player_count);
+    } else if (player_profiles[current_profile].points <= max_points || multiplayer_enabled) {
         dead_count = 0;
         for (i = 0; i < player_count; ++i) {
             if (i != network_profile_index && race_states[i].health == 100)

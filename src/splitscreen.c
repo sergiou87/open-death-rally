@@ -51,6 +51,7 @@ struct SplitCameraState {
 };
 
 static struct SplitCameraState g_cameras[SPLIT_SCREEN_MAX_PLAYERS];
+static int g_split_shop_action_state[SPLIT_SCREEN_MAX_PLAYERS][5];
 
 extern int current_racer;
 extern int starting_money;
@@ -1072,12 +1073,14 @@ static void compact_removed_players(void)
     int src;
     int new_devices[SPLIT_SCREEN_MAX_PLAYERS];
     struct PlayerProfile new_profiles[SPLIT_SCREEN_MAX_PLAYERS];
+    int new_bonuses[SPLIT_SCREEN_MAX_PLAYERS][5];
 
     for (src = 0; src < split_screen_player_count; ++src) {
         if (split_screen_is_removed(split_screen_input_devices[src]))
             continue;
         new_devices[dst] = split_screen_input_devices[src];
         new_profiles[dst] = player_profiles[race_network_order[src]];
+        memcpy(new_bonuses[dst], g_split_shop_action_state[src], sizeof(new_bonuses[dst]));
         ++dst;
     }
 
@@ -1087,6 +1090,7 @@ static void compact_removed_players(void)
     for (src = 0; src < dst; ++src) {
         split_screen_input_devices[src] = new_devices[src];
         player_profiles[src] = new_profiles[src];
+        memcpy(g_split_shop_action_state[src], new_bonuses[src], sizeof(new_bonuses[src]));
         race_network_order[src] = (unsigned char)src;
     }
     split_screen_player_count = dst;
@@ -1094,6 +1098,30 @@ static void compact_removed_players(void)
     if (split_screen_human_count() <= 0 || split_screen_player_count <= 0) {
         split_screen_active = 0;
         split_screen_match_aborted = 1;
+    }
+}
+
+void split_screen_record_race_bonuses(int player_count)
+{
+    int p, i;
+
+    for (p = 0; p < player_count; ++p) {
+        int orig = find_original_player_slot(p);
+        int dead_count = 0;
+        if (orig < 0 || orig >= SPLIT_SCREEN_MAX_PLAYERS)
+            continue;
+        for (i = 0; i < player_count; ++i) {
+            if (i != p && race_states[i].health == 100)
+                ++dead_count;
+        }
+        if (dead_count == player_count - 1 && race_states[p].health < 100)
+            g_split_shop_action_state[orig][2] = 1;
+        if (race_states[p].health < 3 && discounted_repairs == 1)
+            g_split_shop_action_state[orig][1] = 1;
+        if (race_states[p].finish_position == 1)
+            ++g_split_shop_action_state[orig][0];
+        else
+            g_split_shop_action_state[orig][0] = 0;
     }
 }
 
@@ -1479,6 +1507,8 @@ static void run_split_screen_match(void)
     multiplayer_enabled = 1;
     split_screen_active = 1;
     split_screen_match_aborted = 0;
+    memset(g_split_shop_action_state, 0, sizeof(g_split_shop_action_state));
+    memset(shop_action_state, 0, sizeof(shop_action_state));
     init_split_screen_profiles();
 
     while (split_screen_active && !split_screen_match_aborted &&
@@ -1537,8 +1567,10 @@ static void run_split_screen_match(void)
             }
 
             prepare_race_availability();
+            memcpy(shop_action_state, g_split_shop_action_state[p], sizeof(shop_action_state));
             split_screen_shop_turn_done = 0;
             enter_shop();
+            memcpy(g_split_shop_action_state[p], shop_action_state, sizeof(shop_action_state));
             menu_screen_buffer = menu_primary_buffer;
             wipe_menu_background();
             if (split_screen_match_aborted) {
@@ -1585,6 +1617,7 @@ static void run_split_screen_match(void)
     split_screen_match_aborted = 0;
     multiplayer_enabled = 0;
     multiplayer_results_pending = 0;
+    memset(shop_action_state, 0, sizeof(shop_action_state));
     menu_screen_buffer = menu_primary_buffer;
     prepare_profile_menu_palette();
     apply_menu_palette();
