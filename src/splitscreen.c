@@ -1006,6 +1006,7 @@ static void init_split_screen_profiles(void)
         }
         player_profiles[i].money = starting_money;
         player_profiles[i].car_model = 0;
+        player_profiles[i].car_value = car_specifications[0].purchase_price;
         player_profiles[i].rank = i + 1;
         player_profiles[i].points = 0;
         player_profiles[i].damage = 0;
@@ -1036,6 +1037,7 @@ static void bot_auto_shop(int prof)
     if (model < 5 && p->money >= car_specifications[model + 1].purchase_price + 1000) {
         p->money -= car_specifications[model + 1].purchase_price;
         p->car_model = model + 1;
+        p->car_value = car_specifications[model + 1].purchase_price;
         p->engine_level = 0;
         p->tire_level = 0;
         p->armor_level = 0;
