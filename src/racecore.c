@@ -14,6 +14,7 @@
 #include "controls.h"
 #include "glyphs.h"
 #include "assets.h"
+#include "splitscreen.h"
 
 extern unsigned char *particle_background;
 
@@ -494,7 +495,7 @@ void initialize_race_pickups(void)
     }
     index = (((((((((((((((((((((((mask_width) ^ 3) + 5)) ^ 6) + 5)) ^ 9) + 5)) ^ 12) + 5))
         ^ 4) + 5)) ^ 7) + 5)) ^ 10) + 5)) ^ 17);
-    if (secret_pickup_spawned == 1 && !multiplayer_enabled) {
+    if (secret_pickup_spawned == 1 && !multiplayer_enabled && !split_screen_active) {
         row = rand() % 2 + 14;
         if (race_pickups[row].x > 0) {
             race_pickups[row].active_kind = 6;
