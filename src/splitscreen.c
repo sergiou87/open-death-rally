@@ -1559,10 +1559,26 @@ static void run_split_screen_match(void)
 
         current_profile = split_screen_racer_for_viewport(0);
         run_race_sequence(split_screen_player_count);
-        compact_removed_players();
+        if (!multiplayer_results_pending)
+            compact_removed_players();
     }
 
     platform_input_set_menu_owner(PLATFORM_MENU_OWNER_ANY);
+    if (multiplayer_results_pending && !split_screen_match_aborted) {
+        menu_screen_buffer = menu_primary_buffer;
+        prepare_profile_menu_palette();
+        apply_menu_palette();
+        memcpy(menu_screen_buffer, menu_background, 640 * 480);
+        current_profile = signup_player_count - 1;
+        draw_multiplayer_results();
+        present_menu_buffer();
+        read_key();
+        read_extended_key();
+        while (!read_continue_input())
+            update_menu_frame();
+        read_key();
+        read_extended_key();
+    }
     split_screen_active = 0;
     split_screen_match_aborted = 0;
     multiplayer_enabled = 0;
