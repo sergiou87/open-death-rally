@@ -215,6 +215,7 @@ void race_tick_handler(void);
 void prepare_race_positions(void);
 void reset_race_overlays(void);
 void update_race_clock(void);
+void update_race_clock_ticks(void);
 void draw_race_hud(void);
 void draw_flash_overlay_left(void);
 void draw_lamp_overlay(void);
@@ -862,6 +863,9 @@ void run_race(int player_index, int car_count)
             split_screen_get_viewport_dims(&viewport_width, &viewport_height, &hud_panel_width);
             viewport_half_width = viewport_width >> 1;
             viewport_half_height = viewport_height >> 1;
+
+            if (vp_count > 1)
+                update_race_clock_ticks();
 
             for (vp = 0; vp < vp_count; ++vp) {
                 split_screen_rendering_viewport = vp;

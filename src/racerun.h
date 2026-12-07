@@ -90,6 +90,7 @@ void update_pickup_labels(void);
 void update_car_control_sounds(void);
 void update_catchup_speed(void);
 void update_race_clock(void);
+void update_race_clock_ticks(void);
 void draw_race_hud_status(void);
 void update_destroyed_car_order(void);
 

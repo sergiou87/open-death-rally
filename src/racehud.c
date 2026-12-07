@@ -155,10 +155,8 @@ void draw_race_hud_status(void)
 }
 extern int race_lap_minutes, race_lap_seconds, race_lap_centiseconds;
 extern int race_total_minutes, race_total_seconds, race_total_centiseconds;
-void update_race_clock(void)
+void update_race_clock_ticks(void)
 {
-    race_clock_ticks = race_clock_ticks;
-    current_lap_ticks = current_lap_ticks;
     overlay_slide_step = race_total_ticks - last_overlay_tick;
     last_overlay_tick = race_total_ticks;
     overlay_frame_step = fixed_divide(overlay_slide_step << 16, 0x20000);
@@ -174,6 +172,13 @@ void update_race_clock(void)
         race_total_seconds = current_lap_ticks / 70 % 60;
         race_total_centiseconds = (int)((current_lap_ticks % 70) * 1.42);
     }
+}
+
+void update_race_clock(void)
+{
+    race_clock_ticks = race_clock_ticks;
+    current_lap_ticks = current_lap_ticks;
+    update_race_clock_ticks();
     if (lap_time_display_ticks > 0) {
         lap_time_display_ticks -= overlay_slide_step;
         if (lap_time_display_ticks < 0)
@@ -227,21 +232,7 @@ void draw_race_hud(void)
     int k;
     unsigned char *destination;
     int frame;
-    overlay_slide_step = race_total_ticks - last_overlay_tick;
-    last_overlay_tick = race_total_ticks;
-    overlay_frame_step = fixed_divide(overlay_slide_step << 16, 0x20000);
-    if (split_screen_active)
-        split_screen_tick_clocks(overlay_slide_step);
-    if (race_elapsed_ticks > 190 && network_race_cars[current_racer].finished == 0) {
-        race_clock_ticks += overlay_slide_step;
-        current_lap_ticks += overlay_slide_step;
-        race_lap_minutes = race_clock_ticks / 70 / 60;
-        race_lap_seconds = race_clock_ticks / 70 % 60;
-        race_lap_centiseconds = (int)((race_clock_ticks % 70) * 1.42);
-        race_total_minutes = current_lap_ticks / 70 / 60;
-        race_total_seconds = current_lap_ticks / 70 % 60;
-        race_total_centiseconds = (int)((current_lap_ticks % 70) * 1.42);
-    }
+    update_race_clock_ticks();
     if (hud_panel_width < 64)
         draw_race_hud_status();
     for (row = 0; row < 200; ++row)
