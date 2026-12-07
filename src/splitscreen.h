@@ -35,7 +35,7 @@ int split_screen_fb_height(void);
 void split_screen_get_viewport_dims(int *w, int *h, int *hud_w);
 void split_screen_prepare_race(void);
 void split_screen_tick_clocks(int delta_ticks);
-void split_screen_on_lap_complete(int racer);
+int split_screen_on_lap_complete(int racer);
 void split_screen_record_race_awards(int racer, int finish_position, int cash_award, int bonus_award);
 void split_screen_load_player_stats(int orig_slot);
 void split_screen_record_race_bonuses(int player_count);

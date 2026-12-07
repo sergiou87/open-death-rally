@@ -308,15 +308,20 @@ void update_car_skidmarks(void)
                      (NRC.control_flags[race_control_tick] & 1))) &&
                    (!(NRC.control_flags[race_control_tick] & 2) ||
                      !(NRC.control_flags[race_control_tick] & 0x40))) {
-            if (network_racer == current_racer) {
+            if (network_racer == current_racer ||
+                (split_screen_active && split_screen_is_human(network_racer) &&
+                 race_cars[network_racer].damage > 0 && !NRC.finished)) {
+                int vol = 0;
                 if (ABS_F(SLIP) > race_cars[network_racer].model + 13)
-                    skid_sound_volume = (int)(ABS_F(SLIP) * 2048.0f);
-                if (skid_sound_volume > 0x10000)
-                    skid_sound_volume = 0x10000;
+                    vol = (int)(ABS_F(SLIP) * 2048.0f);
+                if (vol > 0x10000)
+                    vol = 0x10000;
                 if ((NRC.speed > 0 && (NRC.control_flags[race_control_tick] & 2)) ||
                     (NRC.speed > 0 && NRC.speed < race_cars[network_racer].max_speed * 0.85 &&
                      (NRC.control_flags[race_control_tick] & 1)))
-                    skid_sound_volume = 0x10000;
+                    vol = 0x10000;
+                if (vol > skid_sound_volume)
+                    skid_sound_volume = vol;
             }
             steps = (int)NRC.speed;
             dx0 = (W0X - P0X) / steps;
@@ -439,9 +444,10 @@ void update_race_progress(void)
                 race_cars[network_racer].max_speed = 0.0f;
             }
             if (!race_winner_finished) {
+                int split_lap_ticks = 0;
                 ++network_race_cars[network_racer].lap;
                 if (split_screen_active)
-                    split_screen_on_lap_complete(network_racer);
+                    split_lap_ticks = split_screen_on_lap_complete(network_racer);
                 if (network_racer == current_racer) {
                     if (network_race_cars[network_racer].lap == race_lap_count) {
                         play_sound_effect(2, 2, 0, MIXER_FULL_VOLUME, 0x50000, MIXER_PAN_CENTER);
@@ -471,6 +477,24 @@ void update_race_progress(void)
                     race_total_seconds = 0;
                     race_total_minutes = 0;
                     current_lap_ticks = 0;
+                } else if (split_screen_active && split_screen_is_human(network_racer)) {
+                    int lap_min = split_lap_ticks / 70 / 60;
+                    int lap_sec = (split_lap_ticks / 70) % 60;
+                    int lap_cs = (int)((split_lap_ticks % 70) * 1.42);
+                    if (network_race_cars[network_racer].lap == race_lap_count) {
+                        play_sound_effect(2, 2, 0, MIXER_FULL_VOLUME, 0x50000, MIXER_PAN_CENTER);
+                        lap_record_announce_delay = 210;
+                    }
+                    if (split_lap_ticks > 0 &&
+                        (lap_min * 6000 + lap_sec * 100 + lap_cs
+                             < race_record_minutes * 6000 + race_record_seconds * 100 + race_record_centiseconds
+                         || (race_record_minutes == 0 && race_record_seconds == 0 && race_record_centiseconds == 0))) {
+                        if (track_prefix[2] != '0' && lap_record_announce_delay == 0)
+                            play_sound_effect(2, 4, 0, MIXER_FULL_VOLUME, 0x50000, MIXER_PAN_CENTER);
+                        race_record_minutes = lap_min;
+                        race_record_seconds = lap_sec;
+                        race_record_centiseconds = lap_cs;
+                    }
                 }
             }
             network_race_cars[network_racer].checkpoint = 0;

@@ -1275,13 +1275,13 @@ void split_screen_tick_clocks(int delta_ticks)
     }
 }
 
-void split_screen_on_lap_complete(int racer)
+int split_screen_on_lap_complete(int racer)
 {
     int orig = find_original_player_slot(racer);
     int lap_ticks;
 
     if (orig < 0 || orig >= SPLIT_SCREEN_MAX_PLAYERS)
-        return;
+        return 0;
     lap_ticks = g_split_race_stats[orig].current_lap_ticks;
     if (lap_ticks > 0 &&
         (g_split_race_stats[orig].best_lap_ticks == 0 ||
@@ -1289,6 +1289,7 @@ void split_screen_on_lap_complete(int racer)
         g_split_race_stats[orig].best_lap_ticks = lap_ticks;
     }
     g_split_race_stats[orig].current_lap_ticks = 0;
+    return lap_ticks;
 }
 
 void split_screen_record_race_awards(int racer, int finish_position, int cash_award, int bonus_award)

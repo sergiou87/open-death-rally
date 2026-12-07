@@ -2355,7 +2355,8 @@ void fire_race_car_weapon(void)
         shot_origin_y = (int)(network_race_cars[network_racer].y + -4.0f + oy);
         shot_screen_x = network_race_cars[network_racer].screen_x - 4 + ox;
         shot_screen_y = network_race_cars[network_racer].screen_y - 4 + oy;
-        if (network_racer == current_racer) {
+        if (network_racer == current_racer ||
+            (split_screen_active && split_screen_is_human(network_racer))) {
             play_sound_effect(9, (unsigned char)(rand() % 2 + 19), 0, 0x9000, 0x21000, MIXER_PAN_CENTER);
         } else {
             distance_x = (int)(network_race_cars[network_racer].x
@@ -2417,7 +2418,8 @@ void fire_race_car_weapon(void)
                         if (ABS(px) < 3 && ABS(py) < 3) {
                             track_obstacles[obs].splatted = 1;
                             track_obstacles[obs].anim_frame = 0;
-                            if (network_racer == current_racer) {
+                            if (network_racer == current_racer ||
+                                (split_screen_active && split_screen_is_human(network_racer))) {
                                 play_sound_effect(3, (unsigned char)(rand() % 3 + 7), 0, 0x9000, 0x50000, MIXER_PAN_CENTER);
                             } else {
                                 distance_x = (int)(network_race_cars[network_racer].x
@@ -2689,7 +2691,8 @@ void update_race_mines(void)
             if (ABS(race_effects[i].x - (x + 4)) < 8 && ABS(race_effects[i].y - (y + 4)) < 8)
                 found = 1;
         if (found == 0) {
-            if (network_racer == current_racer)
+            if (network_racer == current_racer ||
+                (split_screen_active && split_screen_is_human(network_racer)))
                 play_sound_effect(4, 18, 0, 0x9000, 0x21000, MIXER_PAN_CENTER);
             else {
                 distance_x = (int)(network_race_cars[network_racer].x -
@@ -2733,7 +2736,8 @@ void update_race_mines(void)
             network_race_cars[network_racer].y += rand() % 11 - 5;
             network_race_cars[network_racer].spin = rand() % 22 - 10;
             network_race_cars[network_racer].speed -= (float)(network_race_cars[network_racer].speed * 1.7);
-            if (network_racer == current_racer)
+            if (network_racer == current_racer ||
+                (split_screen_active && split_screen_is_human(network_racer)))
                 play_sound_effect(4, 23, 0, 0x9000, 0x21000, MIXER_PAN_CENTER);
             else {
                 distance_x = (int)(network_race_cars[network_racer].x -
@@ -2977,7 +2981,8 @@ void collect_race_pickups(void)
             if (mask[(dy + 18) * 40 + 18] > 3 || mask[(dy + 18) * 40 + 22] > 3
                 || mask[(dy + 22) * 40 + 18] > 3 || mask[(dy + 22) * 40 + 22] > 3) {
                 if (race_pickups[index].active_kind > 0) {
-                    if (network_racer == current_racer) {
+                    if (network_racer == current_racer ||
+                        (split_screen_active && split_screen_is_human(network_racer))) {
                         play_sound_effect(4, 18, 0, 0x9000, 0x21000, MIXER_PAN_CENTER);
                     } else {
                         distance_x = network_race_cars[network_racer].x
@@ -3010,7 +3015,8 @@ void collect_race_pickups(void)
                         break;
                     case PICKUP_DRUGS:
                         network_race_cars[network_racer].drug_ticks = 560;
-                        if (network_racer == current_racer)
+                        if (network_racer == current_racer ||
+                            (split_screen_active && split_screen_is_human(network_racer)))
                             play_sound_effect(2, 6, 0, MIXER_FULL_VOLUME, 0x50000, MIXER_PAN_CENTER);
                         break;
                     case PICKUP_REPAIR_SMALL:
@@ -3068,7 +3074,8 @@ void check_track_obstacle_hits(void)
                 network_race_cars[network_racer].spin = rand() % 10 - 5;
                 network_race_cars[network_racer].speed -= (float)(network_race_cars[network_racer].speed * 1.1);
                 network_race_cars[network_racer].spin_ticks = 45;
-                if (network_racer == current_racer)
+                if (network_racer == current_racer ||
+                    (split_screen_active && split_screen_is_human(network_racer)))
                     play_sound_effect(3, (unsigned char)(rand() % 3 + 7), 0, 0x9000, 0x50000, MIXER_PAN_CENTER);
                 else {
                     x = (int)(network_race_cars[network_racer].x -
