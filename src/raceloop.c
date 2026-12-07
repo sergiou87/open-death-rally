@@ -1037,8 +1037,11 @@ void run_race(int player_index, int car_count)
             platform_video_present();
         }
         for (network_racer = 0; network_racer < 4; ++network_racer) {
-            if (network_race_cars[network_racer].drug_ticks > 0)
+            if (network_race_cars[network_racer].drug_ticks > 0) {
                 network_race_cars[network_racer].drug_ticks -= overlay_slide_step;
+                if (network_race_cars[network_racer].drug_ticks < 0)
+                    network_race_cars[network_racer].drug_ticks = 0;
+            }
         }
         if (race_hud_minimized) {
             if (viewport_width > 256 && !horizon_view_enabled)

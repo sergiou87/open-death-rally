@@ -715,14 +715,150 @@ static void draw_quadrant_corner_hud(int dst_x, int dst_y, int orig, int racer)
     fb_draw_other_pos(pill_x + 78, pill_y + 2, pos);
 }
 
+static int g_split_warp_phase[SPLIT_SCREEN_MAX_PLAYERS];
+
+static void blit_warped_viewport_2x(int orig)
+{
+    int phase;
+    int step_y, step_x, position, base, y, x, angle, u, index, offset_y, dx, sx, sy;
+
+    if (!warp_sin_table || orig < 0 || orig >= SPLIT_SCREEN_MAX_PLAYERS)
+        return;
+
+    phase = g_split_warp_phase[orig] + 3;
+    if (phase >= 360)
+        phase -= 360;
+    g_split_warp_phase[orig] = phase;
+
+    step_y = warp_sin_table[phase * 2] * 2 + 4000;
+    step_x = warp_sin_table[phase + 125] * 2 + 4000;
+    position = phase;
+    base = position * 2;
+
+    if (hud_panel_width > 0) {
+        for (y = 0; y < 200; ++y) {
+            const unsigned char *src = race_frame_buffer + y * 512 + 96;
+            unsigned char *dst0 = VGA_FRAMEBUFFER + (y * 2) * 640;
+            unsigned char *dst1 = dst0 + 640;
+            for (x = 0; x < hud_panel_width; ++x) {
+                unsigned char px = src[x];
+                dst0[x * 2]     = px;
+                dst0[x * 2 + 1] = px;
+                dst1[x * 2]     = px;
+                dst1[x * 2 + 1] = px;
+            }
+        }
+    }
+
+    for (y = 0; y < 200; y += 2) {
+        position += step_y;
+        if (position >= 0x5a000)
+            position -= 0x5a000;
+        ++base;
+        angle = phase + 75;
+        u = warp_sin_table[base] << 8;
+        for (x = hud_panel_width; x < 320; x += 2) {
+            unsigned char p00 = 0, p01 = 0, p10 = 0, p11 = 0;
+            unsigned char *d0 = VGA_FRAMEBUFFER + (y * 2) * 640 + x * 2;
+            unsigned char *d1 = d0 + 640;
+            unsigned char *d2 = d1 + 640;
+            unsigned char *d3 = d2 + 640;
+
+            if (++angle >= 360)
+                angle -= 360;
+            index = ((warp_sin_table[angle] << 8) + position) >> 10;
+            offset_y = warp_sin_table[index + 360] >> 7;
+            index = u >> 10;
+            dx = warp_sin_table[index + 360] >> 8;
+            u += step_x;
+            if (u >= 0x5a000)
+                u -= 0x5a000;
+            sx = dx + x;
+            sy = y + offset_y;
+            if (sx >= hud_panel_width && sx < 319 && sy >= 0 && sy < 199) {
+                const unsigned char *src = race_frame_buffer + 0x60 + sy * 512 + sx;
+                p00 = src[0];
+                p01 = src[1];
+                p10 = src[512];
+                p11 = src[513];
+            }
+            d0[0] = p00; d0[1] = p00; d0[2] = p01; d0[3] = p01;
+            d1[0] = p00; d1[1] = p00; d1[2] = p01; d1[3] = p01;
+            d2[0] = p10; d2[1] = p10; d2[2] = p11; d2[3] = p11;
+            d3[0] = p10; d3[1] = p10; d3[2] = p11; d3[3] = p11;
+        }
+    }
+}
+
+static void blit_warped_viewport_1x(int orig, int dst_x, int dst_y, int vp_h)
+{
+    int phase;
+    int step_y, step_x, position, base, y, x, angle, u, index, offset_y, dx, sx, sy;
+
+    if (!warp_sin_table || orig < 0 || orig >= SPLIT_SCREEN_MAX_PLAYERS)
+        return;
+
+    phase = g_split_warp_phase[orig] + 3;
+    if (phase >= 360)
+        phase -= 360;
+    g_split_warp_phase[orig] = phase;
+
+    step_y = warp_sin_table[phase * 2] * 2 + 4000;
+    step_x = warp_sin_table[phase + 125] * 2 + 4000;
+    position = phase;
+    base = position * 2;
+
+    for (y = 0; y < vp_h; y += 2) {
+        position += step_y;
+        if (position >= 0x5a000)
+            position -= 0x5a000;
+        ++base;
+        angle = phase + 75;
+        u = warp_sin_table[base] << 8;
+        for (x = 0; x < 320; x += 2) {
+            unsigned char *d0 = VGA_FRAMEBUFFER + (dst_y + y) * 640 + dst_x + x;
+            unsigned char *d1 = d0 + 640;
+
+            if (++angle >= 360)
+                angle -= 360;
+            index = ((warp_sin_table[angle] << 8) + position) >> 10;
+            offset_y = warp_sin_table[index + 360] >> 7;
+            index = u >> 10;
+            dx = warp_sin_table[index + 360] >> 8;
+            u += step_x;
+            if (u >= 0x5a000)
+                u -= 0x5a000;
+            sx = dx + x;
+            sy = y + offset_y;
+            if (sx >= 0 && sx < 319 && sy >= 0 && sy < vp_h - 1) {
+                const unsigned char *src = race_frame_buffer + 0x60 + sy * 512 + sx;
+                d0[0] = src[0];
+                d0[1] = src[1];
+                d1[0] = src[512];
+                d1[1] = src[513];
+            } else {
+                d0[0] = 0;
+                d0[1] = 0;
+                d1[0] = 0;
+                d1[1] = 0;
+            }
+        }
+    }
+}
+
 void split_screen_blit_viewport(int vp_index)
 {
     int vp_count = split_screen_viewport_count();
     int orig = split_screen_human_slot_for_viewport(vp_index);
     int racer = split_screen_racer_for_slot(orig);
+    int warped = (racer >= 0 && racer < 4 && network_race_cars[racer].drug_ticks > 0 && warp_sin_table != NULL);
     int row, col;
 
     if (vp_count <= 1) {
+        if (warped) {
+            blit_warped_viewport_2x(orig);
+            return;
+        }
         /* 1 human + bots: 2x nearest-neighbor blit of classic 320x200 into 640x400 */
         for (row = 0; row < 200; ++row) {
             const unsigned char *src = race_frame_buffer + row * 512 + 96;
@@ -744,9 +880,13 @@ void split_screen_blit_viewport(int vp_index)
         int dst_x = vp_index * 320;
         int dst_y = 36;
 
-        for (row = 0; row < vp_h; ++row) {
-            memcpy(VGA_FRAMEBUFFER + (dst_y + row) * 640 + dst_x,
-                   race_frame_buffer + row * 512 + 96, 320);
+        if (warped) {
+            blit_warped_viewport_1x(orig, dst_x, dst_y, vp_h);
+        } else {
+            for (row = 0; row < vp_h; ++row) {
+                memcpy(VGA_FRAMEBUFFER + (dst_y + row) * 640 + dst_x,
+                       race_frame_buffer + row * 512 + 96, 320);
+            }
         }
         draw_2p_top_hud(dst_x, orig, racer);
         return;
@@ -757,9 +897,13 @@ void split_screen_blit_viewport(int vp_index)
         int dst_x = (vp_index % 2) * 320;
         int dst_y = (vp_index / 2) * 200;
 
-        for (row = 0; row < 200; ++row) {
-            memcpy(VGA_FRAMEBUFFER + (dst_y + row) * 640 + dst_x,
-                   race_frame_buffer + row * 512 + 96, 320);
+        if (warped) {
+            blit_warped_viewport_1x(orig, dst_x, dst_y, 200);
+        } else {
+            for (row = 0; row < 200; ++row) {
+                memcpy(VGA_FRAMEBUFFER + (dst_y + row) * 640 + dst_x,
+                       race_frame_buffer + row * 512 + 96, 320);
+            }
         }
         draw_quadrant_corner_hud(dst_x, dst_y, orig, racer);
     }

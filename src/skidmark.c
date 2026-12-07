@@ -480,6 +480,8 @@ void update_race_progress(void)
                 if (network_racer == current_racer) {
                     lap_time_display_ticks = 9999;
                     network_race_cars[network_racer].drug_ticks = 0;
+                } else if (split_screen_active) {
+                    network_race_cars[network_racer].drug_ticks = 0;
                 }
                 race_cars[network_racer].max_speed = 0.0f;
                 race_winner_finished = 1;
