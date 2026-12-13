@@ -42,6 +42,8 @@ void split_screen_record_race_bonuses(int player_count);
 void split_screen_enter_video_mode(void);
 void split_screen_enter_overlay_mode(void);
 void split_screen_leave_overlay_mode(void);
+void split_screen_start_engines(void);
+int split_screen_update_engines(void);
 
 void split_screen_auto_assign_inputs(void);
 const char *split_screen_input_label(int device_id);

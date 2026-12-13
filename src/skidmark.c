@@ -633,7 +633,8 @@ void update_car_control_sounds(void)
 
                     network_race_cars[network_racer].control_sound_active = 1;
                     channel = network_racer + 11;
-                    if (network_racer == current_racer)
+                    if (network_racer == current_racer ||
+                        (split_screen_active && split_screen_is_human(network_racer)))
                         play_sound_effect(channel, (unsigned char)sample, 0, MIXER_FULL_VOLUME, pitch, MIXER_PAN_CENTER);
                     else {
                         x = (int)(network_race_cars[network_racer].x -

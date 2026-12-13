@@ -1525,6 +1525,76 @@ static void draw_race_disconnect_modal(const unsigned char *saved_fb, int fb_w, 
     platform_video_present();
 }
 
+static const unsigned char g_split_engine_channels[SPLIT_SCREEN_MAX_PLAYERS] = { 1, 7, 8, 15 };
+
+static void split_screen_engine_params(int vp, int vp_count, int *out_vol, int *out_pan)
+{
+    if (vp_count <= 1) {
+        *out_vol = 0x10000;
+        *out_pan = 0x8000;
+    } else if (vp_count == 2) {
+        *out_vol = 0xb800;
+        *out_pan = (vp == 0) ? 0x4800 : 0xb800;
+    } else {
+        *out_vol = (vp_count == 3) ? 0x9800 : 0x8000;
+        *out_pan = ((vp % 2) == 0) ? 0x4800 : 0xb800;
+    }
+}
+
+void split_screen_start_engines(void)
+{
+    int vp;
+    int vp_count = split_screen_viewport_count();
+
+    for (vp = 0; vp < vp_count && vp < SPLIT_SCREEN_MAX_PLAYERS; ++vp) {
+        int r = split_screen_racer_for_viewport(vp);
+        int vol, pan;
+
+        if (r < 0 || r >= race_car_count)
+            continue;
+        if (race_cars[r].damage <= 0 || network_race_cars[r].finished)
+            continue;
+        split_screen_engine_params(vp, vp_count, &vol, &pan);
+        play_sound_effect(g_split_engine_channels[vp],
+                          (unsigned char)(race_cars[r].model + 25),
+                          0, vol, 0x28000, pan);
+    }
+}
+
+int split_screen_update_engines(void)
+{
+    int vp;
+    int vp_count = split_screen_viewport_count();
+    int any_active = 0;
+
+    for (vp = 0; vp < SPLIT_SCREEN_MAX_PLAYERS; ++vp) {
+        unsigned char ch = g_split_engine_channels[vp];
+        int r, vol, pan, pitch;
+        float ratio, abs_ratio;
+
+        if (vp >= vp_count) {
+            stop_mixer_channel(ch);
+            continue;
+        }
+        r = split_screen_racer_for_viewport(vp);
+        if (r < 0 || r >= race_car_count ||
+            race_cars[r].damage <= 0 || network_race_cars[r].finished) {
+            stop_mixer_channel(ch);
+            continue;
+        }
+        any_active = 1;
+        split_screen_engine_params(vp, vp_count, &vol, &pan);
+        ratio = (race_cars[r].max_speed > 0.01f)
+            ? (network_race_cars[r].speed / race_cars[r].max_speed)
+            : 0.0f;
+        abs_ratio = (ratio < 0.0f) ? -ratio : ratio;
+        pitch = (int)(abs_ratio * (network_race_cars[r].engine_pitch_scale * 5) +
+                      (network_race_cars[r].engine_pitch_base + 0x28000));
+        update_mixer_channel(ch, vol, pitch, pan);
+    }
+    return any_active;
+}
+
 /* Returns: 0 = no disconnect / reconnected, 1 = player removed, 2 = game aborted */
 int split_screen_check_controller_disconnect_race(void)
 {
@@ -1553,7 +1623,7 @@ int split_screen_check_controller_disconnect_race(void)
     memcpy(saved_fb, VGA_FRAMEBUFFER, (size_t)fb_w * (size_t)fb_h);
 
     race_input_suspended = 1;
-    for (ch = 0; ch < 14; ++ch)
+    for (ch = 0; ch < 15; ++ch)
         stop_mixer_channel((unsigned char)(ch + 1));
 
     platform_input_set_menu_owner(PLATFORM_MENU_OWNER_ANY);
@@ -1567,8 +1637,7 @@ int split_screen_check_controller_disconnect_race(void)
             platform_video_present();
             free(saved_fb);
             race_input_suspended = 0;
-            play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25),
-                              0, 0x10000, 0x28000, 0x8000);
+            split_screen_start_engines();
             return 0;
         }
         key = read_key();
@@ -1600,8 +1669,7 @@ int split_screen_check_controller_disconnect_race(void)
                 platform_video_present();
                 free(saved_fb);
                 race_input_suspended = 0;
-                play_sound_effect(1, (unsigned char)(race_cars[split_screen_racer_for_viewport(0)].model + 25),
-                                  0, 0x10000, 0x28000, 0x8000);
+                split_screen_start_engines();
                 return 1;
             } else {
                 split_screen_match_aborted = 1;

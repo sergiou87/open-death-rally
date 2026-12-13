@@ -480,7 +480,7 @@ void run_race(int player_index, int car_count)
         program_pit(70, 1);
     strcpy(music_file, track_prefix);
     strcat(music_file, "-MUS.CMF");
-    load_mixer_context(1, music_file, 2, "GEN-EFE.CMF", 14);
+    load_mixer_context(1, music_file, 2, "GEN-EFE.CMF", split_screen_active ? 15 : 14);
     set_master_gain(0);
     set_music_gain(music_volume);
     set_effects_gain(menu_sound_volume);
@@ -505,7 +505,10 @@ void run_race(int player_index, int car_count)
         viewport_half_height = viewport_height >> 1;
         race_hud_minimized = 1;
     }
-    play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25), 0, 0x10000, 0x28000, 0x8000);
+    if (split_screen_active)
+        split_screen_start_engines();
+    else
+        play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25), 0, 0x10000, 0x28000, 0x8000);
     race_elapsed_ticks = 0;
     current_lap_ticks = 0;
     lap_time_display_ticks = 0;
@@ -739,23 +742,9 @@ void run_race(int player_index, int car_count)
                     }
                 }
             }
-            {
-                int engine_racer = current_racer;
-                int any_active_human = (race_cars[current_racer].damage > 0 &&
-                                        !network_race_cars[current_racer].finished);
+            if (split_screen_active) {
+                int any_active_human = split_screen_update_engines();
 
-                if (split_screen_active && !any_active_human) {
-                    int r;
-                    for (r = 0; r < race_car_count; ++r) {
-                        if (split_screen_is_human(r) &&
-                            race_cars[r].damage > 0 &&
-                            !network_race_cars[r].finished) {
-                            engine_racer = r;
-                            any_active_human = 1;
-                            break;
-                        }
-                    }
-                }
                 if (race_skid_volume > 0 && !race_skid_sound_active &&
                     any_active_human &&
                     start_light_stage == 2) {
@@ -768,18 +757,35 @@ void run_race(int player_index, int car_count)
                 }
                 race_skid_volume = 0;
                 if (!any_active_human) {
+                    stop_mixer_channel(6);
+                    race_skid_sound_active = 0;
+                }
+            } else {
+                if (race_skid_volume > 0 && !race_skid_sound_active &&
+                    race_cars[current_racer].damage > 0 &&
+                    !network_race_cars[current_racer].finished &&
+                    start_light_stage == 2) {
+                    play_sound_effect(6, 37, 0, race_skid_volume, 0x28000, 0x8000);
+                    race_skid_sound_active = 1;
+                }
+                if (!race_skid_volume && race_skid_sound_active == 1) {
+                    stop_mixer_channel(6);
+                    race_skid_sound_active = 0;
+                }
+                race_skid_volume = 0;
+                if (race_cars[current_racer].damage <= 0 || network_race_cars[current_racer].finished) {
                     stop_mixer_channel(1);
                     stop_mixer_channel(6);
                 }
-                ratio = (race_cars[engine_racer].max_speed > 0.01f)
-                    ? (network_race_cars[engine_racer].speed / race_cars[engine_racer].max_speed)
+                ratio = (race_cars[current_racer].max_speed > 0.01f)
+                    ? (network_race_cars[current_racer].speed / race_cars[current_racer].max_speed)
                     : 0.0f;
                 if (ratio < 0.0f)
                     abs_ratio = -ratio;
                 else
                     abs_ratio = ratio;
-                engine_sound_pitch = (int)(abs_ratio * (network_race_cars[engine_racer].engine_pitch_scale * 5) +
-                                        (network_race_cars[engine_racer].engine_pitch_base + 0x28000));
+                engine_sound_pitch = (int)(abs_ratio * (network_race_cars[current_racer].engine_pitch_scale * 5) +
+                                        (network_race_cars[current_racer].engine_pitch_base + 0x28000));
                 update_mixer_channel(1, 0x10000, engine_sound_pitch, 0x8000);
             }
             update_car_skidmarks();
@@ -809,7 +815,8 @@ void run_race(int player_index, int car_count)
         if (key_f12_pressed)
             capture_race_screenshot();
         if ((key_f1_pressed || platform_input_consume_button(PLATFORM_BTN_BACK)) && !multiplayer_enabled) {
-            for (track_palette_count = 0; track_palette_count < 14; ++track_palette_count)
+            int sfx_ch_count = split_screen_active ? 15 : 14;
+            for (track_palette_count = 0; track_palette_count < sfx_ch_count; ++track_palette_count)
                 stop_mixer_channel((unsigned char)(track_palette_count + 1));
             saved_pos = get_music_position() & 0xff00;
             if (!strcmp(track_prefix, "TR0")) set_music_position(0x1e00);
@@ -828,7 +835,10 @@ void run_race(int player_index, int car_count)
             split_screen_leave_overlay_mode();
             set_music_position(saved_pos);
             set_master_gain(0x10000);
-            play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25), 0, 0x10000, 0x28000, 0x8000);
+            if (split_screen_active)
+                split_screen_start_engines();
+            else
+                play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25), 0, 0x10000, 0x28000, 0x8000);
         }
         if (!split_screen_active) {
             if (!race_tab_held && key_tab_pressed) {
@@ -873,7 +883,8 @@ void run_race(int player_index, int car_count)
         }
         start_pressed = platform_input_consume_button(PLATFORM_BTN_START);
         if ((key_esc_pressed || start_pressed) && !multiplayer_enabled) {
-            for (track_palette_count = 0; track_palette_count < 14; ++track_palette_count)
+            int sfx_ch_count = split_screen_active ? 15 : 14;
+            for (track_palette_count = 0; track_palette_count < sfx_ch_count; ++track_palette_count)
                 stop_mixer_channel((unsigned char)(track_palette_count + 1));
             saved_pos = get_music_position() & 0xff00;
             if (!strcmp(track_prefix, "TR0")) set_music_position(0x1e00);
@@ -898,7 +909,10 @@ void run_race(int player_index, int car_count)
                 pause_abort_requested = 1;
             } else {
                 race_quit_state = 0;
-                play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25), 0, 0x10000, 0x28000, 0x8000);
+                if (split_screen_active)
+                    split_screen_start_engines();
+                else
+                    play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25), 0, 0x10000, 0x28000, 0x8000);
             }
         }
         if (split_screen_active) {
@@ -976,7 +990,7 @@ void run_race(int player_index, int car_count)
             split_screen_draw_extra_panels();
 
             if (race_finish_countdown > 300) {
-                for (track_palette_count = 0; track_palette_count < 14; ++track_palette_count)
+                for (track_palette_count = 0; track_palette_count < 15; ++track_palette_count)
                     stop_mixer_channel((unsigned char)(track_palette_count + 1));
                 play_sound_effect(2, 5, 0, 0x10000, 0x50000, 0x8000);
                 draw_race_over_overlay();
@@ -1111,8 +1125,11 @@ void run_race(int player_index, int car_count)
                 send_network_byte(0xfd);
             race_quit_state = -1;
             copy_overlay_buffer();
-            for (track_palette_count = 0; track_palette_count < 14; ++track_palette_count)
-                stop_mixer_channel((unsigned char)(track_palette_count + 1));
+            {
+                int sfx_ch_count = split_screen_active ? 15 : 14;
+                for (track_palette_count = 0; track_palette_count < sfx_ch_count; ++track_palette_count)
+                    stop_mixer_channel((unsigned char)(track_palette_count + 1));
+            }
             if (multiplayer_enabled && network_race_aborted) {
                 draw_overlay_text(0, 0, "                                ");
                 draw_overlay_text(0, 1, "                                ");
@@ -1140,7 +1157,10 @@ void run_race(int player_index, int car_count)
                 }
             } else {
                 race_quit_state = 0;
-                play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25), 0, 0x10000, 0x28000, 0x8000);
+                if (split_screen_active)
+                    split_screen_start_engines();
+                else
+                    play_sound_effect(1, (unsigned char)(race_cars[current_racer].model + 25), 0, 0x10000, 0x28000, 0x8000);
                 if (horizon_view_enabled == 1)
                     clear_vga();
             }
