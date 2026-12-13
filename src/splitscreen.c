@@ -1904,13 +1904,13 @@ static void run_split_screen_match(void)
     }
     split_screen_active = 0;
     split_screen_match_aborted = 0;
-    multiplayer_enabled = 0;
     multiplayer_results_pending = 0;
     memset(shop_action_state, 0, sizeof(shop_action_state));
+    initialize_multiplayer_menu();
+    current_profile = 19;
     menu_screen_buffer = menu_primary_buffer;
     prepare_profile_menu_palette();
     apply_menu_palette();
-    initialize_multiplayer_menu();
     read_key();
 }
 
