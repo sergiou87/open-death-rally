@@ -1534,10 +1534,10 @@ static void split_screen_engine_params(int vp, int vp_count, int *out_vol, int *
         *out_pan = 0x8000;
     } else if (vp_count == 2) {
         *out_vol = 0xb800;
-        *out_pan = (vp == 0) ? 0x4800 : 0xb800;
+        *out_pan = (vp == 0) ? 0x5000 : 0xb000;
     } else {
         *out_vol = (vp_count == 3) ? 0x9800 : 0x8000;
-        *out_pan = ((vp % 2) == 0) ? 0x4800 : 0xb800;
+        *out_pan = ((vp % 2) == 0) ? 0x5000 : 0xb000;
     }
 }
 

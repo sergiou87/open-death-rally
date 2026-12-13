@@ -398,8 +398,8 @@ void render_software_mixer(unsigned frames, void *output_a, void *output_b)
             int16_t hi_b = (int16_t)(work_b[i] >> 16);
             work_a[i] = 0;
             work_b[i] = 0;
-            oa[i * 2U + 0U] = soft_clip_table[hi_b];
-            oa[i * 2U + 1U] = soft_clip_table[hi_a];
+            oa[i * 2U + 0U] = soft_clip_table[hi_a];
+            oa[i * 2U + 1U] = soft_clip_table[hi_b];
         }
     } else {
         int16_t *oa = (int16_t *)soft_output_a;
@@ -408,8 +408,8 @@ void render_software_mixer(unsigned frames, void *output_a, void *output_b)
             int32_t b = work_b[i];
             work_a[i] = 0;
             work_b[i] = 0;
-            oa[i * 2U + 0U] = clip_s16(b);
-            oa[i * 2U + 1U] = clip_s16(a);
+            oa[i * 2U + 0U] = clip_s16(a);
+            oa[i * 2U + 1U] = clip_s16(b);
         }
     }
 }
