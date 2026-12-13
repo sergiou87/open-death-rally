@@ -1904,6 +1904,8 @@ static void run_split_screen_match(void)
     }
     split_screen_active = 0;
     split_screen_match_aborted = 0;
+    split_screen_shop_turn_done = 0;
+    split_screen_rendering_viewport = -1;
     multiplayer_results_pending = 0;
     memset(shop_action_state, 0, sizeof(shop_action_state));
     initialize_multiplayer_menu();
@@ -2098,6 +2100,8 @@ void run_split_screen_menu(void)
     int prev_pad_mask = current_gamepad_mask();
     unsigned char key;
 
+    if (split_screen_player_count < 2 || split_screen_player_count > SPLIT_SCREEN_MAX_PLAYERS)
+        split_screen_player_count = 2;
     if (selected_track_count <= 0) {
         selected_track_count = 3;
         selected_tracks[0] = 0;

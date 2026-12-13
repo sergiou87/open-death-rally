@@ -503,7 +503,6 @@ void run_race(int player_index, int car_count)
         split_screen_get_viewport_dims(&viewport_width, &viewport_height, &hud_panel_width);
         viewport_half_width = viewport_width >> 1;
         viewport_half_height = viewport_height >> 1;
-        race_hud_minimized = 1;
     }
     if (split_screen_active)
         split_screen_start_engines();
@@ -1103,19 +1102,21 @@ void run_race(int player_index, int car_count)
                     network_race_cars[network_racer].drug_ticks = 0;
             }
         }
-        if (race_hud_minimized) {
-            if (viewport_width > 256 && !horizon_view_enabled)
-                viewport_width -= overlay_slide_step * 4;
-            if (viewport_width < 256)
-                viewport_width = 256;
-        } else {
-            if (viewport_width < 320 && !horizon_view_enabled)
-                viewport_width += overlay_slide_step * 2;
-            if (viewport_width > 320)
-                viewport_width = 320;
+        if (!split_screen_active) {
+            if (race_hud_minimized) {
+                if (viewport_width > 256 && !horizon_view_enabled)
+                    viewport_width -= overlay_slide_step * 4;
+                if (viewport_width < 256)
+                    viewport_width = 256;
+            } else {
+                if (viewport_width < 320 && !horizon_view_enabled)
+                    viewport_width += overlay_slide_step * 2;
+                if (viewport_width > 320)
+                    viewport_width = 320;
+            }
+            viewport_half_width = viewport_width >> 1;
+            hud_panel_width = 320 - viewport_width;
         }
-        viewport_half_width = viewport_width >> 1;
-        hud_panel_width = 320 - viewport_width;
         if ((!multiplayer_enabled && pause_abort_requested) ||
             (multiplayer_enabled && (key_esc_pressed || start_pressed || network_race_aborted) && race_elapsed_ticks > 200)) {
             pause_abort_requested = 0;
